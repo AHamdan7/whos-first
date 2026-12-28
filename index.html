@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Who's First?</title>
+<meta name="description" content="A buzzer for quizzes and card games. Everyone taps on their own phone and the app settles who was first.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a4da2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script defer src="vendor/mqtt.min.js"></script>
+<script defer src="vendor/qrcode.js"></script>
+<script type="module" src="app.js"></script>
+</head>
+<body data-m="home">
+<main id="home" class="page">
+  <section class="sign hero">
+    <h1>Who's First?</h1>
+    <p>Everyone taps. The app settles it.</p>
+    <ol aria-label="Example result"><li><b>Sam</b><i>1st</i></li><li><b>Mia</b><i>+0.08s</i></li><li><b>Dad</b><i>+0.31s</i></li></ol>
+  </section>
+  <p id="notice" class="notice" role="status" hidden></p>
+  <button id="resume" class="btn yellow" data-act="resume" hidden></button>
+  <label class="field">Your name or nickname<input id="name" maxlength="14" autocomplete="off" placeholder="e.g. Sam"></label>
+  <fieldset><legend>Your buzzer sound</legend><div id="sounds" class="chips"></div></fieldset>
+  <div class="join"><label class="field">Game code<input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE"></label>
+  <button id="joinbtn" class="btn white" data-act="join">Join game</button></div>
+  <button id="startbtn" class="btn yellow" data-act="start">Start a new game</button>
+  <button class="btn line" data-act="solo-setup">One phone for everyone (no signal needed)</button>
+</main>
+
+<main id="solo" class="page" hidden>
+  <button class="link" data-act="home">Back</button>
+  <h1>One phone, one zone each</h1>
+  <p>Put the phone in the middle. Each player taps their own colour. This works with no signal.</p>
+  <div id="soloplayers"></div>
+  <div class="row"><button class="btn line" data-act="solo-less">Fewer players</button><button class="btn line" data-act="solo-more">More players</button></div>
+  <button class="btn yellow" data-act="solo-start">Start playing</button>
+</main>
+
+<main id="game" hidden>
+  <header><button id="codebtn" class="plate" data-act="invite"></button><span id="conn" role="status"></span><button class="link" data-act="menu">Scores and settings</button></header>
+  <div id="scores" class="scores"></div>
+  <div id="stage"><div id="verdict" aria-live="assertive"></div><div id="timer"></div>
+    <button id="buzz"></button><div id="zones" hidden></div><ol id="order" class="sign"></ol></div>
+  <footer id="controls"></footer>
+</main>
+
+<dialog id="sheet"><div id="sheetbody"></div><button class="btn white" data-act="close">Close</button></dialog>
+</body>
+</html>
