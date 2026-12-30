@@ -1,0 +1,25 @@
+# Lamma / لمّة
+
+Family game night in the browser. One person (the master) opens a room, everyone joins with a six-digit code, and all phones play together. "Lamma" is a working name.
+
+**Games:** Letter Rush (name, food, country, city…), Big Quiz, Family Forecast, Blind Draw, Count Us In, Odd Face Out, Blink, Who's First?
+
+## How it works
+- Plain files, no build step, no server, no accounts. Any static host works, but it must be https.
+- The master's phone runs the game. Other phones send it their answers and show what it sends back. Unrevealed answers stay on the master's phone.
+- Phones find each other through free public message relays (`js/net.js`). Messages are encrypted with a key made from the room code, so anyone who has the code could read that room.
+- If the master's phone disappears for 20 seconds in a game (60 between games), any phone can take over. Finished scores survive; the game in progress ends.
+- `sw.js` always fetches the newest files and keeps a copy for when there's no signal. It also keeps this folder separate from the Who's First? helper one level up.
+- Records are kept only in each phone's browser. Clearing the browser's data clears them.
+
+## Where things are
+| File | What it does |
+|---|---|
+| `js/content.js` | Questions, prompts, letters and titles, in English and Arabic. **Edit this to change the content.** |
+| `js/games.js`, `js/room.js` | Rules, scoring, timing |
+| `js/session.js`, `js/net.js` | Phones talking to each other, practice players |
+| `js/main.js`, `js/play.js`, `js/ui.js` | Screens |
+| `js/i18n.js` | Button text in both languages |
+| `js/art.js`, `style.css` | Characters and look |
+
+Rules tests: `npm test`. To try it locally: `npx serve .`

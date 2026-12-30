@@ -1,0 +1,172 @@
+// Plays whole evenings with pretend people and a pretend clock:  node --test tests/
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Room, newer, MAX } from '../js/room.js';
+import { GAMES, oddGrid, FOODS } from '../js/games.js';
+import { QUIZ, FORECAST, COUNT, DRAW, CATS, LETTERS, SPARE_TITLES, TITLES } from '../js/content.js';
+import { rng, norm, startsWith, digits } from '../js/util.js';
+
+function setup(n, seed = 1) {
+  const c = { t: 1e6 }, room = new Room({ hostId: 'p0', now: () => c.t, rnd: rng(seed) });
+  for (let i = 0; i < n; i++) assert.equal(room.join({ id: 'p' + i, name: 'P' + i }), 'ok');
+  return { c, room };
+}
+const run = (c, room, ms, each) => { for (const end = c.t + ms; c.t < end && room.phase === 'game';) { c.t += 250; room.players.forEach(p => room.hear(p.id)); each?.(); room.tick(); } };
+function bots(room, skip = []) {
+  const calls = {};
+  return () => {
+    if (room.phase !== 'game') return;
+    for (const p of room.players) {
+      if (skip.includes(p.id) || room.got.includes(p.id) || room.rnd() > .15) continue;
+      const tok = room.tok, k = tok + p.id; calls[k] = (calls[k] ?? 0) + 1;
+      const a = room.G.step === 'intro' ? { ok: 1 } : room.logic.bot(room.G, p.id, room.env, calls[k]);
+      if (a) room.act(p.id, tok, a);
+      if (room.phase !== 'game') return;
+    }
+    if (room.G.id === 'buzz' && room.G.step === 'answer') room.act(room.hostId, room.tok, room.rnd() < .6 ? { right: 1 } : { wrong: 1 });
+  };
+}
+
+for (const n of [1, 2, 5, 10, 15]) test(`a whole evening with ${n}`, () => {
+  const { c, room } = setup(n, n), step = bots(room);
+  for (const id of Object.keys(GAMES)) {
+    room.start(id, { only: ['B', 'M', 'S'] });
+    const t0 = c.t; run(c, room, 45 * 60000, step);
+    if (id === 'buzz' && room.phase === 'game') room.finishGame();
+    assert.equal(room.phase, 'board', `${id} should finish, stuck on ${room.G?.step}`);
+    assert.ok(Object.values(room.last.gain).every(g => g >= 0 && g <= GAMES[id].cap));
+    if (process.env.TIMES) console.log(n, id, Math.round((c.t - t0) / 1000) + 's');
+  }
+  room.finish();
+  assert.equal(Object.keys(room.titles).length, n);
+  assert.equal(new Set(Object.values(room.titles).map(t => t[0])).size, n, 'titles are not shared');
+});
+
+test('games finish even if nobody touches their phone', () => {
+  const { c, room } = setup(5);
+  for (const id of Object.keys(GAMES)) if (id !== 'buzz') { room.start(id); run(c, room, 60 * 60000); assert.equal(room.phase, 'board', id); assert.deepEqual(room.last.gain, {}); }
+});
+
+test('the public copy never gives away an answer that is still in play', () => {
+  const { c, room } = setup(5);
+  room.start('quiz'); room.advance();
+  assert.equal(room.pub().g.c, undefined);
+  room.act('p1', room.tok, { c: 2 });
+  assert.ok(!JSON.stringify(room.pub().g).includes('pick'));
+  assert.deepEqual(room.pub().g.got, ['p1']);
+  room.start('forecast'); room.advance(); room.act('p1', room.tok, { me: 1, them: 2 });
+  for (const k of ['pick', 'n', 'top', 'right']) assert.equal(room.pub().g[k], undefined);
+  room.start('blink'); room.advance(); room.advance();
+  assert.equal(room.pub().g.scene, undefined); assert.equal(room.pub().g.c, undefined);
+  room.start('letters'); room.advance(); room.advance(); room.act('p1', room.tok, { d: { food: 'secret' } });
+  assert.ok(!JSON.stringify(room.pub()).includes('secret'));
+  room.start('draw'); room.advance(); room.act('p1', room.tok, { s: [[1, 2, 3, 4]], fin: 1 }); room.act('p2', room.tok, { s: [[5, 6, 7, 8]], fin: 1 }); room.advance(); room.advance();
+  assert.equal(room.G.step, 'vote'); assert.ok(room.pub().g.pics.every(p => !p.id));
+});
+
+test('letter game scores 10, 5 and 0, across alphabets', () => {
+  const { room } = setup(5); room.start('letters', { script: 'both', only: ['B'] }); room.advance(); room.advance();
+  const say = (id, d) => assert.ok(room.act(id, room.tok, { d }));
+  say('p0', { food: 'Bread', country: 'Brazil', animal: 'Cat' }); say('p1', { food: 'bread ', country: 'البحرين' }); say('p2', { food: 'بطيخ', animal: 'بطة' }); say('p3', { food: 'البطيخ' });
+  room.advance(); room.advance();
+  const G = room.G, L = GAMES.letters, p = (c, id) => L.points(G, c, id, room.env);
+  assert.deepEqual([p('food', 'p0'), p('food', 'p1'), p('food', 'p2'), p('food', 'p3')], [5, 5, 5, 5]);
+  assert.deepEqual([p('country', 'p0'), p('country', 'p1'), p('animal', 'p0'), p('animal', 'p2'), p('city', 'p0')], [10, 10, 0, 10, 0]);
+  assert.equal(G.cats[G.ci], 'animal');
+  room.act('p1', room.tok, { doubt: 'p2' }); assert.equal(p('animal', 'p2'), 10, 'one doubt is not enough');
+  assert.equal(room.act('p2', room.tok, { doubt: 'p2' }), false, 'no doubting yourself');
+  room.act('p3', room.tok, { doubt: 'p2' }); assert.equal(p('animal', 'p2'), 0);
+  assert.equal(room.act('p1', room.tok, { fix: 'p2', p: 10 }), false, 'only the master can set points');
+  room.act('p0', room.tok, { fix: 'p2', p: 10 }); assert.equal(p('animal', 'p2'), 10);
+});
+
+test('Stop needs every box filled and leaves the others 15 seconds', () => {
+  const { c, room } = setup(3); room.start('letters', { only: ['M'], cats: ['animal', 'food', 'city'] }); room.advance(); room.advance();
+  room.act('p1', room.tok, { d: { animal: 'Monkey' }, stop: 1 }); assert.equal(room.G.stop, null);
+  room.act('p1', room.tok, { d: { animal: 'Monkey', food: 'Mango', city: 'Madrid' }, stop: 1 });
+  assert.equal(room.G.stop, 'p1'); assert.equal(room.timer(), 15000);
+});
+
+test('forecast: ties all count, and only right predictions score', () => {
+  const { room } = setup(4); room.start('forecast', { rounds: 2 }); room.advance();
+  [[0, 0], [0, 1], [1, 1], [1, 3]].forEach(([me, them], i) => room.act('p' + i, room.tok, { me, them }));
+  room.advance();
+  assert.deepEqual(room.G.n, [2, 2, 0, 0]); assert.deepEqual(room.G.right, ['p0', 'p1', 'p2']);
+});
+
+test('count: closest guess wins and ties share', () => {
+  const { room } = setup(5); room.start('count', { rounds: 1 }); room.advance();
+  [[2, 7], [0, 9], [4, 12], [1, 15], [3, 11]].forEach(([n, g], i) => room.act('p' + i, room.tok, { n, g }));
+  room.advance();
+  assert.equal(room.G.total, 10); assert.deepEqual(room.G.best.map(b => b.id), ['p1', 'p4']); assert.deepEqual(room.G.near.map(b => b.id), ['p2']);
+});
+
+test('quiz: the double works once', () => {
+  const { room } = setup(2); room.start('quiz'); room.advance();
+  room.act('p1', room.tok, { c: room.G.c, x2: true }); room.advance(); assert.equal(room.G.pts.p1, 20); room.advance();
+  room.act('p1', room.tok, { c: room.G.c, x2: true }); room.advance(); assert.equal(room.G.pts.p1, 30);
+});
+
+test('buzzer: the earlier tap wins even if it arrives second, and near ties are flagged', () => {
+  const { c, room } = setup(4); room.start('buzz'); room.advance(); c.t += 5000;
+  room.act('p1', room.tok, { t: c.t - 100, e: 5 }); const t = c.t; c.t += 300; room.act('p2', room.tok, { t: t - 400, e: 5 }); c.t += 500; room.tick();
+  assert.equal(room.G.step, 'answer'); assert.equal(room.pub().g.q[0].id, 'p2'); assert.deepEqual(room.pub().g.tied, []);
+  assert.equal(room.act('p1', room.tok, { right: 1 }), false, 'only the master judges');
+  room.act('p0', room.tok, { wrong: 1 }); assert.equal(room.pub().g.q[0].id, 'p1');
+  room.act('p0', room.tok, { right: 1 }); assert.equal(room.G.pts.p1, 10);
+  room.advance(); c.t += 3000; room.act('p1', room.tok, { t: c.t - 50, e: 20 }); room.act('p2', room.tok, { t: c.t - 40, e: 20 }); c.t += 800; room.tick();
+  assert.deepEqual(room.pub().g.tied, ['p1', 'p2']); room.act('p0', room.tok, { again: 1 });
+  assert.equal(room.act('p3', room.tok, { t: c.t }), false, 'only the tied pair can buzz again'); assert.ok(room.act('p1', room.tok, { t: c.t }));
+});
+
+test('repeats, late answers and strangers change nothing', () => {
+  const { room } = setup(3); room.start('quiz'); room.advance(); const tok = room.tok;
+  assert.ok(room.act('p1', tok, { c: 1 })); assert.equal(room.act('p1', tok, { c: 2 }), false); assert.equal(room.G.pick.p1.c, 1);
+  assert.equal(room.act('zz', tok, { c: 1 }), false); room.advance(); assert.equal(room.act('p2', tok, { c: 1 }), false);
+});
+
+test('a phone that goes quiet is not waited for, and can come back', () => {
+  const { c, room } = setup(3); room.start('quiz'); room.advance(); room.act('p0', room.tok, { c: 0 }); room.act('p1', room.tok, { c: 0 });
+  for (let i = 0; i < 80 && room.G.step === 'ask'; i++) { c.t += 250; room.hear('p0'); room.hear('p1'); room.tick(); }
+  assert.equal(room.G.step, 'reveal'); assert.equal(room.players[2].on, false); room.hear('p2'); assert.equal(room.players[2].on, true);
+});
+
+test('room limits: full, locked, same name, same food', () => {
+  const { room } = setup(MAX); assert.equal(room.join({ id: 'x', name: 'X' }), 'full'); room.remove('p3');
+  room.lock = true; assert.equal(room.join({ id: 'x', name: 'X' }), 'locked'); assert.equal(room.join({ id: 'p1', name: 'P1' }), 'ok', 'returning players get in');
+  room.lock = false; room.join({ id: 'x', name: 'P1', av: room.players[0].av });
+  assert.equal(room.players.at(-1).name, 'P1 2'); assert.equal(new Set(room.players.map(p => p.av)).size, MAX);
+});
+
+test('refresh and take-over keep the scores', () => {
+  const { c, room } = setup(5, 9); room.start('quiz'); run(c, room, 1e7, bots(room)); const pts = room.players.map(p => p.pts); assert.ok(pts.some(Boolean));
+  room.start('count'); room.advance(); room.act('p1', room.tok, { n: 3, g: 9 });
+  const back = Room.load(room.dump(), { now: () => c.t }); assert.equal(back.G.pick.p1.n, 3); assert.ok(back.timer() > 0); assert.ok(newer(back.pub(), room.pub()));
+  const other = Room.takeOver(room.pub(), 'p2', { now: () => c.t }); assert.equal(other.phase, 'board'); assert.deepEqual(other.players.map(p => p.pts), pts);
+  assert.ok(newer(other.pub(), room.pub())); assert.ok(!newer(room.pub(), other.pub()));
+});
+
+test('pausing stops the clock', () => {
+  const { c, room } = setup(2); room.start('quiz'); room.advance(); const left = room.timer(); room.pause(); c.t += 60000; room.tick(); assert.equal(room.timer(), left); room.pause(); assert.equal(room.timer(), left);
+  room.more(30000); assert.equal(room.timer(), left + 30000);
+});
+
+test('words, digits and grids', () => {
+  assert.equal(norm('الأَسَد'), norm('اسد')); assert.equal(norm('Bananas'), norm('banana')); assert.equal(digits('٤٢ ۷'), '42 7');
+  assert.ok(startsWith('الأردن', { en: 'A', ar: ['ا'] })); assert.ok(startsWith('École', { en: 'E' })); assert.ok(!startsWith('Cat', { en: 'B', ar: ['ب'] }));
+  for (let i = 0; i < 40; i++) { const g = oddGrid(5, i); assert.notEqual(g.base, g.diff); assert.ok(g.at < g.side ** 2); }
+});
+
+test('content is complete in both languages', () => {
+  const both = t => { assert.equal(t.length, 2); assert.ok(t.every(s => s.trim())); }, ar = /[\u0600-\u06ff]/;
+  for (const [, q, o] of QUIZ) { both(q); assert.match(q[1], ar); assert.equal(o.length, 4); o.forEach(both); assert.equal(new Set(o.map(x => x[0])).size, 4); }
+  for (const [q, o] of FORECAST) { both(q); assert.match(q[1], ar); assert.equal(o.length, 4); o.forEach(x => assert.equal(x.length, 3)); }
+  for (const [q, max] of COUNT) { both(q); assert.ok(max > 0); } DRAW.forEach(both); Object.values(CATS).forEach(both); Object.values(TITLES).forEach(both);
+  assert.ok(SPARE_TITLES.length >= MAX); assert.equal(FOODS, 15); assert.ok(LETTERS.both.every(l => l.en && l.ar.length));
+});
+test("when the master's phone freezes, nobody loses time or their seat", () => {
+  const { c, room } = setup(3); room.start('quiz', { rounds: 3 }); room.skip(); assert.equal(room.G.step, 'ask');
+  const left = room.timer(), tv = room.tv; c.t += 45000; room.slept(45000); room.tick();
+  assert.equal(room.G.step, 'ask'); assert.equal(room.timer(), left); assert.ok(room.tv > tv); assert.ok(room.players.every(p => p.on));
+  assert.ok(room.act('p1', room.tok, { c: 0 }));
+});

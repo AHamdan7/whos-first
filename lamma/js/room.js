@@ -1,0 +1,184 @@
+// The evening itself: who is here, which game is on, the clock and the score.
+// Only the master's phone runs a Room. Everyone else is sent pub(), which never contains answers still in play.
+import { GAMES, FOODS } from './games.js';
+import { TITLES, SPARE_TITLES } from './content.js';
+import { uid, shuffle } from './util.js';
+
+export const MAX = 15;
+const AWAY = 16000;          // a phone that has been silent this long is not waited for
+const PACE = { calm: 1.5, normal: 1, quick: .7 };
+
+export class Room {
+  constructor({ hostId, now = () => Date.now(), rnd = Math.random, used = {} }) {
+    Object.assign(this, { hostId, now, rnd, used, epoch: 1, seq: 0, nightId: uid(), started: Date.now(), phase: 'lobby', players: [], wish: {}, night: [],
+      stats: {}, G: null, count: 0, step: '', stepNo: 0, endAt: 0, dur: 0, left: 0, paused: false, tv: 0, got: [], lock: false, pace: 'calm', last: null, titles: null });
+    this.seen = {};
+  }
+  get on() { return this.players.filter(p => p.on).map(p => p.id); }
+  get logic() { return GAMES[this.G?.id]; }
+  get tok() { return `${this.epoch}.${this.count}.${this.stepNo}`; }
+  get env() {
+    return { rnd: this.rnd, now: this.now(), on: this.on, hostId: this.hostId, used: this.used,
+      stat: (id, k, n) => { const s = this.stats[id] ??= {}; s[k] = (s[k] ?? 0) + n; } };
+  }
+  touch() { this.seq++; this.onchange?.(); }
+
+  // People
+  join({ id, name, av }) {
+    let p = this.players.find(p => p.id === id);
+    if (!p) {
+      if (this.lock) return 'locked';
+      if (this.players.length >= MAX) return 'full';
+      p = { id, name: '', av: -1, on: true, pts: 0 };
+      this.players.push(p);
+    }
+    const taken = this.players.filter(o => o !== p).map(o => o.av);
+    const want = Number.isInteger(av) && av >= 0 && av < FOODS ? av : -1;
+    if (want >= 0 && !taken.includes(want)) p.av = want;
+    else if (p.av < 0) p.av = shuffle([...Array(FOODS).keys()].filter(i => !taken.includes(i)), this.rnd)[0];
+    let n = String(name ?? '').replace(/\s+/g, ' ').trim().slice(0, 16) || '…', k = 2;
+    const base = n; while (this.players.some(o => o !== p && o.name === n)) n = `${base.slice(0, 13)} ${k++}`;
+    p.name = n; p.on = true; this.seen[id] = this.now();
+    this.touch();
+    return 'ok';
+  }
+  hear(id) {
+    const p = this.players.find(p => p.id === id);
+    if (!p) return false;
+    this.seen[id] = this.now();
+    if (!p.on) { p.on = true; this.touch(); }
+    return true;
+  }
+  away(id) { const p = this.players.find(p => p.id === id); if (p?.on) { p.on = false; this.touch(); } }
+  remove(id) { this.players = this.players.filter(p => p.id !== id); delete this.wish[id]; this.touch(); }
+
+  // Games
+  start(id, cfg = {}) {
+    const logic = GAMES[id];
+    if (!logic || !this.players.length) return;
+    this.count++; this.wish = {}; this.titles = null;
+    this.G = { id, round: 1, pts: {}, ...logic.init(cfg, this.env) };
+    this.phase = 'game';
+    this.go('intro');
+  }
+  go(step) {
+    const { G, logic } = this;
+    G.step = step; this.step = step; this.stepNo++; this.got = []; this.paused = false; this.tv++;
+    const base = step === 'intro' ? 20000 : logic.enter(G, step, this.env);
+    this.dur = Math.round(base * (logic.paced.includes(step) ? PACE[this.pace] ?? 1 : 1));
+    this.endAt = this.dur ? this.now() + this.dur : 0;
+    this.touch();
+  }
+  advance() {
+    const { G, logic } = this;
+    if (!G) return;
+    if (G.step === 'intro') return this.go(logic.first);
+    const n = logic.next(G, this.env);
+    if (n !== 'round') return this.go(n);
+    if (G.round >= G.of) return this.finishGame();
+    G.round++; this.go(logic.first);
+  }
+  act(id, tok, a) {
+    if (!a || typeof a !== 'object' || !this.players.some(p => p.id === id)) return false;
+    if (this.phase !== 'game') {
+      if (a.like && GAMES[a.like]) { this.wish[id] === a.like ? delete this.wish[id] : this.wish[id] = a.like; this.touch(); return true; }
+      return false;
+    }
+    if (tok !== this.tok) return false;
+    let r = this.G.step === 'intro' ? (a.ok ? 'in' : false) : this.logic.act(this.G, id, a, this.env);
+    if (!r) return false;
+    const inn = r === 'in' || r.in, fresh = inn && !this.got.includes(id);
+    if (fresh) this.got.push(id);
+    if (r.cut && this.endAt) { const e = this.now() + r.cut; if (e < this.endAt) { this.endAt = e; this.dur = r.cut; this.tv++; } }
+    if (r.go) this.go(r.go);
+    else if (fresh || r.cut || !(a.d || a.s || a.n !== undefined && this.G.id === 'odd')) this.touch();   // drafts don't need announcing
+    this.early();
+    return true;
+  }
+  // Nobody waits for the clock once every phone that is awake has answered.
+  early() {
+    if (this.phase !== 'game' || this.paused || !this.endAt || !this.got.length) return;
+    if (this.on.every(id => this.got.includes(id)) && this.endAt - this.now() > 900) { this.endAt = this.now() + 800; this.dur = 800; this.tv++; this.touch(); }
+  }
+  tick() {
+    const t = this.now();
+    for (const p of this.players) if (p.on && p.id !== this.hostId && t - (this.seen[p.id] ?? 0) > AWAY) { p.on = false; this.touch(); }
+    this.early();
+    if (this.phase === 'game' && !this.paused && this.endAt && t >= this.endAt) this.advance();
+  }
+  pause() {
+    if (this.phase !== 'game') return;
+    if (this.paused) { this.endAt = this.left ? this.now() + this.left : 0; this.paused = false; }
+    else { this.left = this.endAt ? Math.max(0, this.endAt - this.now()) : 0; this.paused = true; }
+    this.tv++; this.touch();
+  }
+  more(ms = 30000) {
+    if (this.phase !== 'game') return;
+    if (this.paused) { if (this.left) this.left += ms; } else if (this.endAt) this.endAt = Math.max(this.now(), this.endAt) + ms;
+    this.dur = Math.max(this.dur, this.paused ? this.left : this.endAt - this.now()); this.tv++; this.touch();
+  }
+  skip() { if (this.phase === 'game') { this.paused = false; this.advance(); } }
+  finishGame() {
+    const { G, logic } = this;
+    if (!G) return;
+    logic.stats?.(G, this.env);
+    const max = Math.max(0, ...Object.values(G.pts)), gain = {};
+    if (max > 0) for (const p of this.players) if (G.pts[p.id]) { gain[p.id] = Math.round(G.pts[p.id] / max * logic.cap); p.pts += gain[p.id]; }
+    const win = Object.keys(gain).filter(id => G.pts[id] === max);
+    for (const id of win) this.env.stat(id, 'win', 1);
+    this.last = { id: G.id, gain, win };
+    if (max > 0) this.night.push({ id: G.id, gain, win });
+    this.G = null; this.step = ''; this.endAt = 0; this.paused = false; this.phase = 'board'; this.tv++;
+    this.touch();
+  }
+  finish() {
+    if (this.G) this.finishGame();
+    const free = shuffle(this.players, this.rnd), titles = {}, keys = shuffle(Object.keys(TITLES), this.rnd);
+    // Best at something gets that title, once each. Everyone else draws a silly one, so nobody leaves without.
+    for (const k of keys) {
+      const best = free.filter(p => !titles[p.id] && this.stats[p.id]?.[k] > 0).sort((a, b) => this.stats[b.id][k] - this.stats[a.id][k])[0];
+      const top = Math.max(0, ...this.players.map(p => this.stats[p.id]?.[k] ?? 0));
+      if (best && this.stats[best.id][k] >= top) titles[best.id] = TITLES[k];
+    }
+    const spare = shuffle(SPARE_TITLES, this.rnd);
+    for (const p of free) titles[p.id] ??= spare.pop();
+    this.titles = titles; this.phase = 'final'; this.touch();
+  }
+  again() { this.players.forEach(p => p.pts = 0); Object.assign(this, { night: [], stats: {}, last: null, titles: null, phase: 'lobby', nightId: uid(), started: Date.now() }); this.touch(); }
+
+  // The master's phone was frozen for a while (screen off, or in another app): nobody loses that time.
+  slept(ms) {
+    for (const id in this.seen) this.seen[id] += ms;
+    if (this.phase === 'game' && !this.paused && this.endAt) { this.endAt += ms; this.tv++; }
+    this.touch();
+  }
+  timer() { return this.paused ? this.left : this.endAt ? Math.max(0, this.endAt - this.now()) : 0; }
+  pub() {
+    const s = { epoch: this.epoch, host: this.hostId, seq: this.seq, phase: this.phase, lock: this.lock, pace: this.pace, nightId: this.nightId, started: this.started,
+      players: this.players.map(({ id, name, av, on, pts }) => ({ id, name, av, on, pts })), wish: this.wish, night: this.night, last: this.last, stats: this.stats, titles: this.titles };
+    if (this.G) s.g = { ...(this.G.step === 'intro' ? { cats: this.G.cats } : this.logic.view(this.G, this.env)), id: this.G.id, round: this.G.round, of: this.G.of, step: this.G.step,
+      tok: this.tok, tv: this.tv, left: this.timer(), dur: this.dur, timed: !!this.dur, paused: this.paused, got: this.got };
+    return s;
+  }
+  // Survives the master refreshing the page.
+  dump() { const { now, rnd, onchange, seen, ...rest } = this; return JSON.stringify({ ...rest, left: this.timer() }); }
+  static load(text, opts) {
+    const d = JSON.parse(text), r = new Room({ ...opts, hostId: d.hostId });
+    Object.assign(r, d); r.used = opts?.used ?? d.used;
+    for (const p of r.players) r.seen[p.id] = r.now();
+    if (r.G && !r.paused && r.endAt) r.endAt = r.now() + Math.max(3000, d.left);
+    r.epoch++;
+    return r;
+  }
+  // Another phone takes over because the master's went quiet. Scores carry on; the unfinished game is dropped.
+  // The jump of 20 means the old master's phone gives way when it wakes up, even if it refreshes a few times.
+  static takeOver(s, hostId, opts) {
+    const r = new Room({ ...opts, hostId });
+    Object.assign(r, { epoch: s.epoch + 20, seq: s.seq + 1, nightId: s.nightId, started: s.started, lock: s.lock, pace: s.pace, night: s.night ?? [], stats: s.stats ?? {}, last: s.last, titles: s.titles,
+      players: s.players.map(p => ({ ...p })), phase: s.phase === 'game' ? (s.night?.length ? 'board' : 'lobby') : s.phase });
+    for (const p of r.players) r.seen[p.id] = r.now();
+    return r;
+  }
+}
+// Is `x` at least as new as `s`?
+export const newer = (x, s) => !s || (x.epoch !== s.epoch ? x.epoch > s.epoch : x.host !== s.host ? x.host > s.host : x.seq >= s.seq);

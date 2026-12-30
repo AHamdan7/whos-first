@@ -1,0 +1,213 @@
+// The app: home, joining, the table, choosing games, scores and records.
+import { render } from '../vendor/preact.js';
+import { html, useState, useEffect, t, pickL, prefs, reduced, Bi, Food, Plate, Face, Table, Progress, Timer, Count, Confetti, Seg, Chips, Sure, Icon, useClock } from './ui.js';
+import { GAME_TEXT } from './i18n.js';
+import { GAMES, FOODS } from './games.js';
+import { PACKS, CATS } from './content.js';
+import { FOOD_NAMES } from './art.js';
+import { SCREENS, stepKey } from './play.js';
+import { Session, store } from './session.js';
+import { digits, uid } from './util.js';
+import { snd, unlock, play } from './sound.js';
+
+const PREVIEW = !!window.LAMMA_PREVIEW, HOURS = 6 * 3600e3;
+const FULL = ['letters', 'quiz', 'forecast', 'draw'], MINI = ['count', 'odd', 'blink', 'buzz'];
+Object.assign(prefs, { L: (navigator.language || '').startsWith('ar') ? 1 : 0 }, store.get('prefs', {}));
+const me = store.get('me') ?? { id: uid() + uid(), name: '', av: Math.floor(Math.random() * FOODS) };
+const ui = { page: 'home', code: '', sheet: null, shelf: false };
+const go = (page, more = {}) => { Object.assign(ui, { page, sheet: null, shelf: false }, more); paint(); };
+const fmt = c => c ? c.slice(0, 3) + ' ' + c.slice(3) : '';
+const link = code => location.origin + location.pathname + '#' + code;
+const saveMe = () => store.set('me', me);
+
+function applyPrefs() {
+  const r = document.documentElement; r.lang = prefs.L ? 'ar' : 'en'; r.dir = prefs.L ? 'rtl' : 'ltr';
+  r.classList.toggle('big', prefs.big); snd.on = prefs.sound; store.set('prefs', prefs);
+}
+const setPref = (k, v) => { prefs[k] = v; applyPrefs(); if (k === 'sound' && v) { unlock(); setTimeout(play.good, 60); } paint(); };
+
+const session = new Session(() => paint());
+let queued = false, last = {};
+function paint() { if (!queued) { queued = true; queueMicrotask(() => { queued = false; follow(); render(html`<${App} />`, document.getElementById('app')); }); } }
+
+// Notices what changed between two copies of the evening: sounds, saved records, and keeping the screen on.
+function follow() {
+  const S = session.S, k = S ? `${S.phase}.${S.g?.tok ?? ''}` : '';
+  if (k !== last.k) {
+    if (S?.phase === 'game') play.swoosh();
+    if (S?.phase === 'board' && last.phase === 'game' || S?.phase === 'final' && last.phase !== 'final') play.win();
+    if (S?.phase === 'game') ui.shelf = false;
+    if (S?.phase === 'final' && session.mode !== 'demo' && session.mode !== 'tv') keepNight(S);
+    const at = S?.phase + (S?.g ? S.g.id + stepKey(S.g) : ''); if (at !== last.at) scrollTo(0, 0);
+    last = { k, at, phase: S?.phase, g: S?.g?.id, n: S?.players.length };
+  } else if (S && S.players.length > last.n) { play.pop(); last.n = S.players.length; }
+  if (session.mode && document.visibilityState === 'visible') awake();
+}
+let lock, asking = false;
+async function awake() { if (lock && !lock.released || asking) return; asking = true; try { lock = await navigator.wakeLock?.request('screen'); } catch { /* not supported */ } asking = false; }
+function keepNight(S) {
+  const list = store.get('nights', []); if (!S.night.length) return;
+  const rec = { id: S.nightId, t: S.started, people: S.players.map(p => ({ n: p.name, av: p.av, pts: p.pts, title: S.titles?.[p.id] })), games: S.night.map(g => ({ id: g.id, win: g.win.map(id => S.players.find(p => p.id === id)?.name).filter(Boolean) })) };
+  store.set('nights', [...list.filter(n => n.id !== rec.id), rec].slice(-200));
+}
+
+// Home and joining
+const guests = [0, 9, 4, 2, 8, 13].map((av, i) => ({ id: 'g' + i, av, on: true, mood: [0, 2, 0, 3, 0, 2][i] }));
+function Home() {
+  const host = store.get('host'), prev = store.get('last'), fresh = x => x && Date.now() - x.t < HOURS;
+  return html`<main class="home"><header class="bar"><button class="tool" onClick=${() => setPref('L', prefs.L ? 0 : 1)} lang=${prefs.L ? 'en' : 'ar'}>${prefs.L ? 'English' : 'العربية'}</button><span class="grow" /><button class="tool sq" aria-label=${t('settings')} onClick=${() => { ui.sheet = 'settings'; paint(); }}><${Icon} n="gear" /></button></header>
+    <${Table} people=${guests}><h1><span lang="ar">لمّة</span><span>Lamma</span></h1></${Table}>
+    <p class="tag">${t('tagline')}</p>
+    ${session.trouble && html`<p class="note" role="alert">${t({ full: 'tFull', locked: 'tLocked', out: 'tOut' }[session.trouble] ?? 'tOut')}</p>`}
+    <div class="stack">${!PREVIEW && fresh(host) && html`<button class="go" onClick=${() => { unlock(); session.resume(me, host); go('room'); }}>${t('carryHost', fmt(host.code))}</button>`}
+      ${!PREVIEW && !fresh(host) && fresh(prev) && me.name && html`<button class="go" onClick=${() => { unlock(); session.join(me, prev.code); go('room'); }}>${t('carryJoin', fmt(prev.code))}</button>`}
+      <button class="go" onClick=${() => go('who', { next: PREVIEW ? 'demo' : 'host' })}>${t('start')}</button>
+      ${!PREVIEW && html`<button class="go alt" onClick=${() => go('who', { next: 'join' })}>${t('join')}</button><button class="link" onClick=${() => go('who', { next: 'demo' })}>${t('practise')}</button>`}
+      <button class="link" onClick=${() => go('records')}>${t('records')}</button></div>
+    ${PREVIEW && html`<p class="soft">${t('preview')}</p>`}</main>`;
+}
+function Who() {
+  const [name, setName] = useState(me.name), [av, setAv] = useState(me.av), [code, setCode] = useState(ui.code), join = ui.next === 'join';
+  const c = digits(code).replace(/\D/g, '').slice(0, 6), ok = name.trim() && (!join || c.length === 6);
+  const start = e => { e.preventDefault(); if (!ok) return; Object.assign(me, { name: name.trim(), av }); saveMe(); unlock(); ui.next === 'host' ? session.create(me) : join ? session.join(me, c) : session.practise(me); history.replaceState(null, '', location.pathname + location.search); go('room'); };
+  return html`<main class="whoami"><header class="bar"><button class="tool sq" aria-label=${t('back')} onClick=${() => go('home')}><${Icon} n="back" /></button></header>
+    <form onSubmit=${start}><div class="hero"><${Plate} i=${av} mood=${name.trim() ? 0 : 3} key=${av} cls="hop" /><b dir="auto">${name.trim() || pickL(FOOD_NAMES[av])}</b></div>
+      ${join && html`<label class="field code"><span>${t('code')}</span><input id="code" inputmode="numeric" autocomplete="off" placeholder="000 000" value=${fmt(c)} onInput=${e => { setCode(e.target.value); }} /><small>${t('codeHint')}</small></label>`}
+      <label class="field"><span>${t('yourName')}</span><input id="name" dir="auto" maxlength="16" autocomplete="off" value=${name} onInput=${e => setName(e.target.value)} /><small>${t('nameHint')}</small></label>
+      <p class="lab">${t('pickFood')}</p><div class="foods">${FOOD_NAMES.map((n, i) => html`<button type="button" key=${i} aria-label=${pickL(n)} aria-pressed=${av === i} onClick=${() => { setAv(i); play.tap(); }}><${Food} i=${i} /></button>`)}</div>
+      <div class="dockgo"><button class="go" disabled=${!ok}>${join ? t('sit') : t('open')}</button>${join && html`<button type="button" class="link" disabled=${c.length !== 6} onClick=${() => { session.join(me, c, true); go('room'); }}>${t('tv')}</button>`}</div></form></main>`;
+}
+
+// The table
+function Lobby({ S, my }) {
+  const [qr, setQr] = useState(false), [done, setDone] = useState(false), host = session.isHost, code = session.code, demo = session.mode === 'demo', master = S.players.find(p => p.id === S.host)?.name ?? '';
+  const url = link(code);
+  return html`<main class="lobby"><${Table} people=${S.players} me=${my?.id} tall=${1}>${qr ? html`<${Qr} text=${url} />` : html`<small>${t('code')}</small><strong class="codebig" dir="ltr">${fmt(code)}</strong><small>${t('atTable', S.players.filter(p => p.on).length)}</small>`}</${Table}>
+    ${demo && html`<p class="soft mid">${t('preview')}</p>`}
+    ${host ? html`<div class="stack">${!demo && html`<div class="row two"><a class="go alt" target="_blank" rel="noopener" href=${'https://wa.me/?text=' + encodeURIComponent(t('inviteMsg', url, fmt(code)))}>${t('invite')}</a><button class="go alt" onClick=${() => setQr(!qr)}>${t(qr ? 'hideQr' : 'showQr')}</button></div>
+        <button class="link" onClick=${() => navigator.clipboard?.writeText(url).then(() => { setDone(true); setTimeout(() => setDone(false), 2000); }, () => {})}>${t(done ? 'copied' : 'copy')}</button><p class="soft mid">${t('keepOpen')}</p>`}
+      <button class="go" onClick=${() => { ui.shelf = true; paint(); }}>${t('pick')}</button></div>`
+      : html`<div class="stack"><p class="ask"><b>${t('waitStart', master)}</b></p>${my && html`<button class="go alt" onClick=${() => { ui.shelf = true; paint(); }}>${t('suggest')}</button>`}</div>`}</main>`;
+}
+function Qr({ text }) {
+  const [svg, set] = useState('');
+  useEffect(() => { const make = () => { const q = window.qrcode(0, 'M'); q.addData(text); q.make(); set(q.createSvgTag({ cellSize: 4, margin: 2, scalable: true })); }; if (window.qrcode) return make(); const s = document.createElement('script'); s.src = 'vendor/qrcode.js'; s.onload = make; document.head.append(s); }, [text]);
+  return html`<div class="qr" dangerouslySetInnerHTML=${{ __html: svg }} />`;
+}
+
+// Choosing a game: one full-width band of colour each
+const cfg = store.get('cfg', {});
+function Shelf({ S, my }) {
+  const [open, setOpen] = useState(null), host = session.isHost, wish = Object.values(S.wish), mine = my && S.wish[my.id];
+  const band = id => { const G = GAME_TEXT[id], n = wish.filter(w => w === id).length, c = cfg[id] ??= {}, set = (k, v) => { c[k] = v; store.set('cfg', cfg); paint(); }, on = open === id;
+    return html`<section key=${id} class=${`band g-${id} ${on ? 'open' : ''}`}><button class="top" aria-expanded=${host ? on : null} aria-pressed=${host ? null : mine === id} onClick=${() => { play.tap(); host ? setOpen(on ? null : id) : session.act({ like: id }); }}>
+        <span class="grow"><${Bi} t=${G.name} cls="name" /><span class="line">${pickL(G.line)}</span></span><${Emblem} id=${id} />${(n > 0 || mine === id) && html`<span class="hearts"><${Icon} n="heart" />${n}</span>`}</button>
+      ${on && html`<div class="more"><p class="soft">${G.mins ? t('mins', G.mins) : t('anyLength')}</p><${Options} id=${id} c=${c} set=${set} /><button class="go" onClick=${() => { play.swoosh(); session.room.start(id, { ...c, own: id === 'quiz' && c.useOwn !== false ? store.get('own', []) : [], only: session.mode === 'demo' ? ['B', 'M', 'S'] : null, script: id === 'letters' && session.mode === 'demo' ? 'both' : c.script }); }}>${t('play')}</button></div>`}</section>`; };
+  return html`<main class="shelf"><header class="bar"><button class="tool sq" aria-label=${t('back')} onClick=${() => { ui.shelf = false; paint(); }}><${Icon} n="back" /></button><h2>${t(host ? 'pick' : 'suggest')}</h2></header><h3>${t('full')}</h3>${FULL.map(band)}<h3>${t('mini')}</h3>${MINI.map(band)}</main>`;
+}
+const Emblem = ({ id }) => ({
+  letters: html`<span class="emb tiles3"><b>B</b><b>ب</b></span>`, quiz: html`<span class="emb q4"><i /><i /><i /><i /></span>`, forecast: html`<span class="emb bars3"><i /><i /><i /></span>`,
+  draw: html`<span class="emb"><svg viewBox="0 0 60 60"><path d="M6 46c8-30 14-34 18-20s6 14 10-2 10-14 8 2 6 12 12 4" /></svg></span>`, count: html`<span class="emb"><b>1+9</b></span>`,
+  odd: html`<span class="emb faces4"><${Food} i=${1} /><${Food} i=${1} /><${Food} i=${1} mood=${1} /><${Food} i=${1} /></span>`, blink: html`<span class="emb"><${Food} i=${13} mood=${2} /></span>`, buzz: html`<span class="emb"><i class="btn" /></span>`,
+})[id];
+function Options({ id, c, set }) {
+  const n = (label, items, d) => html`<${Seg} label=${label} value=${c.rounds ?? d} set=${v => set('rounds', v)} items=${items.map(v => [v, v])} />`;
+  if (id === 'letters') return html`${n(t('rounds'), [1, 2, 3, 5], 3)}<${Seg} label=${t('alphabet')} value=${c.script ?? 'both'} set=${v => set('script', v)} items=${[['both', t('both')], ['en', 'ABC'], ['ar', 'أبت']]} /><${Seg} label=${t('time')} value=${c.secs ?? 120} set=${v => set('secs', v)} items=${[[60, '1:00'], [90, '1:30'], [120, '2:00'], [180, '3:00']]} /><${Chips} label=${t('cats')} min=${3} value=${c.cats ?? Object.keys(CATS)} set=${v => set('cats', v)} items=${Object.entries(CATS).map(([k, v]) => [k, pickL(v)])} />`;
+  if (id === 'quiz') return html`${n(t('questions'), [5, 8, 12], 8)}<${Chips} label=${t('topics')} value=${c.packs ?? Object.keys(PACKS)} set=${v => set('packs', v)} items=${Object.entries(PACKS).map(([k, v]) => [k, pickL(v)])} /><${Own} c=${c} set=${set} />`;
+  if (id === 'forecast') return n(t('rounds'), [2, 4, 6], 4);
+  if (id === 'draw') return n(t('rounds'), [1, 2, 3], 2);
+  if (id === 'count') return n(t('rounds'), [1, 3, 5], 3);
+  if (id === 'blink') return n(t('rounds'), [2, 4, 6], 4);
+  if (id === 'buzz') return n(t('questions'), [5, 10, 20], 5);
+  return null;
+}
+function Own({ c, set }) {
+  const [list, setList] = useState(store.get('own', [])), [f, setF] = useState(null), keep = l => { setList(l); store.set('own', l); };
+  return html`<div class="own"><div class="opt"><span>${t('own')} (${list.length})</span>${list.length > 0 && html`<div class="seg"><button aria-pressed=${c.useOwn !== false} onClick=${() => set('useOwn', true)}>${t('ownUse')}</button><button aria-pressed=${c.useOwn === false} onClick=${() => set('useOwn', false)}>${t('off')}</button></div>`}</div>
+    ${list.map((q, i) => html`<p key=${i} class="ownq"><span dir="auto">${q.q}</span><button class="link" onClick=${() => keep(list.filter((_, k) => k !== i))}>${t('remove')}</button></p>`)}
+    ${f ? html`<div class="ownf">${[['ownQ', 'q'], ['ownRight', 0], ['ownWrong', 1], ['ownWrong', 2], ['ownWrong', 3]].map(([l, k]) => html`<label class="field" key=${k}><span>${t(l)}</span><input id=${'own-' + k} dir="auto" maxlength=${k === 'q' ? 140 : 60} value=${k === 'q' ? f.q : f.o[k]} onInput=${e => { const v = e.target.value; setF(k === 'q' ? { ...f, q: v } : { ...f, o: f.o.map((x, i) => i === k ? v : x) }); }} /></label>`)}
+      <button class="go alt" disabled=${!f.q.trim() || f.o.some(x => !x.trim())} onClick=${() => { keep([...list, { q: f.q.trim(), o: f.o.map(x => x.trim()) }].slice(-30)); setF(null); }}>${t('save')}</button></div>`
+      : html`<button class="link" onClick=${() => setF({ q: '', o: ['', '', '', ''] })}>${t('ownAdd')}</button>`}</div>`;
+}
+
+// Playing
+function Game({ S, my }) {
+  const g = S.g, G = GAME_TEXT[g.id], View = SCREENS[g.id], id = my?.id ?? null;
+  return html`<main class="game"><div class="strip"><b>${g.of > 1 && g.step !== 'intro' ? t(g.id === 'quiz' || g.id === 'buzz' ? 'qOf' : 'round', g.round, g.of) : pickL(G.name)}</b><${Timer} g=${g} key=${g.tok + g.tv} /></div>
+    ${g.step === 'intro' ? html`<div class="intro" key="intro"><${Emblem} id=${g.id} /><h1><${Bi} t=${G.name} /></h1><ol>${G.how.map((h, i) => html`<li key=${i} style=${`--i:${i}`}><${Bi} t=${h} /></li>`)}</ol>${id && !g.got.includes(id) ? html`<button class="go" onClick=${() => { session.act({ ok: 1 }); play.tap(); }}>${t('ready')}</button>` : html`<div class="wait"><p>${t('getReady')}</p><${Progress} S=${S} /></div>`}</div>`
+      : html`<div class="step" key=${stepKey(g)}><${View} S=${S} g=${g} me=${id} act=${(a, slot) => session.act(a, slot)} clock=${session.isHost ? null : session.clock} /></div>`}
+    ${g.paused && html`<div class="veil"><h2>${t('paused')}</h2>${session.isHost && html`<button class="go" onClick=${() => session.room.pause()}>${t('resume')}</button>`}</div>`}</main>`;
+}
+
+// Scores: the top three and your own line. Never a bottom of the table.
+const ranks = S => [...S.players].sort((a, b) => b.pts - a.pts);
+const Podium = ({ S }) => { const r = ranks(S).filter(p => p.pts > 0), top = r.slice(0, 3); return html`<div class="podium">${[1, 0, 2].map(i => top[i] ? html`<div key=${top[i].id} class=${'p' + (r.findIndex(x => x.pts === top[i].pts) + 1)}><${Face} p=${top[i]} mood=${i ? 0 : 2} /><i><${Count} to=${top[i].pts} wait=${400} /></i></div>` : html`<div key=${'e' + i} />`)}</div>`; };
+function Board({ S, my }) {
+  const host = session.isHost, L = S.last, G = L && GAME_TEXT[L.id], names = L?.win.map(id => S.players.find(p => p.id === id)?.name).filter(Boolean).join(' + ');
+  return html`<main class=${`board g-${L?.id ?? 'home'}`}>${names && html`<${Confetti} />`}<p class="soft">${G && pickL(G.name)}</p><h2 class="q">${names ? t('winsGame', names) : t('noWin')}</h2>
+    ${S.players.some(p => p.pts) && html`<h3>${t('tonight')}</h3><${Podium} S=${S} />`}
+    ${my && html`<p class="mine"><${Food} i=${my.av} /><span>${L?.gain[my.id] ? t('plus', L.gain[my.id]) : t('you')}</span><b>${t('points', my.pts)}</b></p>`}
+    <div class="stack">${host ? html`<button class="go" onClick=${() => { ui.shelf = true; paint(); }}>${t('pickNext')}</button><${Sure} cls="go alt" go=${() => session.room.finish()}>${t('endNight')}</${Sure}>`
+      : html`<p class="ask"><b>${t('waitMaster', S.players.find(p => p.id === S.host)?.name ?? '')}</b></p>${my && html`<button class="go alt" onClick=${() => { ui.shelf = true; paint(); }}>${t('suggest')}</button>`}`}</div></main>`;
+}
+function Final({ S, my }) {
+  const r = ranks(S), top = r.filter(p => p.pts && p.pts === r[0].pts), order = [...top, ...S.players.filter(p => !top.includes(p)).sort((a, b) => a.name.localeCompare(b.name))];
+  return html`<main class="final"><${Confetti} n=${60} />${top.length > 0 && html`<h3>${t('nightWinner')}</h3><div class="faces stars">${top.map(p => html`<${Face} key=${p.id} p=${p} cls="giant hop" mood=${2} sub=${t('points', p.pts)} />`)}</div>`}
+    <h2>${t('titles')}</h2><ul class="titles">${order.map((p, i) => html`<li key=${p.id} class=${p.id === my?.id ? 'me' : ''} style=${`--i:${i}`}><${Plate} i=${p.av} /><span><small dir="auto">${p.name}</small><${Bi} t=${S.titles?.[p.id] ?? ['', '']} /></span></li>`)}</ul>
+    <div class="stack">${session.isHost && html`<button class="go" onClick=${() => session.room.again()}>${t('newNight')}</button>`}<button class="go alt" onClick=${() => { session.leave(); go('records'); }}>${t('records')}</button></div></main>`;
+}
+function Records() {
+  const nights = store.get('nights', []), av = {}, tallyUp = f => { const m = {}; for (const n of nights) f(n, (k, v = 1, best) => { m[k] = best ? Math.max(m[k] ?? 0, v) : (m[k] ?? 0) + v; }); return Object.entries(m).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 3); };
+  for (const n of nights) for (const p of n.people) av[p.n] = p.av;
+  const row = (title, list) => list.length > 0 && html`<section><h3>${title}</h3><ol class="lead">${list.map(([n, v], i) => html`<li key=${n}><${Food} i=${av[n] ?? 0} mood=${i ? 0 : 2} /><b><bdi>${n}</bdi></b><i style=${`--v:${v / list[0][1]}`} /><strong>${v}</strong></li>`)}</ol></section>`;
+  const star = n => { const m = Math.max(...n.people.map(p => p.pts)); return m ? n.people.filter(p => p.pts === m) : []; };
+  const champs = [...FULL, ...MINI].map(id => [id, tallyUp((n, add) => n.games.filter(g => g.id === id).forEach(g => g.win.forEach(w => add(w))))[0]]).filter(x => x[1]);
+  return html`<main class="records"><header class="bar"><button class="tool sq" aria-label=${t('back')} onClick=${() => go('home')}><${Icon} n="back" /></button><h2>${t('records')}</h2></header>
+    ${!nights.length ? html`<div class="center"><div class="target"><${Food} i=${8} mood=${1} /></div><p class="big">${t('noRecords')}</p></div>` : html`<p class="soft">${t('recordsTip')}</p>${row(t('nightsWon'), tallyUp((n, add) => star(n).forEach(p => add(p.n))))}${row(t('gamesWon'), tallyUp((n, add) => n.games.forEach(g => g.win.forEach(w => add(w)))))}${row(t('bestNight'), tallyUp((n, add) => n.people.forEach(p => add(p.n, p.pts, true))))}
+      <section><h3>${t('champs')}</h3><ul class="champs">${champs.map(([id, [n]]) => html`<li key=${id} class=${'g-' + id}><${Food} i=${av[n] ?? 0} /><span>${pickL(GAME_TEXT[id].name)}</span><b><bdi>${n}</bdi></b></li>`)}</ul></section>
+      <section><h3>${t('pastNights')}</h3><ul class="nights">${[...nights].reverse().slice(0, 20).map(n => html`<li key=${n.id}><span>${new Date(n.t).toLocaleDateString(prefs.L ? 'ar' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span><b dir="auto">${star(n).map(p => p.n).join(' + ')}</b><small>${n.people.length} · ${n.games.length}</small></li>`)}</ul></section>`}</main>`;
+}
+
+// The master's controls, and settings for everyone
+function Sheet({ S, my }) {
+  const r = session.room, live = S?.phase === 'game', shut = () => { ui.sheet = null; paint(); };
+  useEffect(() => { const k = e => e.key === 'Escape' && shut(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
+  const yes = (k, l) => html`<${Seg} label=${t(l)} value=${prefs[k]} set=${v => setPref(k, v)} items=${[[true, t('on')], [false, t('off')]]} />`;
+  return html`<div class="shade" onClick=${e => e.target === e.currentTarget && shut()}><div class="sheet" role="dialog" aria-modal="true" aria-label=${t(r ? 'master' : 'settings')}><header class="bar"><h2>${t(r ? 'master' : 'settings')}</h2><span class="grow" /><button class="tool sq" aria-label=${t('close')} onClick=${shut}><${Icon} n="x" /></button></header>
+    ${r && live && html`<div class="ctl"><button onClick=${() => { r.pause(); shut(); }}>${t(S.g.paused ? 'resume' : 'pause')}</button><button disabled=${!S.g.timed} onClick=${() => { r.more(); shut(); }}>${t('more')}</button><button onClick=${() => { r.skip(); shut(); }}>${t('next')}</button><${Sure} go=${() => { r.finishGame(); shut(); }}>${t('endGame')}</${Sure}></div>`}
+    ${r && html`<${Seg} label=${t('pace')} value=${S.pace} set=${v => { r.pace = v; r.touch(); }} items=${[['calm', t('calm')], ['normal', t('normal')], ['quick', t('quick')]]} />
+      <div class="opt"><span>${t('people')}</span><button class="link" onClick=${() => { r.lock = !r.lock; r.touch(); }}>${t(S.lock ? 'unlock' : 'lock')}</button></div><ul class="roster">${S.players.map(p => html`<li key=${p.id}><${Food} i=${p.av} mood=${p.on ? 0 : 1} /><b dir="auto">${p.name}</b>${p.id !== S.host && html`<${Sure} cls="link" go=${() => session.kick(p.id)}>${t('remove')}</${Sure}>`}</li>`)}</ul>`}
+    <${Seg} label="Language · اللغة" value=${prefs.L} set=${v => setPref('L', v)} items=${[[0, 'English'], [1, 'العربية']]} />${yes('both', 'showBoth')}${yes('big', 'big')}${yes('sound', 'sound')}
+    ${session.link && html`<p class="soft">${t('relays', ...session.link.count)}</p>`}${S && html`<${Sure} cls="go bad" go=${() => { session.leave(); go('home'); }}>${t(r && session.mode === 'host' ? 'leaveHost' : 'leave')}</${Sure}>`}</div></div>`;
+}
+function RoomView() {
+  const S = session.S, my = S?.players.find(p => p.id === session.me?.id);
+  useClock(1000, !S);
+  if (!session.mode) { if (ui.page === 'room') queueMicrotask(() => go('home')); return null; }
+  if (!S || session.mode === 'guest' && !my) { const slow = performance.now() - session.t0 > 9000; return html`<main class="finding"><div class="target spinny"><${Food} i=${me.av} mood=${slow ? 3 : 0} /></div><p class="big">${slow ? t('notFound', fmt(session.code)) : t('finding')}</p><button class="link" onClick=${() => { session.leave(); go('who', { next: 'join', code: session.code }); }}>${t('back')}</button></main>`; }
+  const page = ui.shelf && S.phase !== 'game' && S.phase !== 'final' ? 'shelf' : S.phase, skin = S.phase === 'game' ? S.g.id : page === 'board' ? S.last?.id ?? 'home' : 'home';
+  return html`<div class=${`scr g-${skin} ${session.mode === 'tv' ? 'tv' : ''}`} key=${page + skin}>
+    <header class="bar room"><span class="tool plain" dir="ltr">${fmt(session.code)}</span><span class="grow" />${(session.isHost || session.mode !== 'tv') && html`<button class=${`tool ${session.isHost ? 'boss' : 'sq'}`} aria-label=${t(session.isHost ? 'master' : 'settings')} onClick=${() => { ui.sheet = 'room'; paint(); }}>${session.isHost ? html`<${Icon} n="crown" /> ${t('master')}` : html`<${Icon} n="gear" />`}</button>`}</header>
+    ${session.mode !== 'demo' && !session.up && html`<p class="note" role="status">${t('offline')}</p>`}
+    ${session.quiet > 0 && session.up && html`<div class="note" role="alert"><b>${t('hostGone', S.players.find(p => p.id === S.host)?.name ?? '')}</b> ${t(session.quiet > 1 ? 'hostGoneTip' : 'hostGoneWait')} ${session.quiet > 1 && html`<${Sure} cls="go" go=${() => session.takeOver()}>${t('takeOver')}</${Sure}>`}</div>`}
+    ${page === 'shelf' ? html`<${Shelf} S=${S} my=${my} />` : page === 'lobby' ? html`<${Lobby} S=${S} my=${my} />` : page === 'game' ? html`<${Game} S=${S} my=${my} />` : page === 'board' ? html`<${Board} S=${S} my=${my} />` : html`<${Final} S=${S} my=${my} />`}</div>`;
+}
+function App() {
+  const Page = { home: Home, who: Who, records: Records, room: RoomView }[ui.page];
+  return html`${ui.page === 'room' ? html`<${RoomView} key="room" />` : html`<div class="scr g-home" key=${ui.page}><${Page} /></div>`}${ui.sheet && html`<${Sheet} S=${session.S} />`}`;
+}
+
+document.getElementById('app').textContent = '';      // clears the loading panel
+applyPrefs();
+const invited = () => { const c = digits(decodeURIComponent(location.hash.slice(1))).replace(/\D/g, ''); return c.length === 6 && !PREVIEW ? c : null; };
+const openInvite = () => { const c = invited(); if (c && !session.mode) go('who', { next: 'join', code: c }); };
+addEventListener('hashchange', openInvite);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { session.link?.wake(); if (session.room) session.dirty = true; else if (session.mode) session.hello(); paint(); } });
+addEventListener('pagehide', () => session.save());
+document.addEventListener('pointerdown', unlock, { passive: true });
+// The preview page reloads itself when a new version is published: pick the practice game up where it was.
+const hot = PREVIEW && window.claude?.hot, back = d => { if (d?.dump) { session.rejoinPractice(d); ui.page = 'room'; } openInvite(); paint(); };
+if (!PREVIEW && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+hot?.snapshot?.(() => session.room ? { dump: session.room.dump(), me, bots: session.bots } : {});
+hot?.ready ? hot.ready(back) : back(hot?.data);
+window.lamma = { session, ui, go, prefs, setPref };      // handy when testing
