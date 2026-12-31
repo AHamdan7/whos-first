@@ -190,8 +190,8 @@ test('letter game: a lone letter scores nothing, and checking waits for the mast
   room.act('p0', room.tok, { fix: 'p2', p: 0 }); room.act('p0', room.tok, { ok: 1 }); assert.equal(room.G.step, 'tally'); assert.equal(room.G.gain.p2, 0);
 });
 test('family quiz: speed, streaks, a writer who sits out, and no leaks', () => {
-  const { c, room } = setup(4); room.start('family'); assert.equal(room.phase, 'lobby', 'needs a quiz first');
-  assert.ok(room.setQuiz(SAMPLE, 'p3')); assert.ok(!JSON.stringify(room.pub()).includes('right0')); room.start('family'); room.advance();
+  const { c, room } = setup(4); room.start('family', { secs: 20 }); assert.equal(room.phase, 'lobby', 'needs a quiz first');
+  assert.ok(room.setQuiz(SAMPLE, 'p3')); assert.ok(!JSON.stringify(room.pub()).includes('right0')); room.start('family', { secs: 20 }); room.advance();
   assert.equal(room.G.of, 20); assert.equal(room.pub().g.o, undefined); room.advance(); assert.equal(room.pub().g.c, undefined);
   assert.equal(room.act('p3', room.tok, { c: 0 }), false, 'the writer cannot answer'); c.t += 10000;
   room.act('p0', room.tok, { c: room.G.c, ms: 0 }); room.act('p1', room.tok, { c: room.G.c, ms: 99999 }); assert.equal(room.got.length, 2); room.act('p2', room.tok, { c: (room.G.c + 1) % 2 });
@@ -213,7 +213,7 @@ test('family quiz extras: true or false, closest number, double points, pictures
   assert.equal(z.list.length, 3); assert.equal(z.list[1].a, 1984); assert.equal(z.list[2].p, undefined); assert.deepEqual(cleanQuiz(z), z);
   const noPics = { ...z, list: z.list.map(({ p, pk, blur, ...q }) => q) }; assert.deepEqual(cleanQuiz(await unpack(await pack(z))), noPics);
   const { c, room } = setup(5); room.test = true; room.setQuiz(z, null); assert.ok(!JSON.stringify(room.pub()).includes(P.pk), 'no picture key before its question');
-  room.start('family'); room.advance(); assert.equal(room.pub().g.pk, P.pk); assert.equal(room.pub().g.note, undefined); room.advance();
+  room.start('family', { secs: 20 }); room.advance(); assert.equal(room.pub().g.pk, P.pk); assert.equal(room.pub().g.note, undefined); room.advance();
   room.act('p0', room.tok, { c: 1, ms: 0 }); room.act('p1', room.tok, { c: 0, ms: 0 }); room.advance(); assert.deepEqual(room.G.won, { p0: 1000 }); assert.equal(room.pub().g.note, 'why'); assert.equal(room.timer(), 0, 'no clock while the family talks');
   room.advance(); room.advance(); assert.equal(room.pub().g.a, undefined);
   assert.equal(room.act('p4', room.tok, { v: 'abc' }), false);
@@ -223,7 +223,7 @@ test('family quiz extras: true or false, closest number, double points, pictures
 });
 
 test('family quiz: answers can change until time is up, and the master alone moves on', () => {
-  const { c, room } = setup(3); room.setQuiz(SAMPLE, null); room.start('family'); room.advance(); room.advance(); const right = room.G.c, wrong = right ? 0 : 1, tok = room.tok;
+  const { c, room } = setup(3); room.setQuiz(SAMPLE, null); room.start('family', { secs: 20 }); room.advance(); room.advance(); const right = room.G.c, wrong = right ? 0 : 1, tok = room.tok;
   c.t += 2000; assert.ok(room.act('p0', tok, { c: right, ms: 2000 })); c.t += 1000; assert.ok(room.act('p1', tok, { c: wrong, ms: 3000 }));
   c.t += 7000; assert.ok(room.act('p1', tok, { c: right, ms: 10000 })); assert.equal(room.act('p1', tok, { c: wrong, ms: 3000 }), false, 'an old message arriving late is ignored');
   assert.equal(room.act('p0', tok, { c: right, ms: 9000 }), false, 'tapping the same answer again costs nothing'); assert.equal(room.timer(), 10000, 'two answers in: still waiting');
@@ -279,7 +279,7 @@ test('decimals are read the way people type them', () => {
   for (const [s, n] of [['3,5', 3.5], ['٣٫٥', 3.5], ['3.5', 3.5], ['1,984', 1984], ['١٬٩٨٤', 1984], ['1,234,567', 1234567], ['0,125', .125], ['12,5', 12.5], ['-2,5', -2.5], ['x', null]]) assert.equal(number(s), n, s);
 });
 test('extra time does not hand out extra speed points, and a double tap never skips a box', () => {
-  const { c, room } = setup(3); room.setQuiz({ name: 'x', secs: 20, t: 1, list: [{ q: 'q', o: ['a', 'b'] }] }, null); room.start('family'); while (room.step !== 'ask') room.advance();
+  const { c, room } = setup(3); room.setQuiz({ name: 'x', secs: 20, t: 1, list: [{ q: 'q', o: ['a', 'b'] }] }, null); room.start('family', { secs: 20 }); while (room.step !== 'ask') room.advance();
   c.t += 10000; room.act('p1', room.tok, { c: room.G.c, ms: 10000 }); room.more(); c.t += 10000; room.act('p2', room.tok, { c: room.G.c, ms: 20000 }); room.advance(); assert.deepEqual(room.G.won, { p1: 750, p2: 500 });
   room.finishGame(); room.start('letters', { rounds: 1, only: ['B'] }); while (room.step !== 'write') room.advance(); room.act('p1', room.tok, { d: Object.fromEntries(Object.keys(CATS).map(k => [k, 'Ba' + k])) }); room.advance(); room.advance();
   c.t += 1000; assert.equal(room.G.ci, 0); room.act('p0', room.tok, { ok: 1 }); assert.equal(room.G.ci, 1); c.t += 150; room.act('p0', room.tok, { ok: 1 }); assert.equal(room.G.ci, 1); c.t += 900; room.act('p0', room.tok, { ok: 1 }); assert.equal(room.G.ci, 2);
@@ -355,8 +355,8 @@ test('words and proverbs are complete and never clash', () => {
 
 test('family quiz: the master sets the time to read, to answer and between questions, even halfway through', () => {
   const { c, room } = setup(3); room.setQuiz(SAMPLE, 'nobody'); const go = cfg => { room.start('family', cfg); room.advance(); }, answer = () => { room.advance(); room.act('p0', room.tok, { c: room.G.c, ms: 0 }); };
-  go(); assert.equal(room.dur, 8000); room.advance(); assert.equal(room.dur, 20000); room.advance(); assert.equal(room.dur, 0, 'waits for the master unless told otherwise'); room.finishGame();
+  go(); assert.equal(room.dur, 12000); room.advance(); assert.equal(room.dur, 30000); room.advance(); assert.equal(room.dur, 0, 'waits for the master unless told otherwise'); room.finishGame();
   go({ read: 14, secs: 45, gap: 10 }); assert.equal(room.dur, 14000); answer(); assert.equal(room.dur, 45000); room.G.secs = 10; room.advance(); assert.equal(room.G.won.p0, 1000); assert.equal(room.step, 'reveal'); assert.equal(room.dur, 10000); run(c, room, 10500); assert.equal(room.step, 'read'); assert.equal(room.G.round, 2); room.advance(); assert.equal(room.dur, 10000, 'the change counts from the next question'); room.finishGame();
   go({ read: 0, gap: 0, secs: 9999 }); assert.equal(room.dur, 0); run(c, room, 60000); assert.equal(room.step, 'read', 'reading can wait for the master'); room.skip(); assert.equal(room.dur, 120000);
-  const old = JSON.parse(room.dump()); delete old.G.read; delete old.G.gap; delete old.G.span; const back = Room.load(JSON.stringify(old), { now: () => c.t }); back.advance(); assert.equal(back.dur, 0); back.advance(); assert.equal(back.dur, 8000, 'a quiz already under way carries on after an update');
+  const old = JSON.parse(room.dump()); delete old.G.read; delete old.G.gap; delete old.G.span; const back = Room.load(JSON.stringify(old), { now: () => c.t }); back.advance(); assert.equal(back.dur, 0); back.advance(); assert.equal(back.dur, 12000, 'a quiz already under way carries on after an update');
 });

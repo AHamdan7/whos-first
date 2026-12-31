@@ -107,7 +107,6 @@ export function Writer({ me, back, use, tryIt }) {
       ${q.p && flip('blur', t('mystery'))}${kind !== 'vote' && flip('x2', t('dbl'))}
       <label class="field"><span>${t('noteQ')}</span><input id="z-note" dir="auto" autocomplete="off" maxlength="200" value=${q.note ?? ''} onInput=${e => put(i, { note: e.target.value })} /></label>
       <div class="row two"><button class="ghost" disabled=${!i} onClick=${() => jump(i - 1)}>${t('prevQ')}</button><button class="go" disabled=${i >= z.list.length - 1} onClick=${() => jump(i + 1)}>${t('nextQ')}</button></div></section>
-    <${Seg} label=${t('secsEach')} value=${z.secs} set=${v => keep({ ...z, secs: v })} items=${[[15, '15'], [20, '20'], [30, '30']]} />
     <p class="big mid">${t('readyN', n, z.list.length)}</p>${half.length > 0 && html`<p class="note">${t('halfDone', half.join(prefs.L ? '، ' : ', '))}</p>`}
     <div class="stack">${use && html`<button class="go" disabled=${!ready} onClick=${() => use(cleanQuiz(z))}>${t('useQuiz')}</button>`}${tryIt && html`<button class="go alt" disabled=${!ready} onClick=${() => tryIt(cleanQuiz(z))}>${t('tryMine')}</button>`}
       ${withPics ? html`<button class=${'go' + (use ? ' alt' : '')} onClick=${share}>${t('sendFile')}</button>` : link ? html`<a class=${'go' + (use ? ' alt' : '')} target="_blank" rel="noopener" href=${wa(t('quizMsg', n) + '\n' + link)}>${t('sendQuiz')}</a>` : html`<button class="go" disabled>${t('sendQuiz')}</button>`}<p class="soft mid">${t(withPics ? 'fileTip' : 'sendTip')}</p></div></main>`;

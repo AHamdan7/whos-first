@@ -155,7 +155,7 @@ const Emblem = ({ id }) => ({
 })[id];
 function Options({ id, c, set }) {
   const n = (label, items, d) => html`<${Seg} label=${label} value=${c.rounds ?? d} set=${v => set('rounds', v)} items=${items.map(v => [v, v])} />`;
-  if (id === 'family') return html`<${FamilyQuizSetup} />${session.S.quiz && html`<${QuizTimes} get=${k => c[k] ?? (k === 'secs' ? session.room.fq.secs : TIMES[k][3])} set=${set} />`}`;
+  if (id === 'family') return html`<${FamilyQuizSetup} />${session.S.quiz && html`<${QuizTimes} get=${k => c[k] ?? TIMES[k][3]} set=${set} />`}`;
   if (id === 'letters') return html`${n(t('rounds'), [1, 2, 3, 4], 2)}<${Seg} label=${t('alphabet')} value=${c.script ?? 'both'} set=${v => set('script', v)} items=${[['both', t('both')], ['en', 'ABC'], ['ar', 'أبت']]} /><${Seg} label=${t('time')} value=${c.secs ?? 120} set=${v => set('secs', v)} items=${[[60, '1:00'], [90, '1:30'], [120, '2:00'], [180, '3:00']]} /><${Chips} label=${t('cats')} min=${3} value=${c.cats ?? Object.keys(CATS)} set=${v => set('cats', v)} items=${Object.entries(CATS).map(([k, v]) => [k, pickL(v)])} />`;
   if (id === 'quiz') return html`${n(t('questions'), [5, 8, 12], 8)}<${Chips} label=${t('topics')} value=${c.packs ?? Object.keys(PACKS)} set=${v => set('packs', v)} items=${Object.entries(PACKS).map(([k, v]) => [k, pickL(v)])} /><${Own} c=${c} set=${set} />`;
   const teams = session.room?.teamsOn && teamList(session.room.places).length > 1, seg = (k, label, items, d) => html`<${Seg} label=${t(label)} value=${c[k] ?? d} set=${v => set(k, v)} items=${items} />`;
