@@ -88,7 +88,7 @@ export class Room {
 
   // Games
   start(id, cfg = {}) {
-    if (id === 'family') { if (!this.fq) return; cfg = { quiz: this.fq }; }
+    if (id === 'family') { if (!this.fq) return; cfg = { quiz: this.fq, read: cfg.read, secs: cfg.secs, gap: cfg.gap }; }
     if (id === 'baby') { const photos = this.photos().filter(x => !cfg.lack?.includes(x.p)); if (photos.length < 2) return; cfg = { ...cfg, photos }; }
     const logic = GAMES[id];
     if (!logic || !this.players.length) return;

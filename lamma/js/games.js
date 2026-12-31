@@ -121,23 +121,26 @@ export function cleanQuiz(x) {
   return list.length ? { name: s(x.name, 16), secs: [15, 20, 30].includes(x.secs) ? x.secs : 20, t: Number(x.t) || 0, list } : null;
 }
 const NEAR = [800, 600, 400];       // closest-number questions: 1,000 for spot on, then these for the nearest three
+// The master sets the pace: seconds to read, to answer, and between questions. 0 means it waits for the master.
+export const TIMES = { read: [0, 60, 2, 8], secs: [5, 120, 5, 20], gap: [0, 60, 5, 0] };
+const timed = (k, v, d) => int(v, TIMES[k][0], TIMES[k][1], d ?? TIMES[k][3]);
 const family = {
   played: G => G.list[G.round - 1].k !== 'vote',       // joining in with a bonus vote never counts as playing for 0
   cap: 100, first: 'read', paced: [], grace: 2500,       // a moment to change a slip once the last answer is in
-  init(cfg) { const z = cleanQuiz(cfg.quiz) ?? { list: [], secs: 20 }; return { of: z.list.length, list: z.list, secs: z.secs, by: z.name ?? '', run: {} }; },
+  init(cfg) { const z = cleanQuiz(cfg.quiz) ?? { list: [], secs: 20 }; return { of: z.list.length, list: z.list, read: timed('read', cfg.read), secs: timed('secs', cfg.secs, z.secs), gap: timed('gap', cfg.gap), by: z.name ?? '', run: {} }; },
   enter(G, step, env) {
     const Q = G.list[G.round - 1];
     if (step === 'read') {
       const o = Q.k === 'tf' ? ['✓', '✗'] : Q.k === 'num' ? [] : Q.who ? env.all : Q.o, order = Q.k ? o.map((_, i) => i) : shuffle(o.map((_, i) => i), env.rnd);
       Object.assign(G, { q: Q.q, o: order.map(i => o[i]), c: Q.k === 'tf' ? Q.a : Q.k ? -1 : order.indexOf(0), pick: {}, won: {}, near: [], top: [] });
-      return Q.p || Q.x2 ? 5000 : 4000;
+      return (G.read ?? TIMES.read[3]) * 1000;
     }
-    if (step === 'ask') return G.secs * 1000;
-    const base = {};
+    if (step === 'ask') return (G.span = G.secs) * 1000;       // kept, in case the master changes the time halfway through a question
+    const base = {}, gap = (G.gap ?? 0) * 1000, span = G.span ?? G.secs;
     if (Q.k === 'vote') {              // a bonus question: no points, and runs of right answers carry on untouched
       const n = tally(G.o.length, Object.values(G.pick).map(p => p.c)), hi = Math.max(0, ...n);
       G.top = n.flatMap((x, i) => hi && x === hi ? [i] : []); G.right = [];
-      return 0;
+      return gap;
     }
     if (Q.k === 'num') {
       const far = id => Math.abs(G.pick[id].v - Q.a), ids = Object.keys(G.pick).sort((a, b) => far(a) - far(b));
@@ -145,12 +148,12 @@ const family = {
       G.near = G.near.slice(0, 3); G.right = ids.filter(id => far(id) === far(ids[0]));
     } else {
       G.right = Object.keys(G.pick).filter(id => G.pick[id].c === G.c);
-      for (const id of G.right) base[id] = Math.max(500, Math.round(1000 - 500 * G.pick[id].ms / (G.secs * 1000)));
+      for (const id of G.right) base[id] = Math.max(500, Math.round(1000 - 500 * G.pick[id].ms / (span * 1000)));
     }
     for (const id of Object.keys(G.run)) if (!G.right.includes(id)) G.run[id] = 0;
     for (const id of G.right) { G.run[id] = (G.run[id] ?? 0) + 1; env.stat(id, 'quiz', 1); }
     for (const id in base) { G.won[id] = base[id] * (Q.x2 ? 2 : 1) + Math.min(Math.max(0, (G.run[id] ?? 0) - 1), 5) * 100; add(G, id, G.won[id]); }
-    return 0;                       // no clock: the family talks it over, and the master moves on
+    return gap;                     // usually no clock: the family talks it over, and the master moves on
   },
   next: G => ({ read: 'ask', ask: 'reveal', reveal: 'round' })[G.step],
   act(G, id, a, env) {
@@ -161,7 +164,7 @@ const family = {
     if (G.list[G.round - 1].k === 'num') { const v = number(a.v); if (v === null) return false; G.pick[id] = { v, at }; return 'in'; }
     if (!(a.c >= 0 && a.c < G.o.length) || was?.c === (a.c | 0)) return false;
     // Timed on the player's own phone, so a slow connection costs nothing, but never more generous than it was sent.
-    const here = Math.max(0, G.secs * 1000 + env.added - env.left);
+    const here = Math.max(0, (G.span ?? G.secs) * 1000 + env.added - env.left);
     G.pick[id] = { c: a.c | 0, ms: Number.isFinite(a.ms) ? Math.min(here, Math.max(0, a.ms)) : here, at };
     return 'in';
   },

@@ -352,3 +352,11 @@ test('words and proverbs are complete and never clash', () => {
   assert.ok(WORDS.length >= 100 && WORDS.every(w => w.length === 2 && w.every(Boolean))); for (const i of [0, 1]) assert.equal(new Set(WORDS.map(w => norm(w[i]))).size, WORDS.length, 'repeated word ' + i);
   assert.ok(PROVERBS.length >= 15 && PROVERBS.every(p => p[0].length === 2 && p[1].length === 4 && p[1].every(o => o.length === 2) && p[2].length === 2)); assert.ok(BOT_CLUES.every(c => !WORDS.some(w => norm(w[0]) === norm(c))));
 });
+
+test('family quiz: the master sets the time to read, to answer and between questions, even halfway through', () => {
+  const { c, room } = setup(3); room.setQuiz(SAMPLE, 'nobody'); const go = cfg => { room.start('family', cfg); room.advance(); }, answer = () => { room.advance(); room.act('p0', room.tok, { c: room.G.c, ms: 0 }); };
+  go(); assert.equal(room.dur, 8000); room.advance(); assert.equal(room.dur, 20000); room.advance(); assert.equal(room.dur, 0, 'waits for the master unless told otherwise'); room.finishGame();
+  go({ read: 14, secs: 45, gap: 10 }); assert.equal(room.dur, 14000); answer(); assert.equal(room.dur, 45000); room.G.secs = 10; room.advance(); assert.equal(room.G.won.p0, 1000); assert.equal(room.step, 'reveal'); assert.equal(room.dur, 10000); run(c, room, 10500); assert.equal(room.step, 'read'); assert.equal(room.G.round, 2); room.advance(); assert.equal(room.dur, 10000, 'the change counts from the next question'); room.finishGame();
+  go({ read: 0, gap: 0, secs: 9999 }); assert.equal(room.dur, 0); run(c, room, 60000); assert.equal(room.step, 'read', 'reading can wait for the master'); room.skip(); assert.equal(room.dur, 120000);
+  const old = JSON.parse(room.dump()); delete old.G.read; delete old.G.gap; delete old.G.span; const back = Room.load(JSON.stringify(old), { now: () => c.t }); back.advance(); assert.equal(back.dur, 0); back.advance(); assert.equal(back.dur, 8000, 'a quiz already under way carries on after an update');
+});

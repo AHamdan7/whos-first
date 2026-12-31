@@ -2,7 +2,7 @@
 import { render } from '../vendor/preact.js';
 import { html, useState, useEffect, t, pickL, prefs, reduced, Bi, Food, Plate, PicPick, Face, Table, Progress, Timer, Count, Confetti, Seg, Chips, Sure, Icon, useClock } from './ui.js';
 import { GAME_TEXT } from './i18n.js';
-import { GAMES, cleanQuiz } from './games.js';
+import { GAMES, TIMES, cleanQuiz } from './games.js';
 import { PACKS, CATS } from './content.js';
 import { FOOD_NAMES, AVATARS } from './art.js';
 import { SCREENS, stepKey } from './play.js';
@@ -155,7 +155,7 @@ const Emblem = ({ id }) => ({
 })[id];
 function Options({ id, c, set }) {
   const n = (label, items, d) => html`<${Seg} label=${label} value=${c.rounds ?? d} set=${v => set('rounds', v)} items=${items.map(v => [v, v])} />`;
-  if (id === 'family') return html`<${FamilyQuizSetup} />`;
+  if (id === 'family') return html`<${FamilyQuizSetup} />${session.S.quiz && html`<${QuizTimes} get=${k => c[k] ?? (k === 'secs' ? session.room.fq.secs : TIMES[k][3])} set=${set} />`}`;
   if (id === 'letters') return html`${n(t('rounds'), [1, 2, 3, 4], 2)}<${Seg} label=${t('alphabet')} value=${c.script ?? 'both'} set=${v => set('script', v)} items=${[['both', t('both')], ['en', 'ABC'], ['ar', 'أبت']]} /><${Seg} label=${t('time')} value=${c.secs ?? 120} set=${v => set('secs', v)} items=${[[60, '1:00'], [90, '1:30'], [120, '2:00'], [180, '3:00']]} /><${Chips} label=${t('cats')} min=${3} value=${c.cats ?? Object.keys(CATS)} set=${v => set('cats', v)} items=${Object.entries(CATS).map(([k, v]) => [k, pickL(v)])} />`;
   if (id === 'quiz') return html`${n(t('questions'), [5, 8, 12], 8)}<${Chips} label=${t('topics')} value=${c.packs ?? Object.keys(PACKS)} set=${v => set('packs', v)} items=${Object.entries(PACKS).map(([k, v]) => [k, pickL(v)])} /><${Own} c=${c} set=${set} />`;
   const teams = session.room?.teamsOn && teamList(session.room.places).length > 1, seg = (k, label, items, d) => html`<${Seg} label=${t(label)} value=${c[k] ?? d} set=${v => set(k, v)} items=${items} />`;
@@ -172,6 +172,9 @@ function Options({ id, c, set }) {
   if (id === 'buzz') return n(t('questions'), [5, 10, 20], 5);
   return null;
 }
+// Works before the quiz and during it. A change takes effect from the next step.
+const QuizTimes = ({ get, set }) => html`<div class="times">${['read', 'secs', 'gap'].map(k => { const [min, max, by] = TIMES[k], v = get(k), name = t({ read: 'tRead', secs: 'tSecs', gap: 'tGap' }[k]);
+  return html`<div class="opt" key=${k}><span>${name}</span><div class="stepper" role="group" aria-label=${name}><button aria-label=${t('less')} disabled=${v <= min} onClick=${() => set(k, Math.max(min, v - by))}>−</button><b aria-live="polite">${v ? t('secN', v) : t('tWait')}</b><button aria-label=${t('moreS')} disabled=${v >= max} onClick=${() => set(k, Math.min(max, v + by))}>+</button></div></div>`; })}</div>`;
 function FamilyQuizSetup() {
   const S = session.S, q = S.quiz, w = q ? session.room.writer().map(id => S.players.find(p => p.id === id)?.name).join(' + ') : '';
   const [err, setErr] = useState(false); useClock(1000, !!q?.pics.length);
@@ -198,7 +201,7 @@ function Game({ S, my }) {
   const g = S.g, G = GAME_TEXT[g.id], View = SCREENS[g.id], out = my && g.sit?.includes(my.id), id = out ? null : my?.id ?? null; S.mine = my?.id;
   return html`<main class="game"><div class="strip"><b>${g.of > 1 && g.step !== 'intro' ? t(g.id === 'quiz' || g.id === 'proverb' || g.id === 'family' || g.id === 'buzz' ? 'qOf' : 'round', g.round, g.of) : pickL(G.name)}</b><${Timer} g=${g} key=${g.tok + g.tv} /></div>${session.isHost && session.mode !== 'demo' && html`<${Slow} S=${S} />`}
     ${g.step === 'intro' ? html`<div class="intro" key="intro"><${Emblem} id=${g.id} /><h1><${Bi} t=${G.name} /></h1><${Seats} S=${S} g=${g} me=${id} act=${a => session.act(a)} boss=${session.isHost} capped=${g.capped} /><ol>${G.how.map((h, i) => html`<li key=${i} style=${`--i:${i}`}><${Bi} t=${h} /></li>`)}</ol>${id && !g.got.includes(id) ? html`<button class="go" onClick=${() => { session.act({ ok: 1 }); play.tap(); }}>${t('ready')}</button>` : html`<div class="wait"><p>${t('getReady')}</p><${Progress} S=${S} /></div>`}</div>`
-      : html`<div class="step" key=${stepKey(g)}><${View} S=${S} g=${g} me=${id} act=${(a, slot) => session.act(a, slot)} ops=${g.id === 'sketch' ? session.ops : null} skip=${session.isHost ? () => { if (session.room.G?.step === 'reveal') session.room.skip(); } : null} clock=${session.isHost ? null : session.clock} /></div>`}
+      : html`<div class="step" key=${stepKey(g)}><${View} S=${S} g=${g} me=${id} act=${(a, slot) => session.act(a, slot)} ops=${g.id === 'sketch' ? session.ops : null} skip=${session.isHost ? () => { if (['reveal', 'read'].includes(session.room.G?.step)) session.room.skip(); } : null} clock=${session.isHost ? null : session.clock} /></div>`}
     ${g.paused && html`<div class="veil"><h2>${t('paused')}</h2>${session.isHost && html`<button class="go" onClick=${() => session.room.pause()}>${t('resume')}</button>`}</div>`}</main>`;
 }
 
@@ -239,6 +242,7 @@ function Sheet({ S, my }) {
   const yes = (k, l) => html`<${Seg} label=${t(l)} value=${prefs[k]} set=${v => setPref(k, v)} items=${[[true, t('on')], [false, t('off')]]} />`;
   return html`<div class="shade" onClick=${e => e.target === e.currentTarget && shut()}><div class="sheet" role="dialog" aria-modal="true" aria-label=${t(r ? 'master' : 'settings')}><header class="bar"><h2>${t(r ? 'master' : 'settings')}</h2><span class="grow" /><button class="tool sq" aria-label=${t('close')} onClick=${shut}><${Icon} n="x" /></button></header>
     ${r && live && html`<div class="ctl"><button onClick=${() => { r.pause(); shut(); }}>${t(S.g.paused ? 'resume' : 'pause')}</button><button disabled=${!S.g.timed} onClick=${() => { r.more(); shut(); }}>${t('more')}</button><button onClick=${() => { r.skip(); shut(); }}>${t('next')}</button><${Sure} go=${() => { r.finishGame(); shut(); }}>${t('endGame')}</${Sure}></div>`}
+    ${r && r.G?.id === 'family' && html`<${QuizTimes} get=${k => r.G[k] ?? TIMES[k][3]} set=${(k, v) => { r.G[k] = v; (cfg.family ??= {})[k] = v; store.set('cfg', cfg); r.touch(); }} />`}
     ${r && html`<${Seg} label=${t('pace')} value=${S.pace} set=${v => { r.pace = v; r.touch(); }} items=${[['calm', t('calm')], ['normal', t('normal')], ['quick', t('quick')]]} />
       <div class="opt"><span>${t('people')}</span><button class="link" onClick=${() => { r.lock = !r.lock; r.touch(); }}>${t(S.lock ? 'unlock' : 'lock')}</button></div><ul class="roster">${S.players.map(p => html`<li key=${p.id}><${Food} i=${p.av} mood=${p.on ? 0 : 1} /><b dir="auto">${p.name}</b>${p.id !== S.host && html`<${Sure} cls="link" go=${() => session.kick(p.id)}>${t('remove')}</${Sure}>`}</li>`)}</ul>`}
     <${Seg} label="Language · اللغة" value=${prefs.L} set=${v => setPref('L', v)} items=${[[0, 'English'], [1, 'العربية']]} />${yes('both', 'showBoth')}${yes('big', 'big')}${yes('sound', 'sound')}
