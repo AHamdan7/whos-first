@@ -1,7 +1,7 @@
 // The rules of every game. Pure logic: the room calls these, the screens only draw what view() hands out.
 // enter(G, step, env) sets a step up and returns how long it lasts in ms (0 = wait for the master).
 // act() returns false (ignored), true (kept, still playing), 'in' (this player is done) or { go, in, cut }.
-import { int, shuffle, norm, startsWith, fits, rng, digits } from './util.js';
+import { int, shuffle, norm, startsWith, fits, rng, number } from './util.js';
 import { CATS, LETTERS, QUIZ, PACKS, FORECAST, COUNT, DRAW, BOT_WORDS } from './content.js';
 
 export const FOODS = 15;
@@ -38,7 +38,7 @@ const letters = {
     }
     if (step === 'write') return G.secs * 1000;
     if (step === 'hold') return 1600;
-    if (step === 'check') return 0;              // no clock: the family talks it over, and the master moves on
+    if (step === 'check') { G.at = env.now; return 0; }              // no clock: the family talks it over, and the master moves on
     for (const id in G.ans) { const s = G.cats.reduce((a, c) => a + this.points(G, c, id, env), 0); G.gain[id] = s; add(G, id, s); }
     return 8000;
   },
@@ -89,6 +89,7 @@ const letters = {
       return true;
     }
     if (a.fix && id === env.hostId && this.text(G, c, a.fix)) { (G.fixed[c] ??= {})[a.fix] = [0, 5, 10].includes(a.p) ? a.p : 0; return true; }
+    if (a.ok && id === env.hostId && env.now - G.at < 700) return false;      // a double tap must not skip a box
     if (a.ok && id === env.hostId) return { go: this.next(G) };
     return a.ok ? 'in' : false;
   },
@@ -114,8 +115,8 @@ const letters = {
 };
 
 // A quiz somebody in the family wrote. Faster right answers earn more, and a run of them earns extra. The writer sits out.
-// Kinds of question: pick an answer, 'tf' true or false (a: 0 true, 1 false), and 'num' closest number (a: the answer).
-const number = v => { const n = parseFloat(digits(v).replace(/[,،٬\s]/g, '').replace('٫', '.')); return Number.isFinite(n) && Math.abs(n) < 1e12 ? n : null; };
+// Kinds of question: pick an answer, 'tf' true or false (a: 0 true, 1 false), 'num' closest number (a: the answer), and
+// 'vote', which has no right answer: the family decides (who: vote for someone at the table, fun: no points).
 export function cleanQuiz(x) {
   if (!x || !Array.isArray(x.list)) return null;
   const s = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -124,34 +125,42 @@ export function cleanQuiz(x) {
     if (!out.q) return null;
     if (q.k === 'tf') Object.assign(out, { k: 'tf', a: a === 1 ? 1 : 0 });
     else if (q.k === 'num') { if (a === null) return null; Object.assign(out, { k: 'num', a }); }
+    else if (q.k === 'vote') { if (!q.who && o.filter(Boolean).length < 2) return null; Object.assign(out, { k: 'vote' }, q.who ? { who: 1 } : { o: o.filter(Boolean) }, q.fun ? { fun: 1 } : {}); }
     else { if (!o[0] || !o[1]) return null; out.o = o.filter(Boolean); }
     if (/^[0-9a-f]{16}$/.test(q.p) && /^[\w+/]{22}==$/.test(q.pk)) { Object.assign(out, { p: q.p, pk: q.pk }); if (q.blur) out.blur = 1; }
-    if (q.x2) out.x2 = 1;
+    if (q.x2 && !out.fun) out.x2 = 1;
     if (s(q.note, 200)) out.note = s(q.note, 200);
     return out;
   }).filter(Boolean);
   return list.length ? { name: s(x.name, 16), secs: [15, 20, 30].includes(x.secs) ? x.secs : 20, t: Number(x.t) || 0, list } : null;
 }
 const NEAR = [800, 600, 400];       // closest-number questions: 1,000 for spot on, then these for the nearest three
+const VOTE = 500;                   // matching the family's favourite in a vote. Speed doesn't count
 const family = {
   cap: 100, first: 'read', paced: [], grace: 2500,       // a moment to change a slip once the last answer is in
   init(cfg) { const z = cleanQuiz(cfg.quiz) ?? { list: [], secs: 20 }; return { of: z.list.length, list: z.list, secs: z.secs, by: z.name ?? '', run: {} }; },
   enter(G, step, env) {
     const Q = G.list[G.round - 1];
     if (step === 'read') {
-      const o = Q.k === 'tf' ? ['✓', '✗'] : Q.k === 'num' ? [] : Q.o, order = Q.k ? o.map((_, i) => i) : shuffle(o.map((_, i) => i), env.rnd);
-      Object.assign(G, { q: Q.q, o: order.map(i => o[i]), c: Q.k === 'tf' ? Q.a : Q.k ? -1 : order.indexOf(0), pick: {}, won: {}, near: [] });
+      const o = Q.k === 'tf' ? ['✓', '✗'] : Q.k === 'num' ? [] : Q.who ? env.all : Q.o, order = Q.k ? o.map((_, i) => i) : shuffle(o.map((_, i) => i), env.rnd);
+      Object.assign(G, { q: Q.q, o: order.map(i => o[i]), c: Q.k === 'tf' ? Q.a : Q.k ? -1 : order.indexOf(0), pick: {}, won: {}, near: [], top: [] });
       return Q.p || Q.x2 ? 5000 : 4000;
     }
     if (step === 'ask') return G.secs * 1000;
     const base = {};
+    if (Q.k === 'vote') {              // the most popular answers are the ones to match; runs of right answers carry on untouched
+      const n = tally(G.o.length, Object.values(G.pick).map(p => p.c)), hi = Math.max(0, ...n);
+      G.top = n.flatMap((x, i) => hi && x === hi ? [i] : []); G.right = Object.keys(G.pick).filter(id => G.top.includes(G.pick[id].c));
+      if (!Q.fun) for (const id of G.right) { G.won[id] = VOTE * (Q.x2 ? 2 : 1); add(G, id, G.won[id]); }
+      return 0;
+    }
     if (Q.k === 'num') {
       const far = id => Math.abs(G.pick[id].v - Q.a), ids = Object.keys(G.pick).sort((a, b) => far(a) - far(b));
       for (const id of ids) { const rank = ids.filter(o => far(o) < far(id)).length; if (rank < 3) { base[id] = far(id) === 0 ? 1000 : NEAR[rank]; G.near.push([id, G.pick[id].v]); } }
       G.near = G.near.slice(0, 3); G.right = ids.filter(id => far(id) === far(ids[0]));
     } else {
       G.right = Object.keys(G.pick).filter(id => G.pick[id].c === G.c);
-      for (const id of G.right) base[id] = Math.round(1000 - 500 * G.pick[id].ms / (G.secs * 1000));
+      for (const id of G.right) base[id] = Math.max(500, Math.round(1000 - 500 * G.pick[id].ms / (G.secs * 1000)));
     }
     for (const id of Object.keys(G.run)) if (!G.right.includes(id)) G.run[id] = 0;
     for (const id of G.right) { G.run[id] = (G.run[id] ?? 0) + 1; env.stat(id, 'quiz', 1); }
@@ -167,21 +176,21 @@ const family = {
     if (G.list[G.round - 1].k === 'num') { const v = number(a.v); if (v === null) return false; G.pick[id] = { v, at }; return 'in'; }
     if (!(a.c >= 0 && a.c < G.o.length) || was?.c === (a.c | 0)) return false;
     // Timed on the player's own phone, so a slow connection costs nothing, but never more generous than it was sent.
-    const here = Math.max(0, G.secs * 1000 - env.left);
+    const here = Math.max(0, G.secs * 1000 + env.added - env.left);
     G.pick[id] = { c: a.c | 0, ms: Number.isFinite(a.ms) ? Math.min(here, Math.max(0, a.ms)) : here, at };
     return 'in';
   },
   view(G) {
-    const { k, x2, p, pk, blur, note, a } = G.list[G.round - 1], v = { q: G.q, by: G.by, k, x2, p, pk, blur };
+    const { k, x2, p, pk, blur, note, a, who, fun } = G.list[G.round - 1], v = { q: G.q, by: G.by, k, x2, p, pk, blur, who, fun };
     if (G.step !== 'read') v.o = G.o;
-    if (G.step === 'reveal') Object.assign(v, { c: G.c, right: G.right, won: G.won, run: G.run, pts: G.pts, in: Object.keys(G.in ?? {}), note, n: tally(G.o.length, Object.values(G.pick).map(p => p.c)) }, k === 'num' ? { a, near: G.near } : {});
+    if (G.step === 'reveal') Object.assign(v, { c: G.c, right: G.right, won: G.won, run: G.run, pts: G.pts, in: Object.keys(G.in ?? {}), note, n: tally(G.o.length, Object.values(G.pick).map(p => p.c)) }, k === 'num' ? { a, near: G.near } : k === 'vote' ? { top: G.top } : {});
     return v;
   },
   bot(G, id, env) {
     if (G.step !== 'ask') return null;
     const Q = G.list[G.round - 1];
     if (Q.k === 'num') return { v: Math.round(Q.a * (.6 + env.rnd() * .8)) };
-    return { c: env.rnd() < .6 ? G.c : Math.floor(env.rnd() * G.o.length) };
+    return { c: env.rnd() < .6 && G.c >= 0 ? G.c : Math.floor(env.rnd() * G.o.length) };
   },
 };
 
@@ -408,6 +417,7 @@ const buzz = {
       G.q.push({ id, t: Math.min(env.now, Math.max(G.openAt, +a.t || env.now)), e: int(a.e, 0, 500, 100) });
       return G.step === 'open' ? { go: 'settle' } : true;
     }
+    if (master && a.none && G.step === 'open') { G.won = null; return { go: 'won' }; }
     if (!master || G.step !== 'answer') return false;
     const [cur] = this.live(G);
     if (a.again) { G.only = this.tied(G); G.q = G.q.filter(x => !G.only.includes(x.id)); G.again = true; return { go: 'open' }; }

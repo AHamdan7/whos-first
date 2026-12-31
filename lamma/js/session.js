@@ -5,6 +5,7 @@ import { uid, shuffle } from './util.js';
 import { QUIZ } from './content.js';
 import { teamList } from './teams.js';
 import { pics, okId } from './pics.js';
+import { near, wall, BEFORE } from './midnight.js';
 
 export const store = {
   get(k, d = null) { try { return JSON.parse(localStorage.getItem('lamma-' + k)) ?? d; } catch { return d; } },
@@ -53,7 +54,7 @@ export class Session {
   create(me) {
     const code = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000);
     this.begin('host', me, code);
-    const room = new Room({ ...this.opts(), hostId: me.id }), old = store.get('teams'); if (old) Object.assign(room, { places: old.places ?? [], tmem: old.mem ?? {} }); room.join(me); this.fetchQuiz(room); this.run(room);
+    const room = new Room({ ...this.opts(), hostId: me.id }), old = store.get('teams'); if (old) Object.assign(room, { places: old.places ?? [], tmem: old.mem ?? {} }); room.cities = store.get('cities') ?? room.cities; room.join(me); this.fetchQuiz(room); this.run(room);
   }
   resume(me, saved) { this.begin('host', { ...me, id: JSON.parse(saved.dump).hostId }, saved.code); const room = Room.load(saved.dump, this.opts()); this.fetchQuiz(room); this.run(room); }
   // A quiz opened from a link waits on this phone until its owner is running a room.
@@ -154,7 +155,7 @@ export class Session {
     const every = (k, ms) => t - (this.sent['~' + k] ?? (this.sent['~' + k] = -1e9)) >= ms && (this.sent['~' + k] = t, true);
     if (this.room) {
       if (this.mode === 'demo') this.play(t);
-      this.room?.tick();
+      this.room?.tick(); if (this.room && every('nye', 250)) this.midnight();
       if (this.mode !== 'tv') this.carry(every);
       if (this.dirty && t - (this.lastFlush ?? 0) > 60) this.flush();
       else if (this.unsaved && every('save', 800)) this.save();
@@ -169,6 +170,13 @@ export class Session {
     if (this.S?.g?.id === 'buzz' && every('ping', this.clock.samples.length < 5 ? 500 : 3000)) this.link.send('h', { k: 'ping', id: this.me.id, t0: now() });
     if (this.S && this.silence > 4 && every('echo', 2000)) this.link.send('p/' + this.me.id, { k: 'echo' });
     const q = this.cut ? -1 : this.quiet; if (q !== this.was) { this.was = q; this.paint(); }
+  }
+  // The game waits while a city counts down to midnight, then carries on by itself.
+  midnight() {
+    const { room } = this, on = near(room.cities, wall.now()), now = !!on && on.left <= BEFORE;
+    if (now && !this.nye && room.phase === 'game' && !room.paused) { this.held = room.tok; room.pause(); }
+    if (!now && this.nye && this.held) { if (room.paused && room.tok === this.held) room.pause(); this.held = null; }
+    this.nye = now;
   }
   // The master's phone collects pictures from the writer, then hands them round one at a time, slower while a game is on.
   carry(every) {

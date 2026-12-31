@@ -16,6 +16,15 @@ export function shuffle(list, r = Math.random) {
 // ٣ and ۳ both become 3, so people can type numbers on whichever keyboard is open.
 export const digits = s => String(s ?? '').replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6f0);
 
+// "3,5" and "٣٫٥" are three and a half, "1,984" is one thousand nine hundred and eighty-four.
+export function number(v) {
+  let s = digits(v).replace(/[٬\s]/g, '').replace(/[٫،]/g, m => m === '٫' ? '.' : ',');
+  if (/^-?\d+,\d+$/.test(s) && !/^-?[1-9]\d{0,2},\d{3}$/.test(s)) s = s.replace(',', '.');
+  const n = parseFloat(s.replace(/,/g, '')); return Number.isFinite(n) && Math.abs(n) < 1e12 ? n : null;
+}
+// Older phones don't have .at() yet.
+for (const T of [Array, String]) if (!T.prototype.at) Object.defineProperty(T.prototype, 'at', { value(i) { return this[i < 0 ? this.length + i : i]; }, configurable: true, writable: true });
+
 // Removes accents, vowel marks and hamza seats so "أَسَد" and "اسد" count as the same word.
 const bare = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f\u064b-\u065f\u0670\u0640]/g, '')
   .replace(/ى/g, 'ي').replace(/ة/g, 'ه').toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();

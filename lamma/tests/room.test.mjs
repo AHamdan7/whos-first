@@ -8,7 +8,7 @@ import { QUIZ, FORECAST, COUNT, DRAW, CATS, LETTERS, SPARE_TITLES, TITLES } from
 import { teamList, cleanPlaces } from '../js/teams.js';
 import { records, ranking, people, merge, grouped } from '../js/results.js';
 import { pack, unpack } from '../js/quizfile.js';
-import { rng, norm, startsWith, digits } from '../js/util.js';
+import { rng, norm, startsWith, digits, number } from '../js/util.js';
 
 const SAMPLE = { name: 'Lina', secs: 20, t: 5, list: Array.from({ length: 20 }, (_, i) => ({ q: 'سؤال Q' + i, o: ['right' + i, 'b', i % 2 ? '' : 'c', ''] })) };
 function setup(n, seed = 1) {
@@ -259,4 +259,25 @@ test('only people who took part are counted, and an empty sheet never wipes a fu
   assert.deepEqual(room.night[0].in.sort(), ['p0', 'p2']); assert.equal(room.night[0].gain.p0, 100);
   room.start('odd', {}); to('play'); room.act('p0', room.tok, { n: 3 }); to('hold'); room.act('p0', room.tok, { n: 3 }); room.act('p1', room.tok, { n: 0 }); to('reveal'); while (room.G && room.phase === 'game') room.advance();
   assert.deepEqual(room.night[1].in, ['p0']);
+});
+test('vote questions have no right answer: matching the favourite scores, streaks are left alone, and votes stay secret', async () => {
+  const z = cleanQuiz({ name: 'x', secs: 20, t: 1, list: [{ q: 'mc', o: ['r', 'w'] }, { q: 'Best?', k: 'vote', o: ['a', '', 'b', 'c'], x2: 1 }, { q: 'Who?', k: 'vote', who: 1 }, { q: 'Fun', k: 'vote', o: ['a', 'b'], fun: 1, x2: 1 }, { q: 'mc2', o: ['r', 'w'] }, { q: 'bad', k: 'vote', o: ['only'] }] });
+  assert.equal(z.list.length, 5); assert.deepEqual(z.list[1].o, ['a', 'b', 'c']); assert.equal(z.list[3].x2, undefined); assert.deepEqual(cleanQuiz(await unpack(await pack(z))), z);
+  const { room } = setup(4), G = () => room.G;
+  room.setQuiz(z, null); room.start('family'); while (room.step !== 'ask') room.advance(); for (const i of [0, 1]) room.act('p' + i, room.tok, { c: G().c, ms: 1 });
+  while (room.G.round < 2 || room.step !== 'reveal') { if (room.step === 'ask' && room.G.round === 2) [0, 0, 1, null].forEach((c, i) => c !== null && room.act('p' + i, room.tok, { c, ms: 1 })); room.advance(); }
+  assert.deepEqual(G().won, { p0: 1000, p1: 1000 }); assert.deepEqual(room.pub().g.top, [0]); assert.deepEqual(room.pub().g.n, [2, 1, 0]); assert.ok(!JSON.stringify(room.pub().g).includes('pick'));
+  room.advance(); assert.equal(G().o.length, 4); room.advance(); [3, 3, 2, 2].forEach((c, i) => room.act('p' + i, room.tok, { c, ms: 1 })); room.advance(); assert.deepEqual(Object.values(G().won), [500, 500, 500, 500]);     // a tie: both sides match
+  room.advance(); room.advance(); [0, 0, 1, 1].forEach((c, i) => room.act('p' + i, room.tok, { c, ms: 1 })); room.advance(); assert.deepEqual(G().won, {});
+  room.advance(); room.advance(); room.act('p0', room.tok, { c: G().c, ms: 0 }); room.act('p2', room.tok, { c: G().c, ms: 0 }); room.advance(); assert.deepEqual(G().won, { p0: 1100, p2: 1000 });      // three votes later, p0's run is still alive
+});
+test('decimals are read the way people type them', () => {
+  for (const [s, n] of [['3,5', 3.5], ['٣٫٥', 3.5], ['3.5', 3.5], ['1,984', 1984], ['١٬٩٨٤', 1984], ['1,234,567', 1234567], ['0,125', .125], ['12,5', 12.5], ['-2,5', -2.5], ['x', null]]) assert.equal(number(s), n, s);
+});
+test('extra time does not hand out extra speed points, and a double tap never skips a box', () => {
+  const { c, room } = setup(3); room.setQuiz({ name: 'x', secs: 20, t: 1, list: [{ q: 'q', o: ['a', 'b'] }] }, null); room.start('family'); while (room.step !== 'ask') room.advance();
+  c.t += 10000; room.act('p1', room.tok, { c: room.G.c, ms: 10000 }); room.more(); c.t += 10000; room.act('p2', room.tok, { c: room.G.c, ms: 20000 }); room.advance(); assert.deepEqual(room.G.won, { p1: 750, p2: 500 });
+  room.finishGame(); room.start('letters', { rounds: 1, only: ['B'] }); while (room.step !== 'write') room.advance(); room.act('p1', room.tok, { d: Object.fromEntries(Object.keys(CATS).map(k => [k, 'Ba' + k])) }); room.advance(); room.advance();
+  c.t += 1000; assert.equal(room.G.ci, 0); room.act('p0', room.tok, { ok: 1 }); assert.equal(room.G.ci, 1); c.t += 150; room.act('p0', room.tok, { ok: 1 }); assert.equal(room.G.ci, 1); c.t += 900; room.act('p0', room.tok, { ok: 1 }); assert.equal(room.G.ci, 2);
+  room.finishGame(); room.start('buzz', {}); while (room.step !== 'open') room.advance(); assert.equal(room.act('p1', room.tok, { none: 1 }), false); room.act('p0', room.tok, { none: 1 }); assert.equal(room.step, 'won'); assert.equal(room.G.won, null);
 });

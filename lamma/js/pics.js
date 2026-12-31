@@ -53,5 +53,6 @@ export async function sample() {
     { q: 'Mystery picture! What is hiding? · ماذا يختبئ هنا؟', o: ['Avocado · أفوكادو', 'Olive · زيتون', 'Pistachio · فستق', 'Lemon · ليمون'], blur: 1, ...await food(13) },
     { q: 'How many bones does an adult have? · كم عظمة في جسم البالغ؟', k: 'num', a: 206, note: 'Babies are born with more, and some join together. يولد الأطفال بعظام أكثر ثم يلتحم بعضها.' },
     { q: 'Which planet is closest to the Sun? · ما أقرب كوكب إلى الشمس؟', o: ['Mercury · عطارد', 'Venus · الزهرة', 'Mars · المريخ', 'Earth · الأرض'], x2: 1 },
+    { q: 'Who laughs the loudest? · من صاحب أعلى ضحكة؟', k: 'vote', who: 1 },
   ] };
 }

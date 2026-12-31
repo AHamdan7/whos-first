@@ -14,6 +14,7 @@ import { records, merge } from './results.js';
 import { TeamSetup, TeamPick, TeamNight, lastTeamWin, nightTeams } from './groups.js';
 import { unpack, fromFile } from './quizfile.js';
 import { pics, sample } from './pics.js';
+import { Midnight, MidnightCard, wall } from './midnight.js';
 import { Login, Rankings, Profile, Writer, myQuiz, wa, page as pageLink } from './pages.js';
 
 const PREVIEW = !!window.LAMMA_PREVIEW, HOURS = 6 * 3600e3;
@@ -114,7 +115,7 @@ function Who() {
 // Between games: log in to keep your scores, and hand over a quiz written on this phone.
 function Extras({ S, my }) {
   const [sent, setSent] = useState(false), z = my && session.mode !== 'demo' && myQuiz(), mine = S.quiz?.by === my?.id && S.quiz?.t === z?.t && S.quiz?.n === z?.list.length, Q = S.quiz, lack = Q ? pics.missing(Q.pics).length : 0;
-  return html`${S.test && html`<p class="note">${t('testOn')}</p>`}${S.teams && (my || session.isHost) && (S.phase === 'lobby' || !my?.team || session.isHost && S.players.some(p => p.on && !p.team)) && html`<${TeamPick} S=${S} me=${my?.id} room=${session.room} act=${a => session.act(a)} />`}${!session.isHost && !mine && lack > 0 && html`<p class="soft mid">${t('picsPart', Q.pics.length - lack, Q.pics.length)}</p>`}${z && (mine ? html`<p class="soft mid">${Q.have < Q.pics.length ? t('picsGo', Q.have, Q.pics.length) : t('gaveQuiz')}</p>` : html`<button class="go alt" onClick=${() => { setSent(true); session.giveQuiz(z); }}>${t(sent ? 'sending' : 'giveQuiz', z.list.length)}</button>`)}
+  return html`${S.test && html`<p class="note">${t('testOn')}</p>`}${session.mode !== 'demo' && html`<${MidnightCard} S=${S} set=${session.isHost ? v => { session.room.cities = v; session.room.touch(); store.set('cities', v); } : null} />`}${S.teams && (my || session.isHost) && (S.phase === 'lobby' || !my?.team || session.isHost && S.players.some(p => p.on && !p.team)) && html`<${TeamPick} S=${S} me=${my?.id} room=${session.room} act=${a => session.act(a)} />`}${!session.isHost && !mine && lack > 0 && html`<p class="soft mid">${t('picsPart', Q.pics.length - lack, Q.pics.length)}</p>`}${z && (mine ? html`<p class="soft mid">${Q.have < Q.pics.length ? t('picsGo', Q.have, Q.pics.length) : t('gaveQuiz')}</p>` : html`<button class="go alt" onClick=${() => { setSent(true); session.giveQuiz(z); }}>${t(sent ? 'sending' : 'giveQuiz', z.list.length)}</button>`)}
     ${session.mode === 'host' && cloud.on && !cloud.fam && html`<p class="soft mid">${t('noFam')}</p>`}${my && cloud.on && !cloud.user && cloud.fam && session.mode !== 'demo' && html`<button class="link" onClick=${() => go('me', { from: 'room' })}>${t('saveScores')}</button>`}`;
 }
 function Lobby({ S, my }) {
@@ -144,7 +145,7 @@ function Shelf({ S, my }) {
 }
 const Emblem = ({ id }) => ({
   letters: html`<span class="emb tiles3"><b>B</b><b>ب</b></span>`, quiz: html`<span class="emb q4"><i /><i /><i /><i /></span>`, forecast: html`<span class="emb bars3"><i /><i /><i /></span>`,
-  family: html`<span class="emb"><b>20?</b></span>`,
+  family: html`<span class="emb"><b>?!</b></span>`,
   draw: html`<span class="emb"><svg viewBox="0 0 60 60"><path d="M6 46c8-30 14-34 18-20s6 14 10-2 10-14 8 2 6 12 12 4" /></svg></span>`, count: html`<span class="emb"><b>1+9</b></span>`,
   odd: html`<span class="emb faces4"><${Food} i=${1} /><${Food} i=${1} /><${Food} i=${1} mood=${1} /><${Food} i=${1} /></span>`, blink: html`<span class="emb"><${Food} i=${13} mood=${2} /></span>`, buzz: html`<span class="emb"><i class="btn" /></span>`,
 })[id];
@@ -177,9 +178,14 @@ function Own({ c, set }) {
 }
 
 // Playing
+// Who is still thinking. Only the master sees it, so nobody is put on the spot.
+function Slow({ S }) {
+  const g = S.g, left = S.players.filter(p => p.on && p.id !== S.mine && !g.got.includes(p.id) && !g.sit.includes(p.id));
+  return g.got.length > 0 && left.length > 0 && html`<p class="slow">${left.length > 4 ? t('waitMany', left.length) : t('waitFor', left.map(p => p.name).join(prefs.L ? '، ' : ', '))} <small>${t('onlyYou')}</small></p>`;
+}
 function Game({ S, my }) {
   const g = S.g, G = GAME_TEXT[g.id], View = SCREENS[g.id], out = my && g.sit?.includes(my.id), id = out ? null : my?.id ?? null; S.mine = my?.id;
-  return html`<main class="game"><div class="strip"><b>${g.of > 1 && g.step !== 'intro' ? t(g.id === 'quiz' || g.id === 'family' || g.id === 'buzz' ? 'qOf' : 'round', g.round, g.of) : pickL(G.name)}</b><${Timer} g=${g} key=${g.tok + g.tv} /></div>
+  return html`<main class="game"><div class="strip"><b>${g.of > 1 && g.step !== 'intro' ? t(g.id === 'quiz' || g.id === 'family' || g.id === 'buzz' ? 'qOf' : 'round', g.round, g.of) : pickL(G.name)}</b><${Timer} g=${g} key=${g.tok + g.tv} /></div>${session.isHost && session.mode !== 'demo' && html`<${Slow} S=${S} />`}
     ${g.step === 'intro' ? html`<div class="intro" key="intro"><${Emblem} id=${g.id} /><h1><${Bi} t=${G.name} /></h1><ol>${G.how.map((h, i) => html`<li key=${i} style=${`--i:${i}`}><${Bi} t=${h} /></li>`)}</ol>${id && !g.got.includes(id) ? html`<button class="go" onClick=${() => { session.act({ ok: 1 }); play.tap(); }}>${t('ready')}</button>` : html`<div class="wait"><p>${t('getReady')}</p><${Progress} S=${S} /></div>`}</div>`
       : html`<div class="step" key=${stepKey(g)}><${View} S=${S} g=${g} me=${id} act=${(a, slot) => session.act(a, slot)} skip=${session.isHost ? () => { if (session.room.G?.step === 'reveal') session.room.skip(); } : null} clock=${session.isHost ? null : session.clock} /></div>`}
     ${g.paused && html`<div class="veil"><h2>${t('paused')}</h2>${session.isHost && html`<button class="go" onClick=${() => session.room.pause()}>${t('resume')}</button>`}</div>`}</main>`;
@@ -237,6 +243,7 @@ function RoomView() {
     <header class="bar room"><span class="tool plain" dir="ltr">${fmt(session.code)}</span><span class="grow" />${html`<button class=${`tool ${session.isHost ? 'boss' : 'sq'}`} aria-label=${t(session.isHost ? 'master' : 'settings')} onClick=${() => { ui.sheet = 'room'; paint(); }}>${session.isHost ? html`<${Icon} n="crown" /> ${t('master')}` : html`<${Icon} n="gear" />`}</button>`}</header>
     ${session.mode !== 'demo' && (!session.up || session.cut) && html`<p class="note" role="status">${t('offline')}</p>`}
     ${session.quiet > 0 && session.up && html`<div class="note" role="alert"><b>${t('hostGone', S.players.find(p => p.id === S.host)?.name ?? '')}</b> ${t(session.quiet > 1 ? 'hostGoneTip' : 'hostGoneWait')} ${session.quiet > 1 && html`<${Sure} cls="go" go=${() => session.takeOver()}>${t('takeOver')}</${Sure}>`}</div>`}
+    ${session.mode !== 'demo' && html`<${Midnight} S=${S} />`}
     ${page === 'shelf' ? html`<${Shelf} S=${S} my=${my} />` : page === 'lobby' ? html`<${Lobby} S=${S} my=${my} />` : page === 'game' ? html`<${Game} S=${S} my=${my} />` : page === 'board' ? html`<${Board} S=${S} my=${my} />` : html`<${Final} S=${S} my=${my} />`}</div>`;
 }
 function App() {
@@ -265,4 +272,4 @@ const hot = PREVIEW && window.claude?.hot, back = d => { if (d?.dump) { session.
 if (!PREVIEW && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 hot?.snapshot?.(() => session.room ? { dump: session.room.dump(), me, bots: session.bots } : {});
 hot?.ready ? hot.ready(back) : back(hot?.data);
-window.lamma = { session, cloud, ui, go, prefs, setPref, pics };      // handy when testing
+window.lamma = { session, cloud, ui, go, prefs, setPref, pics, wall };      // handy when testing
