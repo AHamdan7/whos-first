@@ -13,16 +13,20 @@ export const store = {
 const PRETEND = ['Teta', 'Sami', 'Lulu', 'Uncle Z', 'Nour', 'Rami', 'Dana', 'Coco', 'Jad'];
 
 export class Session {
-  constructor(paint) { this.paint = paint; this.reset(); }
-  reset() { Object.assign(this, { mode: null, code: '', S: null, room: null, link: null, up: true, heard: 0, joined: false, trouble: null, clock: new Clock(), box: new Map(), n: 0, sent: {}, last: null, was: 0, wants: new Map(), waiting: 0, tryout: false }); }
+  constructor(paint) { this.paint = paint; this.tab = uid(); this.reset(); }
+  reset() { Object.assign(this, { mode: null, code: '', S: null, room: null, link: null, up: true, heard: 0, alive: 0, joined: false, trouble: null, clock: new Clock(), box: new Map(), n: 0, sent: {}, last: null, was: 0, wants: new Map(), waiting: 0, tryout: false }); }
   get isHost() { return !!this.room; }
   // 1 = the master's phone has gone quiet, 2 = quiet long enough for someone else to take over.
   // Between games the master is often in WhatsApp sending the invite, so everyone waits longer.
   get quiet() {
     if (this.room || !this.S) return 0;
-    const s = (performance.now() - this.heard) / 1000, game = this.S.phase === 'game';
-    return s > (game ? 20 : 60) ? 2 : s > (game ? 9 : 20) ? 1 : 0;
+    const s = this.silence, game = this.S.phase === 'game';
+    if (this.cut) return 0;
+    return s > (game ? 40 : 60) ? 2 : s > (game ? 9 : 20) ? 1 : 0;
   }
+  get silence() { return (performance.now() - this.heard) / 1000; }
+  // Nothing from the master, and our own test messages aren't coming back either: the trouble is at this end.
+  get cut() { return !this.room && !!this.S && this.silence > 9 && performance.now() - this.alive > 7000; }
 
   begin(mode, me, code) {
     this.stop(); this.mode = mode; this.me = me; this.code = code; this.heard = performance.now(); this.t0 = performance.now();
@@ -31,7 +35,16 @@ export class Session {
   }
   stop() { clearInterval(this.beat); this.link?.close(); this.reset(); }
 
+  // The evening may be open in two tabs on the master's phone. The newest one runs it and the other steps aside.
+  claim() { store.set('hostTab', this.tab); this.sole = store.get('hostTab') === this.tab; }
+  ousted() {
+    const tab = this.room && this.mode === 'host' && this.sole && store.get('hostTab');
+    if (!tab || tab === this.tab) return false;
+    this.stop(); this.trouble = 'twin'; this.paint(); return true;
+  }
+
   run(room) {
+    if (this.mode === 'host') this.claim();
     this.room = room; this.link?.host(true);
     room.onchange = () => { this.take(room.pub()); this.dirty = true; };
     room.touch(); this.flush();
@@ -87,7 +100,8 @@ export class Session {
       if (this.S && m.epoch < this.S.epoch) return;
       this.heard = performance.now();
       if (!this.S || m.epoch !== this.S.epoch || m.seq > this.S.seq) this.link.send('h', { k: 'look', id: this.me.id });
-    } else if (m.k === 'ack') this.box.delete(m.n);
+    } else if (m.k === 'echo') this.alive = performance.now();
+    else if (m.k === 'ack') this.box.delete(m.n);
     else if (m.k === 'pic') { if (this.S?.quiz?.pics.includes(m.p) && !pics.get(m.p) && pics.put(m.p, m.c)) this.paint(); }
     else if (m.k === 'want' && Array.isArray(m.ids)) { for (const p of m.ids.slice(0, 2)) if (okId(p) && pics.get(p)) this.link.send('h', { k: 'pic', id: this.me.id, p, c: pics.get(p) }, true); }
     else if (m.k === 'pong') this.clock.add(m.t0, m.th);
@@ -132,10 +146,11 @@ export class Session {
     this.save();
   }
   // The master's phone keeps a copy, half-typed answers included, so a refresh loses nothing.
-  save() { this.unsaved = false; if (this.room && this.mode === 'host') { store.set('host', { code: this.code, t: Date.now(), dump: this.room.dump() }); store.set('used', this.room.used); if (this.room.places.length) store.set('teams', { places: this.room.places, mem: Object.fromEntries(Object.entries(this.room.tmem).slice(-60)) }); } }
+  save() { this.unsaved = false; if (this.ousted()) return; if (this.room && this.mode === 'host') { store.set('host', { code: this.code, t: Date.now(), dump: this.room.dump() }); store.set('used', this.room.used); if (this.room.places.length) store.set('teams', { places: this.room.places, mem: Object.fromEntries(Object.entries(this.room.tmem).slice(-60)) }); } }
   pulse() {
     const t = performance.now(), gap = t - (this.last ?? t); this.last = t;
     if (gap > 3000) { this.heard += gap; this.room?.slept(gap - 250); }       // this phone was asleep, not the others
+    if (this.room && (gap > 3000 || t - (this.looked ?? 0) > 1000)) { this.looked = t; if (this.ousted()) return; }
     const every = (k, ms) => t - (this.sent['~' + k] ?? (this.sent['~' + k] = -1e9)) >= ms && (this.sent['~' + k] = t, true);
     if (this.room) {
       if (this.mode === 'demo') this.play(t);
@@ -152,7 +167,8 @@ export class Session {
     const gone = this.S?.quiz ? pics.missing(this.S.quiz.pics) : [];
     if (gone.length && every('want', 2500)) { const cur = this.S.g?.p; this.link.send('h', { k: 'want', id: this.me.id, ids: [...gone.filter(p => p === cur), ...gone.filter(p => p !== cur)].slice(0, 4) }); }
     if (this.S?.g?.id === 'buzz' && every('ping', this.clock.samples.length < 5 ? 500 : 3000)) this.link.send('h', { k: 'ping', id: this.me.id, t0: now() });
-    if (this.quiet !== this.was) { this.was = this.quiet; this.paint(); }
+    if (this.S && this.silence > 4 && every('echo', 2000)) this.link.send('p/' + this.me.id, { k: 'echo' });
+    const q = this.cut ? -1 : this.quiet; if (q !== this.was) { this.was = q; this.paint(); }
   }
   // The master's phone collects pictures from the writer, then hands them round one at a time, slower while a game is on.
   carry(every) {

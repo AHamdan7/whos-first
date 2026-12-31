@@ -21,7 +21,17 @@ const FULL = ['letters', 'family', 'draw', 'forecast', 'quiz'], MINI = ['count',
 Object.assign(prefs, { L: (navigator.language || '').startsWith('ar') ? 1 : 0 }, store.get('prefs', {}));
 const me = store.get('me') ?? { id: uid() + uid(), name: '', av: Math.floor(Math.random() * AVATARS) };
 const ui = { page: 'home', code: '', sheet: null, shelf: false };
-const go = (page, more = {}) => { Object.assign(ui, { page, sheet: null, shelf: false }, more); paint(); };
+const go = (page, more = {}) => { Object.assign(ui, { page, sheet: null, shelf: false, linked: false }, more); if (page !== 'home') guard(); paint(); };
+// The phone's Back button steps back inside Lamma. At the table it opens the menu, where leaving is a deliberate choice.
+const guard = () => { if (!PREVIEW && !history.state?.lamma) history.pushState({ lamma: 1 }, ''); };
+addEventListener('popstate', () => {
+  if (PREVIEW || history.state?.lamma) return;
+  if (session.mode) {
+    if (ui.sheet) ui.sheet = null; else if (ui.page !== 'room') return go('room'); else if (ui.shelf) ui.shelf = false; else ui.sheet = 'room';
+    guard(); return paint();
+  }
+  if (ui.sheet) { ui.sheet = null; paint(); } else if (ui.page !== 'home') go('home');
+});
 const fmt = c => c ? c.slice(0, 3) + ' ' + c.slice(3) : '';
 const link = code => location.origin + location.pathname + '#' + code;
 const saveMe = () => store.set('me', me);
@@ -74,13 +84,14 @@ function shareFam(S) {
 
 // Home and joining
 const guests = [0, 9, 4, 2, 8, 13].map((av, i) => ({ id: 'g' + i, av, on: true, mood: [0, 2, 0, 3, 0, 2][i] }));
+const Lang = () => html`<button class="tool" onClick=${() => setPref('L', prefs.L ? 0 : 1)} lang=${prefs.L ? 'en' : 'ar'}>${prefs.L ? 'English' : 'العربية'}</button>`;
 function Home() {
   const host = store.get('host'), prev = store.get('last'), fresh = x => x && Date.now() - x.t < HOURS;
-  return html`<main class="home"><header class="bar"><button class="tool" onClick=${() => setPref('L', prefs.L ? 0 : 1)} lang=${prefs.L ? 'en' : 'ar'}>${prefs.L ? 'English' : 'العربية'}</button><span class="grow" /><button class="tool sq" aria-label=${t('settings')} onClick=${() => { ui.sheet = 'settings'; paint(); }}><${Icon} n="gear" /></button></header>
+  return html`<main class="home"><header class="bar"><${Lang} /><span class="grow" /><button class="tool sq" aria-label=${t('settings')} onClick=${() => { ui.sheet = 'settings'; paint(); }}><${Icon} n="gear" /></button></header>
     <${Table} people=${guests}><h1><span lang="ar">لمّة</span><span>Lamma</span></h1></${Table}>
     <p class="tag">${t('tagline')}</p>
-    ${session.trouble && html`<p class="note" role="alert">${t({ full: 'tFull', locked: 'tLocked', out: 'tOut' }[session.trouble] ?? 'tOut')}</p>`}
-    <div class="stack">${!PREVIEW && fresh(host) && html`<button class="go" onClick=${() => { unlock(); session.resume(me, host); go('room'); }}>${t('carryHost', fmt(host.code))}</button>`}
+    ${session.trouble && html`<p class="note" role="alert">${t({ full: 'tFull', locked: 'tLocked', out: 'tOut', twin: 'tTwin' }[session.trouble] ?? 'tOut')}</p>`}
+    <div class="stack">${!PREVIEW && fresh(host) && html`<button class="go" onClick=${() => { unlock(); session.resume(me, store.get('host') ?? host); go('room'); }}>${t('carryHost', fmt(host.code))}</button>`}
       ${!PREVIEW && !fresh(host) && fresh(prev) && me.name && html`<button class="go" onClick=${() => { unlock(); session.join(me, prev.code); go('room'); }}>${t('carryJoin', fmt(prev.code))}</button>`}
       <button class="go" onClick=${() => go('who', { next: PREVIEW ? 'demo' : 'host' })}>${t('start')}</button>
       ${!PREVIEW && html`<button class="go alt" onClick=${() => go('who', { next: 'join' })}>${t('join')}</button><button class="link" onClick=${() => go('who', { next: 'demo' })}>${t('practise')}</button>`}
@@ -91,12 +102,12 @@ function Who() {
   const [name, setName] = useState(me.name), [av, setAv] = useState(me.av), [code, setCode] = useState(ui.code), join = ui.next === 'join';
   const c = digits(code).replace(/\D/g, '').slice(0, 6), ok = name.trim() && (!join || c.length === 6);
   const start = e => { e.preventDefault(); if (!ok) return; Object.assign(me, { name: name.trim(), av }); saveMe(); cloud.keepPic(me.name, av); unlock(); ui.next === 'host' ? session.create(me) : join ? session.join(me, c) : session.practise(me); history.replaceState(null, '', location.pathname + location.search); go('room'); };
-  return html`<main class="whoami"><header class="bar"><button class="tool sq" aria-label=${t('back')} onClick=${() => go('home')}><${Icon} n="back" /></button></header>
+  return html`<main class="whoami"><header class="bar"><button class="tool sq" aria-label=${t('back')} onClick=${() => go('home')}><${Icon} n="back" /></button><span class="grow" /><${Lang} /></header>
     <form onSubmit=${start}><div class="hero"><${Plate} i=${av} mood=${name.trim() ? 0 : 3} key=${av} cls="hop" /><b dir="auto">${name.trim() || pickL(FOOD_NAMES[av])}</b></div>
-      ${join && html`<label class="field code"><span>${t('code')}</span><input id="code" inputmode="numeric" autocomplete="off" placeholder="000 000" value=${fmt(c)} onInput=${e => { setCode(e.target.value); }} /><small>${t('codeHint')}</small></label>`}
+      ${join && ui.linked ? html`<p class="mid soft">${t('code')} <b dir="ltr">${fmt(c)}</b></p>` : join && html`<label class="field code"><span>${t('code')}</span><input id="code" inputmode="numeric" autocomplete="off" placeholder="000 000" value=${fmt(c)} onInput=${e => { setCode(e.target.value); }} /><small>${t('codeHint')}</small></label>`}
       <label class="field"><span>${t('yourName')}</span><input id="name" dir="auto" maxlength="16" autocomplete="off" value=${name} onInput=${e => setName(e.target.value)} /><small>${t('nameHint')}</small></label>
       <p class="lab">${t('pickFood')}</p><${PicPick} av=${av} set=${i => { setAv(i); play.tap(); }} />
-      <div class="dockgo"><button class="go" disabled=${!ok}>${join ? t('sit') : t('open')}</button>${join && html`<button type="button" class="link" disabled=${c.length !== 6} onClick=${() => { session.join(me, c, true); go('room'); }}>${t('tv')}</button>`}</div></form></main>`;
+      <div class="dockgo"><button class="go" disabled=${!ok}>${join ? t('sit') : t('open')}</button>${join && html`<button type="button" class="link tvonly" disabled=${c.length !== 6} onClick=${() => { session.join(me, c, true); go('room'); }}>${t('tv')}</button>`}</div></form></main>`;
 }
 
 // The table
@@ -112,8 +123,7 @@ function Lobby({ S, my }) {
   return html`<main class="lobby"><${Table} people=${S.players} me=${my?.id} tall=${1}>${qr ? html`<${Qr} text=${url} />` : html`<small>${t('code')}</small><strong class="codebig" dir="ltr">${fmt(code)}</strong><small>${t('atTable', S.players.filter(p => p.on).length)}</small>`}</${Table}>
     ${demo && html`<p class="soft mid">${t('preview')}</p>`}
     ${host ? html`<div class="stack">${!demo && html`<div class="row two"><a class="go alt" target="_blank" rel="noopener" href=${'https://wa.me/?text=' + encodeURIComponent(t('inviteMsg', url, fmt(code)))}>${t('invite')}</a><button class="go alt" onClick=${() => setQr(!qr)}>${t(qr ? 'hideQr' : 'showQr')}</button></div>
-        <button class="link" onClick=${() => navigator.clipboard?.writeText(url).then(() => { setDone(true); setTimeout(() => setDone(false), 2000); }, () => {})}>${t(done ? 'copied' : 'copy')}</button><p class="soft mid">${t('keepOpen')}</p><${Seg} label=${t('testRun')} value=${!!S.test} set=${v => { session.room.test = v; session.room.touch(); }} items=${[[false, t('off')], [true, t('on')]]} />`}<${Seg} label=${t('teams')} value=${session.room.teamsOn} set=${v => session.room.setTeams(v)} items=${[[false, t('off')], [true, t('on')]]} />${session.room.teamsOn && html`<${TeamSetup} room=${session.room} />`}<${Extras} S=${S} my=${my} />
-      <button class="go" onClick=${() => { ui.shelf = true; paint(); }}>${t('pick')}</button></div>`
+        <button class="link" onClick=${() => navigator.clipboard?.writeText(url).then(() => { setDone(true); setTimeout(() => setDone(false), 2000); }, () => {})}>${t(done ? 'copied' : 'copy')}</button><p class="soft mid">${t('keepOpen')}</p><${Seg} label=${t('testRun')} value=${!!S.test} set=${v => { session.room.test = v; session.room.touch(); }} items=${[[false, t('off')], [true, t('on')]]} />`}<${Seg} label=${t('teams')} value=${session.room.teamsOn} set=${v => session.room.setTeams(v)} items=${[[false, t('off')], [true, t('on')]]} />${session.room.teamsOn && html`<${TeamSetup} room=${session.room} />`}<${Extras} S=${S} my=${my} /></div><button class="go pin" onClick=${() => { ui.shelf = true; paint(); }}>${t('pick')}</button>`
       : html`<div class="stack"><p class="ask"><b>${t('waitStart', master)}</b></p><${Extras} S=${S} my=${my} />${my && html`<button class="go alt" onClick=${() => { ui.shelf = true; paint(); }}>${t('suggest')}</button>`}</div>`}</main>`;
 }
 function Qr({ text }) {
@@ -183,8 +193,8 @@ function Board({ S, my }) {
   return html`<main class=${`board g-${L?.id ?? 'home'}`}>${names && html`<${Confetti} />`}<p class="soft">${G && pickL(G.name)}</p><h2 class="q">${names ? t('winsGame', team || names) : t('noWin')}</h2>${team && html`<p class="big mid">${t('bestPlayer', names)}</p>`}<${TeamNight} S=${S} my=${my} />
     ${S.players.some(p => p.pts) && html`<h3>${t('tonight')}</h3><${Podium} S=${S} />`}
     ${my && html`<p class="mine"><${Food} i=${my.av} /><span>${L?.gain[my.id] ? t('plus', L.gain[my.id]) : t('you')}</span><b>${t('points', my.pts)}</b></p>`}
-    <div class="stack">${session.tryout && html`<button class="go" onClick=${() => { session.leave(); go('write', { from: 'home' }); }}>${t('backWrite')}</button>`}<${Extras} S=${S} my=${my} />${session.tryout ? null : host ? html`<button class="go" onClick=${() => { ui.shelf = true; paint(); }}>${t('pickNext')}</button><${Sure} cls="go alt" go=${() => session.room.finish()}>${t('endNight')}</${Sure}>`
-      : html`<p class="ask"><b>${t('waitMaster', S.players.find(p => p.id === S.host)?.name ?? '')}</b></p>${my && html`<button class="go alt" onClick=${() => { ui.shelf = true; paint(); }}>${t('suggest')}</button>`}`}</div></main>`;
+    <div class="stack">${session.tryout && html`<button class="go" onClick=${() => { session.leave(); go('write', { from: 'home' }); }}>${t('backWrite')}</button>`}<${Extras} S=${S} my=${my} />${session.tryout ? null : host ? html`<${Sure} cls="go alt" go=${() => session.room.finish()}>${t('endNight')}</${Sure}>`
+      : html`<p class="ask"><b>${t('waitMaster', S.players.find(p => p.id === S.host)?.name ?? '')}</b></p>${my && html`<button class="go alt" onClick=${() => { ui.shelf = true; paint(); }}>${t('suggest')}</button>`}`}</div>${host && !session.tryout && html`<button class="go pin" onClick=${() => { ui.shelf = true; paint(); }}>${t('pickNext')}</button>`}</main>`;
 }
 function Final({ S, my }) {
   const r = ranks(S), top = r.filter(p => p.pts && p.pts === r[0].pts), T = nightTeams(S), order = [...top, ...S.players.filter(p => !top.includes(p)).sort((a, b) => a.name.localeCompare(b.name))];
@@ -224,8 +234,8 @@ function RoomView() {
   if (!S || session.mode === 'guest' && !my) { const slow = performance.now() - session.t0 > 9000; return html`<main class="finding"><div class="target spinny"><${Food} i=${me.av} mood=${slow ? 3 : 0} /></div><p class="big">${slow ? t('notFound', fmt(session.code)) : t('finding')}</p><button class="link" onClick=${() => { session.leave(); go('who', { next: 'join', code: session.code }); }}>${t('back')}</button></main>`; }
   const page = ui.shelf && S.phase !== 'game' && S.phase !== 'final' ? 'shelf' : S.phase, skin = S.phase === 'game' ? S.g.id : page === 'board' ? S.last?.id ?? 'home' : 'home';
   return html`<div class=${`scr g-${skin} ${session.mode === 'tv' ? 'tv' : ''}`} key=${page + skin}>
-    <header class="bar room"><span class="tool plain" dir="ltr">${fmt(session.code)}</span><span class="grow" />${(session.isHost || session.mode !== 'tv') && html`<button class=${`tool ${session.isHost ? 'boss' : 'sq'}`} aria-label=${t(session.isHost ? 'master' : 'settings')} onClick=${() => { ui.sheet = 'room'; paint(); }}>${session.isHost ? html`<${Icon} n="crown" /> ${t('master')}` : html`<${Icon} n="gear" />`}</button>`}</header>
-    ${session.mode !== 'demo' && !session.up && html`<p class="note" role="status">${t('offline')}</p>`}
+    <header class="bar room"><span class="tool plain" dir="ltr">${fmt(session.code)}</span><span class="grow" />${html`<button class=${`tool ${session.isHost ? 'boss' : 'sq'}`} aria-label=${t(session.isHost ? 'master' : 'settings')} onClick=${() => { ui.sheet = 'room'; paint(); }}>${session.isHost ? html`<${Icon} n="crown" /> ${t('master')}` : html`<${Icon} n="gear" />`}</button>`}</header>
+    ${session.mode !== 'demo' && (!session.up || session.cut) && html`<p class="note" role="status">${t('offline')}</p>`}
     ${session.quiet > 0 && session.up && html`<div class="note" role="alert"><b>${t('hostGone', S.players.find(p => p.id === S.host)?.name ?? '')}</b> ${t(session.quiet > 1 ? 'hostGoneTip' : 'hostGoneWait')} ${session.quiet > 1 && html`<${Sure} cls="go" go=${() => session.takeOver()}>${t('takeOver')}</${Sure}>`}</div>`}
     ${page === 'shelf' ? html`<${Shelf} S=${S} my=${my} />` : page === 'lobby' ? html`<${Lobby} S=${S} my=${my} />` : page === 'game' ? html`<${Game} S=${S} my=${my} />` : page === 'board' ? html`<${Board} S=${S} my=${my} />` : html`<${Final} S=${S} my=${my} />`}</div>`;
 }
@@ -242,9 +252,9 @@ const openInvite = () => {
   if (!PREVIEW && h === 'write') return go('write', { from: 'home' });
   if (!PREVIEW && h.startsWith('quiz-')) { clean(); return void unpack(h.slice(5)).then(cleanQuiz).catch(() => null).then(z => { if (z) { store.set('fquiz', z); session.fetchQuiz(); } go('loaded', { quiz: z }); }); }
   if (!PREVIEW && h.startsWith('family')) { clean(); return void cloud.adopt(h.slice(7).toLowerCase()).catch(() => false).then(ok => go('family', { ok })); }
-  const c = invited(); if (c && !session.mode) go('who', { next: 'join', code: c }); };
+  const c = invited(); if (c && !session.mode) go('who', { next: 'join', code: c, linked: true }); };
 addEventListener('hashchange', openInvite);
-addEventListener('storage', e => { if (e.key === 'lamma-fquiz') session.fetchQuiz(); });
+addEventListener('storage', e => { if (e.key === 'lamma-fquiz') session.fetchQuiz(); if (e.key === 'lamma-hostTab') session.ousted(); });
 addEventListener('online', () => { cloud.flush(); cloud.carry(); }); cloud.flush(); cloud.carry();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { session.link?.wake(); if (session.room) session.dirty = true; else if (session.mode) session.hello(); paint(); } });
 addEventListener('pagehide', () => session.save());

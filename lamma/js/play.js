@@ -8,6 +8,7 @@ import { startsWith, fits, digits } from './util.js';
 import { oddGrid } from './games.js';
 import { stamp, now } from './net.js';
 import { play, buzzPhone } from './sound.js';
+import { store } from './session.js';
 
 const who = (S, id) => S.players.find(p => p.id === id) ?? { id, name: '…', av: 0 };
 const Letter = ({ L, cls = '' }) => html`<span class=${'letter ' + cls}>${L.en && html`<b>${L.en}</b>`}${L.ar.length > 0 && html`<b lang="ar">${L.ar.join(' ')}</b>`}</span>`;
@@ -15,7 +16,8 @@ const People = ({ S, ids, empty }) => ids.length ? html`<div class="faces">${ids
 const Wait = ({ S, text }) => html`<div class="wait"><p>${text ?? t('locked')}</p><${Progress} S=${S} /></div>`;
 
 // Letter Rush
-const draft = { key: '', d: {} };
+// What's being typed is kept on the phone, so a reload in the middle of a round loses nothing.
+let draft = { key: '', d: {} };
 function Letters({ S, g, me, act }) {
   if (g.step === 'spin') return html`<div class="spin"><div class="reel">${['L', 'K', 'R', 'F', 'T', 'H', 'D'].map(x => html`<b>${x}</b>`)}</div><${Letter} L=${g.L} cls=${`land ${g.L.ar.length > 1 ? 'wide' : ''}`} /></div>`;
   if (g.step === 'write' || g.step === 'hold') return html`<${LetterForm} S=${S} g=${g} me=${me} act=${act} />`;
@@ -33,15 +35,15 @@ function Letters({ S, g, me, act }) {
     ${host ? html`<${Progress} S=${S} /><button class="go" onClick=${() => act({ ok: 1 })}>${t('nextBox')}</button>` : me && (g.got.includes(me) ? html`<${Wait} S=${S} />` : html`<button class="go" onClick=${() => act({ ok: 1 })}>${t('looksRight')}</button>`)}</div>`;
 }
 function LetterForm({ S, g, me, act }) {
-  const key = S.nightId + g.tok.split('.')[1] + '.' + g.round;
-  if (draft.key !== key) { draft.key = key; draft.d = {}; }
+  const key = [S.nightId, g.tok.split('.')[1], g.round, g.L.en, g.L.ar[0]].join('.');
+  if (draft.key !== key) { const old = store.get('draft'); draft = old?.key === key && old.me === me ? old : { key, me, d: {} }; }
   const [, bump] = useState(0), timer = useRef(0), box = useRef(), done = g.got.includes(me) || g.stop === me;
-  const push = extra => act({ d: { ...draft.d }, ...extra }, 'draft');
+  const push = extra => { if (Object.values(draft.d).some(v => v.trim())) act({ d: { ...draft.d }, ...extra }, 'draft'); };
   useEffect(() => { if (g.step === 'hold' && me) { clearTimeout(timer.current); push(); } }, [g.step]);
   useEffect(() => () => clearTimeout(timer.current), []);
   if (!me) return html`<div class="center"><${Letter} L=${g.L} cls=${`giant ${g.L.ar.length > 1 ? 'wide' : ''}`} /><${Progress} S=${S} /></div>`;
   const ok = g.cats.filter(c => fits(draft.d[c], g.L)).length;
-  const type = (c, v) => { draft.d[c] = v; bump(n => n + 1); clearTimeout(timer.current); timer.current = setTimeout(push, 700); };
+  const type = (c, v) => { draft.d[c] = v; draft.me = me; store.set('draft', draft); bump(n => n + 1); clearTimeout(timer.current); timer.current = setTimeout(push, 700); };
   return html`<div class="write"><div class="row"><${Letter} L=${g.L} /><p class="soft grow">${g.stop ? html`<strong>${g.stop === me ? t('youStopped') : t('stopped', who(S, g.stop).name)}</strong>` : t('filled', ok, g.cats.length)}</p></div>
     <div class="boxes" ref=${box}>${g.cats.map((c, i) => { const v = draft.d[c] ?? '', good = fits(v, g.L);
       return html`<label key=${c} class=${good ? 'good' : v.trim() ? 'bad' : ''}><${Bi} t=${CATS[c]} /><input id=${'w-' + c} dir="auto" value=${v} disabled=${done || g.step === 'hold'} maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint=${i < g.cats.length - 1 ? 'next' : 'done'}

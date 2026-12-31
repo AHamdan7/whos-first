@@ -251,3 +251,12 @@ test('pictures: every one draws in all four moods, and a taken one gets a neighb
   const r = new Room({ hostId: 'h' }), g = GROUPS[3]; r.join({ id: 'h', name: 'A', av: g.from }); r.join({ id: 'b', name: 'B', av: g.from }); r.join({ id: 'c', name: 'C', av: AVATARS });
   assert.equal(r.players[0].av, g.from); assert.notEqual(r.players[1].av, g.from); assert.equal(groupOf(r.players[1].av), g); assert.ok(r.players[2].av >= 0 && r.players[2].av < AVATARS);
 });
+test('only people who took part are counted, and an empty sheet never wipes a full one', () => {
+  const { room } = setup(4), words = w => Object.fromEntries(Object.keys(CATS).map(c => [c, w + c]));
+  const to = s => { for (let i = 0; room.G && room.step !== s && i < 20; i++) room.advance(); };
+  room.start('letters', { rounds: 1, only: ['B'] }); to('write'); room.act('p0', room.tok, { d: words('Ba') }); room.act('p2', room.tok, { d: words('Bo') });
+  to('hold'); room.act('p0', room.tok, { d: {} }); room.act('p1', room.tok, { d: {} }); to('check'); room.act('p3', room.tok, { ok: 1 }); room.act('p3', room.tok, { doubt: 'p0' }); to('tally'); room.advance();
+  assert.deepEqual(room.night[0].in.sort(), ['p0', 'p2']); assert.equal(room.night[0].gain.p0, 100);
+  room.start('odd', {}); to('play'); room.act('p0', room.tok, { n: 3 }); to('hold'); room.act('p0', room.tok, { n: 3 }); room.act('p1', room.tok, { n: 0 }); to('reveal'); while (room.G && room.phase === 'game') room.advance();
+  assert.deepEqual(room.night[1].in, ['p0']);
+});

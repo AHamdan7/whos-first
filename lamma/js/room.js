@@ -114,7 +114,8 @@ export class Room {
     if (tok !== this.tok || this.G.sit.includes(id)) return false;
     let r = this.G.step === 'intro' ? (a.ok ? 'in' : false) : this.logic.act(this.G, id, a, this.env);
     if (!r) return false;
-    if (this.G.step !== 'intro') this.G.in[id] = 1;
+    // Only people who really took part are counted. Looking on, or a phone left lying there, never earns a 0.
+    if (this.G.step !== 'intro' && (this.logic.played?.(this.G, id) ?? true)) this.G.in[id] = 1;
     const inn = r === 'in' || r.in, fresh = inn && !this.got.includes(id);
     if (fresh) this.got.push(id);
     if (r.cut && this.endAt) { const e = this.now() + r.cut; if (e < this.endAt) { this.endAt = e; this.dur = r.cut; this.tv++; } }

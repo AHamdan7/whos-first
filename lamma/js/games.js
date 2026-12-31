@@ -53,6 +53,7 @@ const letters = {
     return 'round';
   },
   text: (G, c, id) => (G.ans[id]?.[c] ?? '').trim(),
+  played(G, id) { return G.cats.some(c => this.text(G, c, id)); },
   rows(G, c) { return Object.keys(G.ans).filter(id => this.text(G, c, id)); },
   need: env => Math.max(2, Math.ceil(env.on.length / 3)),
   valid(G, c, id, env) {
@@ -70,6 +71,7 @@ const letters = {
     if ((G.step === 'write' || G.step === 'hold') && a.d) {
       const d = {};
       for (const c of G.cats) d[c] = String(a.d[c] ?? '').slice(0, 40);
+      if (G.step === 'hold' && !G.cats.some(c => d[c].trim())) return 'in';        // an empty sheet at the bell never wipes a full one
       G.ans[id] = d;
       if (G.step === 'write' && a.stop) {
         if (!G.cats.every(c => fits(d[c], G.L))) return true;
@@ -245,6 +247,7 @@ const forecast = {
 };
 
 const count = {
+  played: (G, id) => G.pick[id]?.g != null,
   cap: 50, first: 'ask', paced: ['ask'],
   init(cfg, env) { const of = int(cfg.rounds, 1, 6, 3); return { of, list: deal('count', COUNT, of, env) }; },
   enter(G, step, env) {
@@ -295,6 +298,7 @@ function scribble(prompt, r) {
   return [...wheels, ring(46, 44, 16, 10), ring(63, 28, 9, 8), part(57, 22, 55, 11, 62, 20), part(66, 20, 71, 11, 71, 23), part(31, 43, 20, 34, 24, 20), part(41, 53, 44, 70), part(55, 50, 68, 48), part(60, 27, 60, 29), part(67, 27, 67, 29), part(70, 31, 82, 29), part(70, 33, 81, 35)];
 }
 const draw = {
+  played: (G, id) => G.art[id]?.length > 0,
   cap: 100, first: 'draw', paced: ['draw', 'vote'],
   init(cfg, env) { const of = int(cfg.rounds, 1, 4, 2); return { of, list: Array.isArray(cfg.only) ? shuffle([0, 7, 11], env.rnd).slice(0, of) : deal('draw', DRAW, of, env) }; },
   enter(G, step, env) {
@@ -333,6 +337,7 @@ const draw = {
 };
 
 const odd = {
+  played: (G, id) => G.hits[id] > 0,
   cap: 50, first: 'play', paced: [],
   init: () => ({ of: 1, n: 0 }),
   enter(G, step, env) {

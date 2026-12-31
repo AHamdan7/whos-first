@@ -5,7 +5,9 @@ import { foodSvg, COLOURS, FOOD_NAMES, GROUPS, groupOf } from './art.js';
 
 export { html, useState, useEffect, useRef };
 export const prefs = { L: 0, both: true, big: false, sound: false };
-const fill = (s, v) => s.replace(/\{(\d)\}/g, (_, i) => v[i] ?? '');
+// In Arabic, whatever is dropped into a sentence keeps its own direction, so a code like 293 799 can't come out back to front. Links stay clean.
+const keep = x => prefs.L && typeof x === 'string' && x && !x.includes('://') ? '\u2068' + x + '\u2069' : x;
+const fill = (s, v) => s.replace(/\{(\d)\}/g, (_, i) => keep(v[i]) ?? '');
 export const t = (k, ...v) => fill(T[k]?.[prefs.L] ?? k, v);
 export const pickL = pair => pair[prefs.L] || pair[0];
 export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
