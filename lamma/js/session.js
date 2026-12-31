@@ -111,6 +111,7 @@ export class Session {
     else if (m.k === 'pic') { if (room.players.some(p => p.id === id) && room.pub().quiz?.pics.includes(m.p) && !pics.get(m.p) && pics.put(m.p, m.c, true)) this.paint(); }
     else if (m.k === 'want' && Array.isArray(m.ids)) { this.waiting = performance.now(); for (const p of m.ids.slice(0, 4)) if (okId(p) && !this.wants.has(p) && pics.get(p)) this.wants.set(p, 0); }
     else if (m.k === 'ping') link.send('p/' + id, { k: 'pong', t0: m.t0, th: now() });
+    else if (m.k === 'fam') { if (!room.fam) this.onFam?.(m.f); }
     else if (m.k === 'bye') room.away(id);
   }
   // Sends a move and keeps resending until the master's phone confirms it. `slot` replaces an older unsent draft.

@@ -32,7 +32,7 @@ function applyPrefs() {
 }
 const setPref = (k, v) => { prefs[k] = v; applyPrefs(); if (k === 'sound' && v) { unlock(); setTimeout(play.good, 60); } paint(); };
 
-const session = new Session(() => paint());
+const session = new Session(() => paint()); session.onFam = f => cloud.heard(f).then(ok => ok && paint());
 let queued = false, last = {};
 function paint() { if (!queued) { queued = true; queueMicrotask(() => { queued = false; follow(); render(html`<${App} />`, document.getElementById('app')); }); } }
 
@@ -54,15 +54,23 @@ function follow() {
 let lock, asking = false;
 async function awake() { if (lock && !lock.released || asking) return; asking = true; try { lock = await navigator.wakeLock?.request('screen'); } catch { /* not supported */ } asking = false; }
 // Every phone keeps the results it saw.
+const sent = new Set();
 function keepScores(S) {
   if (!S.night.length) return;
   const list = records(S), old = store.get('games', []), neu = list.filter(g => !old.some(o => o.id === g.id));
-  if (!neu.length) return;
-  store.set('games', merge(old, neu).slice(-600));
+  if (neu.length) store.set('games', merge(old, neu).slice(-600));
   // Any logged-in phone at the table can save them. Each game has one id, so it is only ever stored once.
-  if (session.isHost || S.fam && S.fam === cloud.fam) neu.forEach(g => cloud.queue(g));
+  if (session.isHost || S.fam && S.fam === cloud.fam) list.forEach(g => { if (!sent.has(g.id)) { sent.add(g.id); cloud.queue(g); } });
 }
-function shareFam(S) { if (!cloud.on || session.mode === 'demo') return; if (session.isHost) { if (session.room.fam !== cloud.makeFam()) { session.room.fam = cloud.fam; session.room.touch(); } } else if (S.fam) cloud.heardFam(S.fam); }
+// The family's key travels with the table: whoever has it passes it to the master, and the master to everyone.
+let offered = -1e9;
+setInterval(() => session.S && shareFam(session.S), 5000);      // in case a message got lost
+function shareFam(S) {
+  if (!cloud.on || session.mode === 'demo') return;
+  if (session.isHost) { if (session.room.fam !== cloud.fam) { session.room.fam = cloud.fam; session.room.touch(); } return; }
+  if (S.fam) cloud.heard(S.fam).then(ok => ok && paint());
+  if (cloud.fam && S.fam !== cloud.fam && session.mode === 'guest' && performance.now() - offered > 4000) { offered = performance.now(); session.link?.send('h', { k: 'fam', id: session.me.id, f: cloud.fam }); }
+}
 
 // Home and joining
 const guests = [0, 9, 4, 2, 8, 13].map((av, i) => ({ id: 'g' + i, av, on: true, mood: [0, 2, 0, 3, 0, 2][i] }));
@@ -96,7 +104,7 @@ function Who() {
 function Extras({ S, my }) {
   const [sent, setSent] = useState(false), z = my && session.mode !== 'demo' && myQuiz(), mine = S.quiz?.by === my?.id && S.quiz?.t === z?.t && S.quiz?.n === z?.list.length, Q = S.quiz, lack = Q ? pics.missing(Q.pics).length : 0;
   return html`${S.test && html`<p class="note">${t('testOn')}</p>`}${S.teams && (my || session.isHost) && (S.phase === 'lobby' || !my?.team || session.isHost && S.players.some(p => p.on && !p.team)) && html`<${TeamPick} S=${S} me=${my?.id} room=${session.room} act=${a => session.act(a)} />`}${!session.isHost && !mine && lack > 0 && html`<p class="soft mid">${t('picsPart', Q.pics.length - lack, Q.pics.length)}</p>`}${z && (mine ? html`<p class="soft mid">${Q.have < Q.pics.length ? t('picsGo', Q.have, Q.pics.length) : t('gaveQuiz')}</p>` : html`<button class="go alt" onClick=${() => { setSent(true); session.giveQuiz(z); }}>${t(sent ? 'sending' : 'giveQuiz', z.list.length)}</button>`)}
-    ${my && cloud.on && !cloud.user && cloud.fam && session.mode !== 'demo' && html`<button class="link" onClick=${() => go('me', { from: 'room' })}>${t('saveScores')}</button>`}`;
+    ${session.mode === 'host' && cloud.on && !cloud.fam && html`<p class="soft mid">${t('noFam')}</p>`}${my && cloud.on && !cloud.user && cloud.fam && session.mode !== 'demo' && html`<button class="link" onClick=${() => go('me', { from: 'room' })}>${t('saveScores')}</button>`}`;
 }
 function Lobby({ S, my }) {
   const [qr, setQr] = useState(false), [done, setDone] = useState(false), host = session.isHost, code = session.code, demo = session.mode === 'demo', master = S.players.find(p => p.id === S.host)?.name ?? '';
@@ -193,6 +201,10 @@ function Me() {
 const Write = () => html`<${Writer} me=${me} back=${was} use=${session.isHost ? z => { session.giveQuiz(z); go('room', { shelf: true }); } : null} tryIt=${session.mode ? null : z => { unlock(); session.tryQuiz({ ...me, name: me.name || z.name }, z); go('room'); }} />`;
 const Loaded = () => html`<main class="finding">${ui.quiz ? html`<div class="target"><${Food} i=${0} /></div><h2>${t('loaded')}</h2><p class="big">${t('quizFrom', ui.quiz.name, ui.quiz.list.length)}</p><p>${t('loadedTip')}</p>` : html`<div class="target"><${Food} i=${8} mood=${3} /></div><p class="big">${t('badQuiz')}</p>`}<button class="go" onClick=${home}>${t('great')}</button></main>`;
 
+// Opened from the family link
+const Joined = () => html`<main class="finding"><div class="target"><${Food} i=${0} mood=${ui.ok ? 0 : 3} /></div>${ui.ok ? html`<h2>${t('famOk')}</h2><p class="big">${t(cloud.user ? 'famIn' : 'famLogin')}</p>` : html`<p class="big">${t('famBad')}</p>`}
+  ${ui.ok && !cloud.user && html`<button class="go" onClick=${() => go('me', { from: 'home' })}>${t('login')}</button>`}<button class=${ui.ok && !cloud.user ? 'link' : 'go'} onClick=${home}>${t(ui.ok && !cloud.user ? 'later' : 'great')}</button></main>`;
+
 // The master's controls, and settings for everyone
 function Sheet({ S, my }) {
   const r = session.room, live = S?.phase === 'game', shut = () => { ui.sheet = null; paint(); };
@@ -218,21 +230,22 @@ function RoomView() {
     ${page === 'shelf' ? html`<${Shelf} S=${S} my=${my} />` : page === 'lobby' ? html`<${Lobby} S=${S} my=${my} />` : page === 'game' ? html`<${Game} S=${S} my=${my} />` : page === 'board' ? html`<${Board} S=${S} my=${my} />` : html`<${Final} S=${S} my=${my} />`}</div>`;
 }
 function App() {
-  const Page = { home: Home, who: Who, records: Records, me: Me, write: Write, loaded: Loaded, room: RoomView }[ui.page];
+  const Page = { home: Home, family: Joined, who: Who, records: Records, me: Me, write: Write, loaded: Loaded, room: RoomView }[ui.page];
   return html`${ui.page === 'room' ? html`<${RoomView} key="room" />` : html`<div class="scr g-home" key=${ui.page}><${Page} /></div>`}${ui.sheet && html`<${Sheet} S=${session.S} />`}`;
 }
 
 document.getElementById('app').textContent = '';      // clears the loading panel
 applyPrefs();
-const invited = () => { if (/^(write|quiz-)/.test(location.hash.slice(1))) return null; const c = digits(decodeURIComponent(location.hash.slice(1))).replace(/\D/g, ''); return c.length === 6 && !PREVIEW ? c : null; };
+const invited = () => { const h = location.hash.slice(1); if (/^(write|quiz-|family)/.test(h)) return null; let c = ''; try { c = digits(decodeURIComponent(h)).replace(/\D/g, ''); } catch { /* damaged link */ } return c.length === 6 && !PREVIEW ? c : null; };
 const openInvite = () => {
   const h = location.hash.slice(1), clean = () => history.replaceState(null, '', location.pathname + location.search);
   if (!PREVIEW && h === 'write') return go('write', { from: 'home' });
   if (!PREVIEW && h.startsWith('quiz-')) { clean(); return void unpack(h.slice(5)).then(cleanQuiz).catch(() => null).then(z => { if (z) { store.set('fquiz', z); session.fetchQuiz(); } go('loaded', { quiz: z }); }); }
+  if (!PREVIEW && h.startsWith('family')) { clean(); return void cloud.adopt(h.slice(7).toLowerCase()).catch(() => false).then(ok => go('family', { ok })); }
   const c = invited(); if (c && !session.mode) go('who', { next: 'join', code: c }); };
 addEventListener('hashchange', openInvite);
 addEventListener('storage', e => { if (e.key === 'lamma-fquiz') session.fetchQuiz(); });
-addEventListener('online', () => cloud.flush()); cloud.flush();
+addEventListener('online', () => { cloud.flush(); cloud.carry(); }); cloud.flush(); cloud.carry();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { session.link?.wake(); if (session.room) session.dirty = true; else if (session.mode) session.hello(); paint(); } });
 addEventListener('pagehide', () => session.save());
 try { pics.tidy(['myquiz', 'fquiz', 'host'].map(k => localStorage.getItem('lamma-' + k))); } catch { /* private mode */ }
@@ -242,4 +255,4 @@ const hot = PREVIEW && window.claude?.hot, back = d => { if (d?.dump) { session.
 if (!PREVIEW && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 hot?.snapshot?.(() => session.room ? { dump: session.room.dump(), me, bots: session.bots } : {});
 hot?.ready ? hot.ready(back) : back(hot?.data);
-window.lamma = { session, ui, go, prefs, setPref, pics };      // handy when testing
+window.lamma = { session, cloud, ui, go, prefs, setPref, pics };      // handy when testing

@@ -67,6 +67,7 @@ export function Profile({ me, back, out, pic }) {
     ${av === null ? html`<button class="link" onClick=${() => setAv(u?.av ?? me.av)}>${t('changePic')}</button>` : html`<${PicPick} av=${av} set=${setAv} /><button class="go" onClick=${() => { pic(av); setAv(null); }}>${t('savePic')}</button>`}
     ${r ? html`<div class="stats">${box('by_avg', r.avg.toFixed(1))}${box('by_pts', r.pts)}${box('by_wins', r.wins)}${box('by_played', r.played)}</div>
       <section><h3>${t('byGame')}</h3><ul class="champs">${Object.entries(r.best).filter(([k]) => GAME_TEXT[k]).map(([k, b]) => html`<li key=${k} class=${'plain g-' + k}><b>${pickL(GAME_TEXT[k].name)}</b><span>${t('bestScore', b.top)}</span><span>${t('winsOf', b.wins, b.played)}</span></li>`)}</ul></section>` : html`<p class="big mid">${t('noGames')}</p>`}
+    <a class="go alt" target="_blank" rel="noopener" href=${wa(t('famMsg') + '\n' + page('family-' + cloud.fam))}>${t('famSend')}</a><p class="soft mid">${t('famTip')}</p>
     <${Sure} cls="link" go=${out}>${t('logOut')}</${Sure}></main>`;
 }
 

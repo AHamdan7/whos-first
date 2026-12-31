@@ -3,20 +3,37 @@
 import { FIREBASE } from './cloud-config.js';
 import { store } from './session.js';
 
-const local = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('fb');
-const { apiKey, projectId } = local ? { apiKey: 'demo', projectId: 'demo-lamma' } : FIREBASE;
+const fb = new URLSearchParams(location.search).get('fb'), local = ['localhost', '127.0.0.1'].includes(location.hostname) && fb !== null;
+const { apiKey, projectId, family } = local ? { apiKey: 'demo', projectId: 'demo-lamma', family: fb } : FIREBASE;
 const AUTH = local ? 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1' : 'https://identitytoolkit.googleapis.com/v1';
 const TOKEN = local ? 'http://127.0.0.1:9099/securetoken.googleapis.com/v1' : 'https://securetoken.googleapis.com/v1';
 const DB = `${local ? 'http://127.0.0.1:8080' : 'https://firestore.googleapis.com'}/v1/projects/${projectId}/databases/(default)/documents`;
 const enc = new TextEncoder(), hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 
 export const cloud = {
-  on: !!(apiKey && projectId), busy: false,
-  get user() { return store.get('user'); },
-  get fam() { return store.get('fam'); },
-  // The family's key: long and random, passed from the master's phone to everyone who joins.
-  makeFam() { if (!this.fam) store.set('fam', hex(crypto.getRandomValues(new Uint8Array(16)))); return this.fam; },
-  heardFam(f) { if (typeof f === 'string' && /^[0-9a-f]{32}$/.test(f) && f !== this.fam && !this.user) { store.set('fam', f); return true; } return false; },
+  on: !!(apiKey && projectId && family), busy: false,
+  get user() { return this.fam && store.get('user'); },
+  // The family's key: long, random and secret. It arrives by the family link, or from someone at the table who has it.
+  // A phone never makes one up, and only the key matching the fingerprint counts, so the scores can't end up in two places.
+  get fam() { return store.get('famok') === family ? store.get('fam') : null; },
+  async adopt(f) {
+    if (!this.on || typeof f !== 'string' || !/^[0-9a-f]{32}$/.test(f) || hex(await crypto.subtle.digest('SHA-256', enc.encode(f))) !== family) return false;
+    if (this.fam === f) return true;
+    const was = store.get('fam');
+    if (was && was !== f) {                                  // this phone was in a family of its own: bring its scores along, then log in again
+      store.set('oldfam', was); store.set('queue', this.join(store.get('queue', []), store.get('cloudgames', [])));
+      for (const k of ['user', 'profiles', 'cloudgames']) store.set(k, null);
+    }
+    store.set('fam', f); store.set('famok', family); this.carry(); return true;
+  },
+  // Heard from the table. A wrong key is only checked once.
+  async heard(f) { if (!f || f === this.fam || f === this.wrong) return false; const ok = await this.adopt(f); if (!ok) this.wrong = f; return ok; },
+  join: (a, b) => [...new Map([...a, ...b].map(g => [g.id, g])).values()].slice(-600),
+  // Scores saved online under the old family. Tried again next time if there's no signal now.
+  async carry() {
+    const old = store.get('oldfam'); if (!old || !this.fam) return;
+    try { const l = await this.readGames(old); store.set('queue', this.join(store.get('queue', []), l)); store.set('oldfam', null); await this.flush(); } catch (e) { console.warn('old scores not moved yet', e.detail ?? e.message); }
+  },
 
   async ids(name, pin) {
     const n = name.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim(), id = hex(await crypto.subtle.digest('SHA-256', enc.encode(this.fam + '|' + n))).slice(0, 32);
@@ -60,26 +77,28 @@ export const cloud = {
     store.set('user', { ...u, av, late: true });
     try { await this.saveProfile(u.name, av); } catch (e) { console.warn('picture not saved yet', e.detail ?? e.message); }
   },
-  async list(what) {
+  async list(what, fam = this.fam) {
     const out = []; let page = '';
-    do { const r = await this.call(`${DB}/families/${this.fam}/${what}?pageSize=300${page && '&pageToken=' + encodeURIComponent(page)}`); out.push(...(r.documents ?? [])); page = r.nextPageToken ?? ''; } while (page && out.length < 6000);
+    do { const r = await this.call(`${DB}/families/${fam}/${what}?pageSize=300${page && '&pageToken=' + encodeURIComponent(page)}`); out.push(...(r.documents ?? [])); page = r.nextPageToken ?? ''; } while (page && out.length < 6000);
     return out;
   },
-  async profiles() { const l = (await this.list('players')).map(d => ({ name: d.fields?.name?.stringValue ?? '', av: +(d.fields?.av?.integerValue ?? 0) })).filter(p => p.name); store.set('profiles', l); return l; },
+  async profiles() { const fam = this.fam, l = (await this.list('players')).map(d => ({ name: d.fields?.name?.stringValue ?? '', av: +(d.fields?.av?.integerValue ?? 0) })).filter(p => p.name); if (fam === this.fam) store.set('profiles', l); return l; },
 
   // Results wait on the phone until they can be saved, so nothing is lost if the signal or the login comes later.
-  queue(g) { const q = store.get('queue', []); if (!q.some(x => x.id === g.id)) store.set('queue', [...q, g].slice(-300)); return this.flush(); },
+  queue(g) { const q = store.get('queue', []); if (!q.some(x => x.id === g.id)) store.set('queue', [...q, g].slice(-600)); return this.flush(); },
   async flush() {
     if (!this.on || !this.user || !this.fam || this.busy) return;
     if (this.user.late && !this.tried) { this.tried = true; this.keepPic(this.user.name, this.user.av); }
-    this.busy = true;
+    this.busy = true; const fam = this.fam;
     try {
       for (let g; (g = store.get('queue', [])[0]);) {          // read afresh each time: a game may finish while another is saving
-        try { await this.post(`${DB}/families/${this.fam}/games?documentId=${g.id}`, { fields: { t: { integerValue: String(g.t) }, j: { stringValue: JSON.stringify(g) } } }, { authorization: 'Bearer ' + await this.token() }); }
+        try { await this.post(`${DB}/families/${fam}/games?documentId=${g.id}`, { fields: { t: { integerValue: String(g.t) }, j: { stringValue: JSON.stringify(g) } } }, { authorization: 'Bearer ' + await this.token() }); }
         catch (e) { if (e.status !== 409) throw e; }                    // 409: already saved
+        if (fam !== this.fam) break;                                     // moved family meanwhile: it still has to be saved there
         store.set('queue', store.get('queue', []).filter(x => x.id !== g.id));
       }
     } catch (e) { console.warn('scores not saved yet', e.detail ?? e.message); } finally { this.busy = false; }
   },
-  async games() { const l = (await this.list('games')).map(d => { try { return JSON.parse(d.fields.j.stringValue); } catch { return null; } }).filter(g => g?.id && Array.isArray(g.p)); store.set('cloudgames', l); return l; },
+  async readGames(fam) { return (await this.list('games', fam)).map(d => { try { return JSON.parse(d.fields.j.stringValue); } catch { return null; } }).filter(g => g?.id && Array.isArray(g.p)); },
+  async games() { const fam = this.fam, l = await this.readGames(fam); if (fam === this.fam) store.set('cloudgames', l); return l; },
 };
