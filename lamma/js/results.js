@@ -1,9 +1,10 @@
 // Turns finished games into profiles and rankings. Pure sums, no page access.
 export const same = n => String(n).normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
 
+// Games from a test run are left out.
 // One record per finished game: who took part, their points and who won. Anyone who sat out simply isn't in it.
 export function records(S) {
-  return S.night.map((g, i) => ({ id: `${S.nightId}-${i}`, night: S.nightId, t: g.t ?? S.started, game: g.id, cap: g.cap ?? 100,
+  return S.night.map((g, i) => g.x ? { p: [] } : ({ id: `${S.nightId}-${i}`, night: S.nightId, t: g.t ?? S.started, game: g.id, cap: g.cap ?? 100,
     p: S.players.filter(p => (g.in ?? Object.keys(g.gain)).includes(p.id)).map(p => ({ n: p.name, av: p.av, s: g.gain[p.id] ?? 0, ...(g.win.includes(p.id) ? { w: 1 } : {}) })) })).filter(g => g.p.length);
 }
 export const merge = (...lists) => [...new Map(lists.flat().filter(g => g?.id && Array.isArray(g.p)).map(g => [g.id, g])).values()].sort((a, b) => a.t - b.t);

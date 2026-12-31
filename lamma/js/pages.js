@@ -1,5 +1,5 @@
 // Logging in, profiles, rankings, and the page where someone writes the family quiz.
-import { html, useState, useEffect, t, pickL, prefs, Food, Plate, Seg, Sure, Icon } from './ui.js';
+import { html, useState, useEffect, useRef, t, pickL, prefs, Food, Plate, Seg, Sure, Icon } from './ui.js';
 import { GAME_TEXT } from './i18n.js';
 import { FOOD_NAMES } from './art.js';
 import { cleanQuiz } from './games.js';
@@ -7,12 +7,14 @@ import { digits } from './util.js';
 import { store } from './session.js';
 import { cloud } from './cloud.js';
 import { merge, people, ranking, same, shown, MIN } from './results.js';
-import { pack } from './quizfile.js';
+import { pack, toFile, picIds } from './quizfile.js';
+import { pics } from './pics.js';
 
 export const wa = text => 'https://wa.me/?text=' + encodeURIComponent(text);
 export const page = hash => location.origin + location.pathname + '#' + hash;
 const Top = ({ title, back }) => html`<header class="bar"><button class="tool sq" aria-label=${t('back')} onClick=${back}><${Icon} n="back" /></button><h2>${title}</h2></header>`;
-const allGames = () => merge(store.get('games', []), store.get('cloudgames', []));
+// Once logins are on, everyone sees the same shared list. Until then, each phone shows what it saw.
+const allGames = () => cloud.on && cloud.fam && store.get('cloudgames') ? merge(store.get('cloudgames', []), store.get('queue', [])) : merge(store.get('games', []));
 
 export function Login({ me, done, back }) {
   const [list, setList] = useState(store.get('profiles', [])), [who, setWho] = useState(null), [neu, setNeu] = useState(false), [name, setName] = useState(me.name), [av, setAv] = useState(me.av), [pin, setPin] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
@@ -52,7 +54,7 @@ export function Rankings({ me, back, open }) {
       ${top.length ? html`<ol class="ranks" key=${by + when + game}>${top.map((r, i) => html`<li key=${r.k} class=${`${r.place === 1 ? 'first' : ''} ${r === mine ? 'me' : ''}`} style=${`--i:${i}`}><strong>${r.place}</strong><${Plate} i=${r.av} mood=${r.place === 1 ? 2 : 0} /><span><b><bdi>${r.n}</bdi></b><small>${t('playedN', r.played)}</small></span><em>${val(r, by)}</em></li>`)}</ol>` : html`<p class="big mid">${t('playMore', MIN)}</p>`}
       ${mine && !top.includes(mine) && html`<p class="mine"><${Food} i=${mine.av} /><span>${t('yourPlace', mine.place)}</span><b>${val(mine, by)}</b></p>`}
       ${by === 'avg' && html`<p class="soft">${t('avgTip', MIN)}</p>`}`}
-    ${cloud.on ? html`<button class="go alt" onClick=${open}>${t(cloud.user ? 'myProfile' : 'login')}</button>` : html`<p class="soft">${t('recordsTip')}</p>`}</main>`;
+    ${cloud.on ? html`<button class="go alt" onClick=${open}>${t(cloud.user ? 'myProfile' : 'login')}</button>` : html`<p class="soft">${t('recordsTip')}</p>${games.length > 0 && html`<${Sure} cls="link" go=${() => { store.set('games', null); store.set('queue', null); back(); }}>${t('wipe')}</${Sure}>`}`}</main>`;
 }
 
 export function Profile({ me, back, out }) {
@@ -66,18 +68,34 @@ export function Profile({ me, back, out }) {
 // The quiz writer: one question at a time, saved on this phone with every keystroke.
 const SIZE = 20, blank = () => ({ q: '', o: ['', '', '', ''] });
 export const myQuiz = () => cleanQuiz(store.get('myquiz'));
-export function Writer({ me, back, use }) {
-  const [z, setZ] = useState(() => { const s = store.get('myquiz'); return { name: s?.name || me.name, secs: s?.secs ?? 20, t: s?.t ?? 0, list: [...(s?.list ?? []), ...Array(SIZE).fill(0).map(blank)].slice(0, Math.max(SIZE, s?.list?.length ?? 0)) }; }), [i, setI] = useState(0), [link, setLink] = useState('');
-  const keep = n => { n.t = Date.now(); setZ(n); store.set('myquiz', n); setLink(''); }, q = z.list[i], set = (k, v) => keep({ ...z, list: z.list.map((x, n) => n !== i ? x : k === 'q' ? { ...x, q: v } : { ...x, o: x.o.map((o, m) => m === k ? v : o) }) });
-  const okay = x => !!(x.q.trim() && x.o[0].trim() && x.o[1].trim()), begun = x => x.q.trim() || x.o.some(o => o.trim()), n = z.list.filter(okay).length, half = z.list.map((x, k) => begun(x) && !okay(x) ? k + 1 : 0).filter(Boolean);
-  useEffect(() => { let live = true; const c = n && z.name.trim() && cleanQuiz(z); if (c) pack(c).then(s => live && setLink(page('quiz-' + s))); return () => { live = false; }; }, [z]);
+const Thumb = ({ q }) => { const [u, set] = useState(null); useEffect(() => { let live = true; set(null); pics.open(q.p, q.pk).then(x => live && set(x), () => {}); return () => { live = false; }; }, [q.p]); return u && html`<img class="thumb" src=${u} alt="" />`; };
+export function Writer({ me, back, use, tryIt }) {
+  const [z, setZ] = useState(() => { const s = store.get('myquiz'); return { name: s?.name || me.name, secs: s?.secs ?? 20, t: s?.t ?? 0, list: [...(s?.list ?? []), ...Array(SIZE).fill(0).map(blank)].slice(0, Math.max(SIZE, s?.list?.length ?? 0)) }; }), [i, setI] = useState(0), [link, setLink] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const now = useRef(z), keep = n => { n.t = Date.now(); now.current = n; setZ(n); store.set('myquiz', n); setLink(''); }, q = z.list[i], kind = q.k ?? 'mc';
+  const put = (at, more) => keep({ ...now.current, list: now.current.list.map((x, n) => n === at ? { ...x, ...more } : x) }), set = (k, v) => put(i, k === 'q' ? { q: v } : { o: q.o.map((o, m) => m === k ? v : o) });
+  const one = x => cleanQuiz({ list: [x] }), okay = x => !!one(x), begun = x => x.q.trim() || x.o.some(o => o.trim()) || x.p || x.k === 'num' && String(x.a ?? '').trim(), n = z.list.filter(okay).length, half = z.list.map((x, k) => begun(x) && !okay(x) ? k + 1 : 0).filter(Boolean), ready = n > 0 && !!z.name.trim(), withPics = ready && picIds(cleanQuiz(z)).length > 0;
+  useEffect(() => { let live = true; if (ready && !withPics) pack(cleanQuiz(z)).then(s => live && setLink(page('quiz-' + s))); return () => { live = false; }; }, [z]);
+  const jump = k => { setI(k); setErr(''); };
+  const photo = async e => { const f = e.target.files[0], at = i; e.target.value = ''; if (!f) return; setBusy(true); setErr(''); try { put(at, await pics.make(f)); } catch (x) { setErr(x.message === 'space' ? 'fullPic' : 'badPic'); } setBusy(false); };
+  const share = async () => { const f = toFile(cleanQuiz(z)); if (navigator.canShare?.({ files: [f] })) { try { return await navigator.share({ files: [f] }); } catch (x) { if (x.name === 'AbortError') return; } } const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
   const field = (k, label, max, more = '') => html`<label class=${'field ' + more}><span>${label}</span><input id=${`z-${k}`} dir="auto" autocomplete="off" maxlength=${max} value=${k === 'q' ? q.q : q.o[k]} onInput=${e => set(k, e.target.value)} /></label>`;
+  const flip = (k, label) => html`<${Seg} label=${label} value=${!!q[k]} set=${v => put(i, { [k]: v ? 1 : 0 })} items=${[[false, t('off')], [true, t('on')]]} />`;
   return html`<main class="writer"><${Top} title=${t('writeQuiz')} back=${back} /><p>${t('writeTip')}</p>
     <label class="field"><span>${t('yourName')}</span><input id="z-name" dir="auto" maxlength="16" autocomplete="off" value=${z.name} onInput=${e => keep({ ...z, name: e.target.value })} /></label>
-    <div class="nums-strip" role="group" aria-label=${t('questions')}>${z.list.map((x, k) => html`<button key=${k} class=${okay(x) ? 'ok' : begun(x) ? 'half' : ''} aria-current=${k === i} onClick=${() => setI(k)}>${k + 1}</button>`)}</div>
-    <section class="card" key=${i}><h3>${t('qOf', i + 1, z.list.length)}</h3>${field('q', t('ownQ'), 160)}${field(0, t('ownRight'), 70, 'right')}${field(1, t('ownWrong'), 70)}${field(2, t('wrongMore'), 70)}${field(3, t('wrongMore'), 70)}
-      <div class="row two"><button class="ghost" disabled=${!i} onClick=${() => setI(i - 1)}>${t('prevQ')}</button><button class="go" disabled=${i >= z.list.length - 1} onClick=${() => setI(i + 1)}>${t('nextQ')}</button></div></section>
+    <div class="nums-strip" role="group" aria-label=${t('questions')}>${z.list.map((x, k) => html`<button key=${k} class=${okay(x) ? 'ok' : begun(x) ? 'half' : ''} aria-current=${k === i} onClick=${() => jump(k)}>${k + 1}</button>`)}</div>
+    <section class="card" key=${i}><h3>${t('qOf', i + 1, z.list.length)}</h3>
+      <div class="kinds" role="group" aria-label=${t('kind')}>${['mc', 'tf', 'num'].map(k => html`<button key=${k} aria-pressed=${kind === k} onClick=${() => put(i, { k: k === 'mc' ? undefined : k, a: k === 'tf' ? 0 : '' })}>${t('k_' + k)}</button>`)}</div>
+      ${field('q', t('ownQ'), 160)}
+      ${q.p && html`<${Thumb} q=${q} key=${q.p} />`}${err && html`<p class="note" role="alert">${t(err)}</p>`}
+      <div class="picrow"><label class="ghost filepick">${t(busy ? 'picBusy' : q.p ? 'swapPic' : 'addPic')}<input id="z-pic" type="file" accept="image/*" disabled=${busy} onChange=${photo} /></label>${q.p && html`<button class="link" onClick=${() => put(i, { p: undefined, pk: undefined, blur: 0 })}>${t('dropPic')}</button>`}</div>${q.p && html`<p class="soft">${t('picTip')}</p>`}
+      ${kind === 'mc' ? html`${field(0, t('ownRight'), 70, 'right')}${field(1, t('ownWrong'), 70)}${field(2, t('wrongMore'), 70)}${field(3, t('wrongMore'), 70)}`
+        : kind === 'tf' ? html`<${Seg} label=${t('rightIs')} value=${q.a === 1 ? 1 : 0} set=${v => put(i, { a: v })} items=${[[0, t('yes')], [1, t('no')]]} />`
+        : html`<label class="field right"><span>${t('numA')}</span><input id="z-a" dir="ltr" inputmode="decimal" autocomplete="off" maxlength="13" value=${q.a ?? ''} onInput=${e => put(i, { a: e.target.value })} /><small>${t('numTip')}</small></label>`}
+      ${q.p && flip('blur', t('mystery'))}${flip('x2', t('dbl'))}
+      <label class="field"><span>${t('noteQ')}</span><input id="z-note" dir="auto" autocomplete="off" maxlength="200" value=${q.note ?? ''} onInput=${e => put(i, { note: e.target.value })} /></label>
+      <div class="row two"><button class="ghost" disabled=${!i} onClick=${() => jump(i - 1)}>${t('prevQ')}</button><button class="go" disabled=${i >= z.list.length - 1} onClick=${() => jump(i + 1)}>${t('nextQ')}</button></div></section>
     <${Seg} label=${t('secsEach')} value=${z.secs} set=${v => keep({ ...z, secs: v })} items=${[[15, '15'], [20, '20'], [30, '30']]} />
     <p class="big mid">${t('readyN', n, z.list.length)}</p>${half.length > 0 && html`<p class="note">${t('halfDone', half.join(prefs.L ? '، ' : ', '))}</p>`}
-    <div class="stack">${use && html`<button class="go" disabled=${!link} onClick=${() => use(cleanQuiz(z))}>${t('useQuiz')}</button>`}${link ? html`<a class=${'go' + (use ? ' alt' : '')} target="_blank" rel="noopener" href=${wa(t('quizMsg', n) + '\n' + link)}>${t('sendQuiz')}</a>` : html`<button class="go" disabled>${t('sendQuiz')}</button>`}<p class="soft mid">${t('sendTip')}</p></div></main>`;
+    <div class="stack">${use && html`<button class="go" disabled=${!ready} onClick=${() => use(cleanQuiz(z))}>${t('useQuiz')}</button>`}${tryIt && html`<button class="go alt" disabled=${!ready} onClick=${() => tryIt(cleanQuiz(z))}>${t('tryMine')}</button>`}
+      ${withPics ? html`<button class=${'go' + (use ? ' alt' : '')} onClick=${share}>${t('sendFile')}</button>` : link ? html`<a class=${'go' + (use ? ' alt' : '')} target="_blank" rel="noopener" href=${wa(t('quizMsg', n) + '\n' + link)}>${t('sendQuiz')}</a>` : html`<button class="go" disabled>${t('sendQuiz')}</button>`}<p class="soft mid">${t(withPics ? 'fileTip' : 'sendTip')}</p></div></main>`;
 }

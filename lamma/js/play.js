@@ -1,4 +1,5 @@
 // What each game looks like on a phone. Every component gets S (the evening), g (the game), me (id or null) and act().
+import { pics } from './pics.js';
 import { shown } from './results.js';
 import { html, useState, useEffect, useRef, t, pickL, prefs, Bi, Food, Plate, Face, Progress, useClock, Count, Confetti } from './ui.js';
 import { CATS } from './content.js';
@@ -60,15 +61,27 @@ function Quiz({ S, g, me, act }) {
 }
 
 // Family Quiz
-function FamilyQuiz({ S, g, me, act }) {
-  const [pick, set] = useState(null), rev = g.step === 'reveal', all = rev ? Math.max(1, ...g.n) : 1, right = rev && g.right.includes(me), sent = pick !== null || g.got.includes(me), writer = g.sit.length > 0 && !me;
-  useEffect(() => { if (rev && me) right ? play.good() : play.miss(); }, [rev]);
+function Picture({ g, rev }) {
+  const [url, set] = useState(pics.ready(g.p)), [big, setBig] = useState(false), style = useRef(null), have = !!pics.get(g.p), blur = g.blur && !rev;
+  useEffect(() => { let live = true; if (have) pics.open(g.p, g.pk).then(u => live && set(u), () => {}); return () => { live = false; }; }, [g.p, have]);
+  if (!url) return html`<div class="pic load"><p>${t('picLoad')}</p></div>`;
+  const past = g.step === 'ask' ? Math.max(0, g.dur - (g.end - performance.now())) : 0;       // joining late still shows the right amount of blur
+  style.current ??= g.step === 'ask' ? `animation:clearup ${g.dur}ms linear -${Math.round(past)}ms both` : 'filter:blur(26px)';
+  return html`<button class=${`pic ${big && !blur ? 'huge' : ''}`} aria-label=${t('bigger')} disabled=${!!blur} onClick=${() => setBig(!big)}><img src=${url} alt="" style=${blur ? style.current : ''} /></button>`;
+}
+function FamilyQuiz({ S, g, me, act, skip }) {
+  const [pick, set] = useState(null), [v, setV] = useState(''), rev = g.step === 'reveal', num = g.k === 'num', all = rev ? Math.max(1, ...g.n) : 1, won = rev && me ? g.won[me] : 0, sent = pick !== null || g.got.includes(me), writer = g.sit.length > 0 && !me;
+  useEffect(() => { if (rev && me) won ? play.good() : play.miss(); }, [rev]);
   const top = rev ? Object.entries(g.pts).sort((a, b) => b[1] - a[1]).slice(0, shown(S.players.length - g.sit.length)) : [];
-  if (g.step === 'read') return html`<div class="center"><h2 class="q bigq"><bdi>${g.q}</bdi></h2><p class="soft">${t('getSet')}</p></div>`;
-  return html`<div class="quiz"><h2 class="q"><bdi>${g.q}</bdi></h2>
-    <div class="opts">${g.o.map((o, i) => html`<button key=${i} class=${`o${i} ${pick === i ? 'on' : ''} ${rev ? i === g.c ? 'yes' : 'no' : sent && pick !== i ? 'dim' : ''}`} disabled=${!me || sent || rev} onClick=${() => { set(i); act({ c: i, ms: Math.round(g.dur - (g.end - performance.now())) }); play.tap(); buzzPhone(20); }}>${rev && html`<i style=${`transform:scaleX(${g.n[i] / all})`} />`}<span><bdi>${o}</bdi></span>${rev && html`<em>${g.n[i]}</em>`}</button>`)}</div>
-    ${rev ? html`<div class="center rise">${me && html`<p class="big">${right ? `+${g.won[me]}` : pick === null && !g.got.includes(me) ? t('noAnswer') : t('missed')}${right && g.run[me] > 1 && html` <small>${t('inRow', g.run[me])}</small>`}</p>`}
-        ${top.length > 0 && html`<h3>${t('leaders')}</h3><ol class="queue">${top.map(([id, n]) => html`<li key=${id}><${Food} i=${who(S, id).av} /><b><bdi>${who(S, id).name}</bdi></b><strong>${n.toLocaleString('en')}</strong></li>`)}</ol>`}${me && !top.some(([id]) => id === me) && html`<p>${t('youHave', (g.pts[me] ?? 0).toLocaleString('en'))}</p>`}</div>`
+  const head = big => html`${g.x2 && html`<p class="dblnow">${t('dblNow')}</p>`}<h2 class=${'q' + (big ? ' bigq' : '')}><bdi>${g.q}</bdi></h2>${g.p && html`<${Picture} g=${g} rev=${rev} key=${g.p} />`}`;
+  if (g.step === 'read') return html`<div class="center">${head(!g.p)}<p class="soft">${t('getSet')}</p></div>`;
+  const n = digits(v).replace(/[^\d.,-]/g, ''), send = e => { e.preventDefault(); if (!/\d/.test(n) || sent) return; set(n); act({ v: n }); play.tap(); };
+  return html`<div class=${'quiz' + (g.p ? ' haspic' : '')}>${head()}
+    ${num ? rev ? html`<p class="numis">${t('theNumber', '')}<b dir="ltr">${g.a}</b></p>${g.near.length > 0 && html`<h3>${t('nearest')}</h3><ol class="queue">${g.near.map(([id, x]) => html`<li key=${id}><${Food} i=${who(S, id).av} /><b><bdi>${who(S, id).name}</bdi></b><strong dir="ltr">${x}</strong></li>`)}</ol>`}`
+        : me && !sent ? html`<form class="numask" onSubmit=${send}><label class="field"><span>${t('yourNum')}</span><input id="q-num" inputmode="decimal" autocomplete="off" dir="ltr" maxlength="13" value=${v} onInput=${e => setV(e.target.value)} /><small>${t('numTip')}</small></label><button class="go" disabled=${!/\d/.test(n)}>${t('lockIn')}</button></form>` : null
+      : html`<div class="opts">${g.o.map((o, i) => html`<button key=${i} class=${`o${i} ${pick === i ? 'on' : ''} ${rev ? i === g.c ? 'yes' : 'no' : sent && pick !== i ? 'dim' : ''}`} disabled=${!me || sent || rev} onClick=${() => { set(i); act({ c: i, ms: Math.round(g.dur - (g.end - performance.now())) }); play.tap(); buzzPhone(20); }}>${rev && html`<i style=${`transform:scaleX(${g.n[i] / all})`} />`}<span><bdi>${g.k === 'tf' ? t(i ? 'no' : 'yes') : o}</bdi></span>${rev && html`<em>${g.n[i]}</em>`}</button>`)}</div>`}
+    ${rev ? html`<div class="center rise">${me && html`<p class="big">${won ? `+${won}` : pick === null && !g.got.includes(me) ? t('noAnswer') : num ? '' : t('missed')}${won > 0 && g.run[me] > 1 && html` <small>${t('inRow', g.run[me])}</small>`}</p>`}${g.note && html`<p class="story"><bdi>${g.note}</bdi></p>`}
+        ${top.length > 0 && html`<h3>${t('leaders')}</h3><ol class="queue">${top.map(([id, n]) => html`<li key=${id}><${Food} i=${who(S, id).av} /><b><bdi>${who(S, id).name}</bdi></b><strong>${n.toLocaleString('en')}</strong></li>`)}</ol>`}${me && !top.some(([id]) => id === me) && html`<p>${t('youHave', (g.pts[me] ?? 0).toLocaleString('en'))}</p>`}</div>${skip && html`<button class="go" onClick=${skip}>${t(g.round < g.of ? 'nextQ' : 'next')}</button>`}`
       : writer && g.sit.includes(S.mine) ? html`<${Wait} S=${S} text=${t('youWrote')} />` : sent || !me ? html`<${Wait} S=${S} text=${me ? null : ' '} />` : null}</div>`;
 }
 

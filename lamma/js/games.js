@@ -1,7 +1,7 @@
 // The rules of every game. Pure logic: the room calls these, the screens only draw what view() hands out.
 // enter(G, step, env) sets a step up and returns how long it lasts in ms (0 = wait for the master).
 // act() returns false (ignored), true (kept, still playing), 'in' (this player is done) or { go, in, cut }.
-import { int, shuffle, norm, startsWith, fits, rng } from './util.js';
+import { int, shuffle, norm, startsWith, fits, rng, digits } from './util.js';
 import { CATS, LETTERS, QUIZ, PACKS, FORECAST, COUNT, DRAW, BOT_WORDS } from './content.js';
 
 export const FOODS = 15;
@@ -112,47 +112,72 @@ const letters = {
 };
 
 // A quiz somebody in the family wrote. Faster right answers earn more, and a run of them earns extra. The writer sits out.
+// Kinds of question: pick an answer, 'tf' true or false (a: 0 true, 1 false), and 'num' closest number (a: the answer).
+const number = v => { const n = parseFloat(digits(v).replace(/[,،٬\s]/g, '').replace('٫', '.')); return Number.isFinite(n) && Math.abs(n) < 1e12 ? n : null; };
 export function cleanQuiz(x) {
   if (!x || !Array.isArray(x.list)) return null;
   const s = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
-  const list = x.list.slice(0, 40).map(q => ({ q: s(q?.q, 160), o: (Array.isArray(q?.o) ? q.o : []).slice(0, 4).map(o => s(o, 70)) }))
-    .filter(q => q.q && q.o[0] && q.o[1]).map(q => ({ q: q.q, o: q.o.filter(Boolean) }));
+  const list = x.list.slice(0, 40).map(q => {
+    const out = { q: s(q?.q, 160) }, o = (Array.isArray(q?.o) ? q.o : []).slice(0, 4).map(o => s(o, 70)), a = number(q?.a);
+    if (!out.q) return null;
+    if (q.k === 'tf') Object.assign(out, { k: 'tf', a: a === 1 ? 1 : 0 });
+    else if (q.k === 'num') { if (a === null) return null; Object.assign(out, { k: 'num', a }); }
+    else { if (!o[0] || !o[1]) return null; out.o = o.filter(Boolean); }
+    if (/^[0-9a-f]{16}$/.test(q.p) && /^[\w+/]{22}==$/.test(q.pk)) { Object.assign(out, { p: q.p, pk: q.pk }); if (q.blur) out.blur = 1; }
+    if (q.x2) out.x2 = 1;
+    if (s(q.note, 200)) out.note = s(q.note, 200);
+    return out;
+  }).filter(Boolean);
   return list.length ? { name: s(x.name, 16), secs: [15, 20, 30].includes(x.secs) ? x.secs : 20, t: Number(x.t) || 0, list } : null;
 }
+const NEAR = [800, 600, 400];       // closest-number questions: 1,000 for spot on, then these for the nearest three
 const family = {
   cap: 100, first: 'read', paced: [],
   init(cfg) { const z = cleanQuiz(cfg.quiz) ?? { list: [], secs: 20 }; return { of: z.list.length, list: z.list, secs: z.secs, by: z.name ?? '', run: {} }; },
   enter(G, step, env) {
+    const Q = G.list[G.round - 1];
     if (step === 'read') {
-      const { q, o } = G.list[G.round - 1], order = shuffle(o.map((_, i) => i), env.rnd);
-      Object.assign(G, { q, o: order.map(i => o[i]), c: order.indexOf(0), pick: {}, won: {} });
-      return 4000;
+      const o = Q.k === 'tf' ? ['✓', '✗'] : Q.k === 'num' ? [] : Q.o, order = Q.k ? o.map((_, i) => i) : shuffle(o.map((_, i) => i), env.rnd);
+      Object.assign(G, { q: Q.q, o: order.map(i => o[i]), c: Q.k === 'tf' ? Q.a : Q.k ? -1 : order.indexOf(0), pick: {}, won: {}, near: [] });
+      return Q.p || Q.x2 ? 5000 : 4000;
     }
     if (step === 'ask') return G.secs * 1000;
-    G.right = Object.keys(G.pick).filter(id => G.pick[id].c === G.c);
-    for (const id of Object.keys(G.run)) if (!G.right.includes(id)) G.run[id] = 0;
-    for (const id of G.right) {
-      const run = G.run[id] = (G.run[id] ?? 0) + 1;
-      G.won[id] = Math.round(1000 - 500 * G.pick[id].ms / (G.secs * 1000)) + Math.min(run - 1, 5) * 100;
-      add(G, id, G.won[id]); env.stat(id, 'quiz', 1);
+    const base = {};
+    if (Q.k === 'num') {
+      const far = id => Math.abs(G.pick[id].v - Q.a), ids = Object.keys(G.pick).sort((a, b) => far(a) - far(b));
+      for (const id of ids) { const rank = ids.filter(o => far(o) < far(id)).length; if (rank < 3) { base[id] = far(id) === 0 ? 1000 : NEAR[rank]; G.near.push([id, G.pick[id].v]); } }
+      G.near = G.near.slice(0, 3); G.right = ids.filter(id => far(id) === far(ids[0]));
+    } else {
+      G.right = Object.keys(G.pick).filter(id => G.pick[id].c === G.c);
+      for (const id of G.right) base[id] = Math.round(1000 - 500 * G.pick[id].ms / (G.secs * 1000));
     }
-    return 8000;
+    for (const id of Object.keys(G.run)) if (!G.right.includes(id)) G.run[id] = 0;
+    for (const id of G.right) { G.run[id] = (G.run[id] ?? 0) + 1; env.stat(id, 'quiz', 1); }
+    for (const id in base) { G.won[id] = base[id] * (Q.x2 ? 2 : 1) + Math.min(Math.max(0, (G.run[id] ?? 0) - 1), 5) * 100; add(G, id, G.won[id]); }
+    return Q.note ? 12000 : 8000;
   },
   next: G => ({ read: 'ask', ask: 'reveal', reveal: 'round' })[G.step],
   act(G, id, a, env) {
-    if (G.step !== 'ask' || G.pick[id] || !(a.c >= 0 && a.c < G.o.length)) return false;
+    if (G.step !== 'ask' || G.pick[id]) return false;
+    if (G.list[G.round - 1].k === 'num') { const v = number(a.v); if (v === null) return false; G.pick[id] = { v }; return 'in'; }
+    if (!(a.c >= 0 && a.c < G.o.length)) return false;
     // Timed on the player's own phone, so a slow connection costs nothing, but never more generous than it was sent.
     const here = Math.max(0, G.secs * 1000 - env.left);
     G.pick[id] = { c: a.c | 0, ms: Number.isFinite(a.ms) ? Math.min(here, Math.max(0, a.ms)) : here };
     return 'in';
   },
   view(G) {
-    const v = { q: G.q, by: G.by };
+    const { k, x2, p, pk, blur, note, a } = G.list[G.round - 1], v = { q: G.q, by: G.by, k, x2, p, pk, blur };
     if (G.step !== 'read') v.o = G.o;
-    if (G.step === 'reveal') Object.assign(v, { c: G.c, right: G.right, won: G.won, run: G.run, pts: G.pts, n: tally(G.o.length, Object.values(G.pick).map(p => p.c)) });
+    if (G.step === 'reveal') Object.assign(v, { c: G.c, right: G.right, won: G.won, run: G.run, pts: G.pts, note, n: tally(G.o.length, Object.values(G.pick).map(p => p.c)) }, k === 'num' ? { a, near: G.near } : {});
     return v;
   },
-  bot: (G, id, env) => G.step === 'ask' ? { c: env.rnd() < .6 ? G.c : Math.floor(env.rnd() * G.o.length) } : null,
+  bot(G, id, env) {
+    if (G.step !== 'ask') return null;
+    const Q = G.list[G.round - 1];
+    if (Q.k === 'num') return { v: Math.round(Q.a * (.6 + env.rnd() * .8)) };
+    return { c: env.rnd() < .6 ? G.c : Math.floor(env.rnd() * G.o.length) };
+  },
 };
 
 const quiz = {

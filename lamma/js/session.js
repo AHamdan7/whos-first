@@ -3,6 +3,7 @@ import { Room, newer } from './room.js';
 import { Link, Clock, now } from './net.js';
 import { uid, shuffle } from './util.js';
 import { QUIZ } from './content.js';
+import { pics, okId } from './pics.js';
 
 export const store = {
   get(k, d = null) { try { return JSON.parse(localStorage.getItem('lamma-' + k)) ?? d; } catch { return d; } },
@@ -12,7 +13,7 @@ const PRETEND = ['Teta', 'Sami', 'Lulu', 'Uncle Z', 'Nour', 'Rami', 'Dana', 'Coc
 
 export class Session {
   constructor(paint) { this.paint = paint; this.reset(); }
-  reset() { Object.assign(this, { mode: null, code: '', S: null, room: null, link: null, up: true, heard: 0, joined: false, trouble: null, clock: new Clock(), box: new Map(), n: 0, sent: {}, last: null, was: 0 }); }
+  reset() { Object.assign(this, { mode: null, code: '', S: null, room: null, link: null, up: true, heard: 0, joined: false, trouble: null, clock: new Clock(), box: new Map(), n: 0, sent: {}, last: null, was: 0, wants: new Map(), waiting: 0, tryout: false }); }
   get isHost() { return !!this.room; }
   // 1 = the master's phone has gone quiet, 2 = quiet long enough for someone else to take over.
   // Between games the master is often in WhatsApp sending the invite, so everyone waits longer.
@@ -45,11 +46,13 @@ export class Session {
   fetchQuiz(room = this.room) { const z = store.get('fquiz'); if (room && this.mode === 'host' && z && (z.t ?? 0) >= (room.fq?.t ?? 0)) room.setQuiz(z, z.by); }
   giveQuiz(z) { if (this.room) { store.set('fquiz', { ...z, by: this.me.id }); return this.room.setQuiz(z, this.me.id); } const n = ++this.n, msg = { k: 'quiz', id: this.me.id, n, quiz: z }; this.box.set(n, { msg, at: performance.now(), keep: true }); this.link.send('h', msg); }
   join(me, code, tv = false) { this.begin(tv ? 'tv' : 'guest', me, code); if (!tv) store.set('last', { code, t: Date.now() }); }
-  practise(me, crowd = 6) {
+  // The writer plays their own quiz against pretend players before anyone else sees it.
+  tryQuiz(me, z) { this.practise(me, 4, z); this.tryout = true; this.room.start('family'); }
+  practise(me, crowd = 6, quiz) {
     this.begin('demo', me, '482913');
     const room = new Room({ ...this.opts(), hostId: me.id }); room.pace = 'normal'; room.join(me);
     this.bots = shuffle(PRETEND).slice(0, crowd).map(name => ({ id: 'bot' + uid(), name }));
-    room.setQuiz({ name: this.bots[0].name, secs: 20, t: 1, list: shuffle(QUIZ).slice(0, 5).map(([, q, o]) => ({ q: q[0], o: o.map(x => x[0]) })) }, this.bots[0].id); this.run(room);
+    if (quiz) room.setQuiz({ ...quiz, name: '' }, null); else room.setQuiz({ name: this.bots[0].name, secs: 20, t: 1, list: shuffle(QUIZ).slice(0, 5).map(([, q, o]) => ({ q: q[0], o: o.map(x => x[0]) })) }, this.bots[0].id); this.run(room);
   }
   rejoinPractice({ dump, me, bots }) { this.begin('demo', me, '482913'); this.bots = bots; this.run(Room.load(dump, this.opts())); }
   takeOver() {
@@ -84,6 +87,8 @@ export class Session {
       this.heard = performance.now();
       if (!this.S || m.epoch !== this.S.epoch || m.seq > this.S.seq) this.link.send('h', { k: 'look', id: this.me.id });
     } else if (m.k === 'ack') this.box.delete(m.n);
+    else if (m.k === 'pic') { if (this.S?.quiz?.pics.includes(m.p) && !pics.get(m.p) && pics.put(m.p, m.c)) this.paint(); }
+    else if (m.k === 'want' && Array.isArray(m.ids)) { for (const p of m.ids.slice(0, 2)) if (okId(p) && pics.get(p)) this.link.send('h', { k: 'pic', id: this.me.id, p, c: pics.get(p) }, true); }
     else if (m.k === 'pong') this.clock.add(m.t0, m.th);
     else if (m.k === 'no') { const why = m.why; if (why === 'out' || !this.joined) { this.stop(); store.set('last', null); this.trouble = why; this.paint(); } }
   }
@@ -102,6 +107,8 @@ export class Session {
     else if (m.k === 'hi') { room.hear(id); if (m.seq !== room.seq || m.epoch !== room.epoch) link.send('p/' + id, { k: 'st', s: room.pub() }); }
     else if (m.k === 'act') { room.hear(id); room.act(id, m.tok, m.a); this.unsaved = true; link.send('p/' + id, { k: 'ack', n: m.n }); }
     else if (m.k === 'quiz') { if (room.players.some(p => p.id === id) && room.setQuiz(m.quiz, id)) store.set('fquiz', { ...m.quiz, by: id }); link.send('p/' + id, { k: 'ack', n: m.n }); }
+    else if (m.k === 'pic') { if (room.players.some(p => p.id === id) && room.pub().quiz?.pics.includes(m.p) && !pics.get(m.p) && pics.put(m.p, m.c, true)) this.paint(); }
+    else if (m.k === 'want' && Array.isArray(m.ids)) { this.waiting = performance.now(); for (const p of m.ids.slice(0, 4)) if (okId(p) && !this.wants.has(p) && pics.get(p)) this.wants.set(p, 0); }
     else if (m.k === 'ping') link.send('p/' + id, { k: 'pong', t0: m.t0, th: now() });
     else if (m.k === 'bye') room.away(id);
   }
@@ -131,6 +138,7 @@ export class Session {
     if (this.room) {
       if (this.mode === 'demo') this.play(t);
       this.room?.tick();
+      if (this.mode !== 'tv') this.carry(every);
       if (this.dirty && t - (this.lastFlush ?? 0) > 60) this.flush();
       else if (this.unsaved && every('save', 800)) this.save();
       else if (every('hb', 2000)) this.link?.send('a', { k: 'hb', epoch: this.room.epoch, host: this.room.hostId, seq: this.room.seq });
@@ -138,8 +146,23 @@ export class Session {
     }
     for (const b of this.box.values()) if (t - b.at > 1200) { b.at = t; this.link.send('h', b.msg); }
     if (every('hi', this.joined ? 4000 : 1800)) this.joined && this.S ? this.link.send('h', { k: 'hi', id: this.me.id, seq: this.S.seq, epoch: this.S.epoch }) : this.hello();
+    // Fetch the quiz pictures ahead of time, the one on screen first.
+    const gone = this.S?.quiz ? pics.missing(this.S.quiz.pics) : [];
+    if (gone.length && every('want', 2500)) { const cur = this.S.g?.p; this.link.send('h', { k: 'want', id: this.me.id, ids: [...gone.filter(p => p === cur), ...gone.filter(p => p !== cur)].slice(0, 4) }); }
     if (this.S?.g?.id === 'buzz' && every('ping', this.clock.samples.length < 5 ? 500 : 3000)) this.link.send('h', { k: 'ping', id: this.me.id, t0: now() });
     if (this.quiet !== this.was) { this.was = this.quiet; this.paint(); }
+  }
+  // The master's phone collects pictures from the writer, then hands them round one at a time, slower while a game is on.
+  carry(every) {
+    const { room, link } = this, ids = room.fq?.list.map(q => q.p).filter(Boolean) ?? [];
+    if (!ids.length) return;
+    const gone = pics.missing(ids), have = ids.length - gone.length;
+    if (have !== room.have) { room.have = have; room.touch(); }
+    if (!link) return;
+    if (gone.length && room.fq.by && room.fq.by !== room.hostId && every('ask', 2500)) link.send('p/' + room.fq.by, { k: 'want', ids: gone.slice(0, 2) });
+    const t = performance.now(); for (const [p, at] of this.wants) if (at && t - at > 2000) this.wants.delete(p);
+    const p = [...this.wants].find(([, at]) => !at)?.[0];
+    if (p && every('hand', room.phase === 'game' ? 900 : 450)) { this.wants.set(p, t); link.send('a', { k: 'pic', p, c: pics.get(p) }, true); }
   }
   // Pretend players: they arrive one by one, think for a bit, then answer.
   play(t) {

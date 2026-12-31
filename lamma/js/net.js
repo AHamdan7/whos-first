@@ -56,13 +56,15 @@ export class Link {
     this.hosting = on;
     for (const c of this.clients) if (c.connected) on ? c.subscribe(`${this.base}/h`) : c.unsubscribe(`${this.base}/h`);
   }
-  send(to, m) {
+  // `one` sends through a single relay, a different one each time: pictures are big, and get asked for again if lost.
+  send(to, m, one) {
     const text = JSON.stringify({ ...m, mid: uid() });
     this.q = this.q.then(async () => {
       if (!this.key || !this.up) return;
       const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.key, enc.encode(text)));
       const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12);
-      for (const c of this.clients) if (c.connected) c.publish(`${this.base}/${to}`, window.mqtt.Buffer ? window.mqtt.Buffer.from(out) : out);
+      const live = this.clients.filter(c => c.connected), via = one ? [live[(this.turn = (this.turn ?? 0) + 1) % live.length]] : live;
+      for (const c of via) c?.publish(`${this.base}/${to}`, window.mqtt.Buffer ? window.mqtt.Buffer.from(out) : out);
     }).catch(() => {});
   }
   wake() { for (const c of this.clients) if (!c.connected) c.reconnect(); }

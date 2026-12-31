@@ -199,3 +199,18 @@ test('rankings: averages are fair to people who miss games', () => {
   assert.deepEqual(ranking(list, 'pts').map(r => r.k), ['ann', 'bob', 'cy']); assert.deepEqual(ranking(list, 'avg', { when: 'last' }).map(r => r.k), ['cy', 'bob']); assert.equal(people(list, { game: 'odd' }).length, 1);
 });
 test('a quiz survives being turned into a link', async () => { const z = cleanQuiz(SAMPLE), s = await pack(z); assert.match(s, /^[zj][\w-]+$/); assert.deepEqual(cleanQuiz(await unpack(s)), z); });
+
+test('family quiz extras: true or false, closest number, double points, pictures and stories', async () => {
+  const P = { p: '0123456789abcdef', pk: 'AAAAAAAAAAAAAAAAAAAAAA==' };
+  const z = cleanQuiz({ name: 'Zed', secs: 20, t: 1, list: [{ q: 'tf', k: 'tf', a: 1, ...P, blur: 1, note: 'why' }, { q: 'num', k: 'num', a: '١٩٨٤', x2: 1 }, { q: 'bad', k: 'num', a: 'x' }, { q: 'mc', o: ['r', 'w'], p: 'nope', pk: 'nope', blur: 1 }] });
+  assert.equal(z.list.length, 3); assert.equal(z.list[1].a, 1984); assert.equal(z.list[2].p, undefined); assert.deepEqual(cleanQuiz(z), z);
+  const noPics = { ...z, list: z.list.map(({ p, pk, blur, ...q }) => q) }; assert.deepEqual(cleanQuiz(await unpack(await pack(z))), noPics);
+  const { c, room } = setup(5); room.test = true; room.setQuiz(z, null); assert.ok(!JSON.stringify(room.pub()).includes(P.pk), 'no picture key before its question');
+  room.start('family'); room.advance(); assert.equal(room.pub().g.pk, P.pk); assert.equal(room.pub().g.note, undefined); room.advance();
+  room.act('p0', room.tok, { c: 1, ms: 0 }); room.act('p1', room.tok, { c: 0, ms: 0 }); room.advance(); assert.deepEqual(room.G.won, { p0: 1000 }); assert.equal(room.pub().g.note, 'why'); assert.equal(room.timer(), 12000);
+  room.advance(); room.advance(); assert.equal(room.pub().g.a, undefined);
+  assert.equal(room.act('p4', room.tok, { v: 'abc' }), false);
+  for (const [id, v] of [['p0', '1984'], ['p1', 1980], ['p2', '١٩٨٨'], ['p3', 1900], ['p4', 5]]) assert.ok(room.act(id, room.tok, { v })); assert.ok(!JSON.stringify(room.pub().g).includes('1980'));
+  room.advance(); assert.deepEqual(room.G.won, { p0: 2100, p1: 1200, p2: 1200 }); assert.equal(room.pub().g.near.length, 3);
+  room.finishGame(); assert.equal(room.night.length, 1); assert.deepEqual(records(room.pub()), [], 'a test run is never kept');
+});
