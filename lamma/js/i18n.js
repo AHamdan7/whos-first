@@ -4,7 +4,7 @@ export const T = {
   start: ['Start a game night', 'ابدأ سهرة ألعاب'], join: ['Join with a code', 'انضم برمز'], tv: ['Use this as the big screen', 'استخدم هذا الجهاز كشاشة كبيرة'],
   practise: ['Try it with pretend players', 'جرّب مع لاعبين وهميين'], records: ['Family records', 'أرقام العائلة'], back: ['Back', 'رجوع'], close: ['Close', 'إغلاق'],
   carryHost: ['Carry on hosting {0}', 'أكمل إدارة السهرة {0}'], carryJoin: ['Go back to {0}', 'ارجع إلى {0}'],
-  yourName: ['Your name', 'اسمك'], nameHint: ['Sharing a phone? Use both names.', 'هاتف مشترك؟ اكتبوا الاسمين.'], pickFood: ['Pick your dish', 'اختر صحنك'],
+  yourName: ['Your name', 'اسمك'], nameHint: ['Sharing a phone? Use both names.', 'هاتف مشترك؟ اكتبوا الاسمين.'], pickFood: ['Pick your picture', 'اختر صورتك'], changePic: ['Change my picture', 'تغيير صورتي'], savePic: ['Use this picture', 'اعتماد هذه الصورة'],
   open: ['Open the table', 'افتح الطاولة'], sit: ['Take a seat', 'خذ مكانك'], code: ['Room code', 'رمز الغرفة'], codeHint: ['Six numbers from the person running the night', 'ستة أرقام من مدير السهرة'],
   invite: ['Invite on WhatsApp', 'ادعُ عبر واتساب'], showQr: ['Show QR code', 'أظهر رمز QR'], hideQr: ['Hide QR code', 'أخفِ رمز QR'], copy: ['Copy link', 'انسخ الرابط'], copied: ['Copied', 'تم النسخ'],
   inviteMsg: ['Game night! Tap to join: {0}\nCode: {1}\n\nسهرة ألعاب! اضغط للانضمام', 'Game night! Tap to join: {0}\nCode: {1}\n\nسهرة ألعاب! اضغط للانضمام'],

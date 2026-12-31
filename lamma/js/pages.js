@@ -1,7 +1,6 @@
 // Logging in, profiles, rankings, and the page where someone writes the family quiz.
-import { html, useState, useEffect, useRef, t, pickL, prefs, Food, Plate, Seg, Sure, Icon } from './ui.js';
+import { html, useState, useEffect, useRef, t, pickL, prefs, Food, Plate, PicPick, Seg, Sure, Icon } from './ui.js';
 import { GAME_TEXT } from './i18n.js';
-import { FOOD_NAMES } from './art.js';
 import { cleanQuiz } from './games.js';
 import { digits } from './util.js';
 import { store } from './session.js';
@@ -32,8 +31,9 @@ export function Login({ me, done, back }) {
     ${err && html`<p class="note" role="alert">${t({ taken: 'eTaken', pin: 'ePin', wait: 'eWait', offline: 'eOffline' }[err] ?? 'eOther')}</p>`}
     ${!form ? html`<p class="ask"><b>${t('whoAreYou')}</b></p><div class="whos">${list.map(x => html`<button key=${x.name} onClick=${() => { setWho(x); setErr(''); }}><${Plate} i=${x.av} /><b><bdi>${x.name}</bdi></b></button>`)}</div><button class="go alt" onClick=${() => setNeu(true)}>${t('newProfile')}</button>`
       : html`<form onSubmit=${go}><div class="hero"><${Plate} i=${who?.av ?? av} /><b dir="auto">${who?.name ?? name}</b></div>
-      ${neu && html`<label class="field"><span>${t('yourName')}</span><input id="l-name" dir="auto" maxlength="16" autocomplete="off" value=${name} onInput=${e => setName(e.target.value)} /></label><div class="foods">${FOOD_NAMES.map((n, i) => html`<button type="button" key=${i} aria-label=${pickL(n)} aria-pressed=${av === i} onClick=${() => setAv(i)}><${Food} i=${i} /></button>`)}</div>`}
+      ${neu && html`<label class="field"><span>${t('yourName')}</span><input id="l-name" dir="auto" maxlength="16" autocomplete="off" value=${name} onInput=${e => setName(e.target.value)} /></label>`}
       <label class="field code"><span>${t(neu ? 'pickPin' : 'pin')}</span><input id="l-pin" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" maxlength="4" value=${p} onInput=${e => setPin(e.target.value)} />${neu && html`<small>${t('pinHint')}</small>`}</label>
+      ${neu && html`<p class="lab">${t('pickFood')}</p><${PicPick} av=${av} set=${setAv} />`}
       <div class="dockgo"><button class="go" disabled=${!ok || busy}>${t(busy ? 'oneSec' : neu ? 'makeProfile' : 'login')}</button></div></form>`}</main>`;
 }
 
@@ -61,9 +61,10 @@ export function Rankings({ me, back, open }) {
     ${cloud.on ? html`<button class="go alt" onClick=${open}>${t(cloud.user ? 'myProfile' : 'login')}</button>` : html`<p class="soft">${t('recordsTip')}</p>`}${state !== 'load' && onlyHere() && html`<${Sure} cls="link" go=${() => { store.set('games', null); store.set('queue', null); back(); }}>${t(cloud.on ? 'wipeHere' : 'wipe')}</${Sure}>`}</main>`;
 }
 
-export function Profile({ me, back, out }) {
-  const [games] = useGames(), u = cloud.user, r = people(games).find(p => p.k === same(u?.name ?? me.name)), box = (k, v) => html`<div><strong>${v}</strong><span>${t(k)}</span></div>`, place = r && ranking(games, 'avg').find(p => p.k === r.k)?.place;
-  return html`<main class="records"><${Top} title=${t('myProfile')} back=${back} /><div class="hero"><${Plate} i=${u?.av ?? me.av} /><b dir="auto">${u?.name ?? me.name}</b>${place && html`<span>${t('yourPlace', place)}</span>`}</div>
+export function Profile({ me, back, out, pic }) {
+  const [av, setAv] = useState(null), [games] = useGames(), u = cloud.user, r = people(games).find(p => p.k === same(u?.name ?? me.name)), box = (k, v) => html`<div><strong>${v}</strong><span>${t(k)}</span></div>`, place = r && ranking(games, 'avg').find(p => p.k === r.k)?.place;
+  return html`<main class="records"><${Top} title=${t('myProfile')} back=${back} /><div class="hero"><${Plate} i=${av ?? u?.av ?? me.av} /><b dir="auto">${u?.name ?? me.name}</b>${place && html`<span>${t('yourPlace', place)}</span>`}</div>
+    ${av === null ? html`<button class="link" onClick=${() => setAv(u?.av ?? me.av)}>${t('changePic')}</button>` : html`<${PicPick} av=${av} set=${setAv} /><button class="go" onClick=${() => { pic(av); setAv(null); }}>${t('savePic')}</button>`}
     ${r ? html`<div class="stats">${box('by_avg', r.avg.toFixed(1))}${box('by_pts', r.pts)}${box('by_wins', r.wins)}${box('by_played', r.played)}</div>
       <section><h3>${t('byGame')}</h3><ul class="champs">${Object.entries(r.best).filter(([k]) => GAME_TEXT[k]).map(([k, b]) => html`<li key=${k} class=${'plain g-' + k}><b>${pickL(GAME_TEXT[k].name)}</b><span>${t('bestScore', b.top)}</span><span>${t('winsOf', b.wins, b.played)}</span></li>`)}</ul></section>` : html`<p class="big mid">${t('noGames')}</p>`}
     <${Sure} cls="link" go=${out}>${t('logOut')}</${Sure}></main>`;

@@ -1,10 +1,10 @@
 // The app: home, joining, the table, choosing games, scores and records.
 import { render } from '../vendor/preact.js';
-import { html, useState, useEffect, t, pickL, prefs, reduced, Bi, Food, Plate, Face, Table, Progress, Timer, Count, Confetti, Seg, Chips, Sure, Icon, useClock } from './ui.js';
+import { html, useState, useEffect, t, pickL, prefs, reduced, Bi, Food, Plate, PicPick, Face, Table, Progress, Timer, Count, Confetti, Seg, Chips, Sure, Icon, useClock } from './ui.js';
 import { GAME_TEXT } from './i18n.js';
-import { GAMES, FOODS, cleanQuiz } from './games.js';
+import { GAMES, cleanQuiz } from './games.js';
 import { PACKS, CATS } from './content.js';
-import { FOOD_NAMES } from './art.js';
+import { FOOD_NAMES, AVATARS } from './art.js';
 import { SCREENS, stepKey } from './play.js';
 import { Session, store } from './session.js';
 import { digits, uid } from './util.js';
@@ -19,7 +19,7 @@ import { Login, Rankings, Profile, Writer, myQuiz, wa, page as pageLink } from '
 const PREVIEW = !!window.LAMMA_PREVIEW, HOURS = 6 * 3600e3;
 const FULL = ['letters', 'family', 'draw', 'forecast', 'quiz'], MINI = ['count', 'odd', 'blink', 'buzz'];
 Object.assign(prefs, { L: (navigator.language || '').startsWith('ar') ? 1 : 0 }, store.get('prefs', {}));
-const me = store.get('me') ?? { id: uid() + uid(), name: '', av: Math.floor(Math.random() * FOODS) };
+const me = store.get('me') ?? { id: uid() + uid(), name: '', av: Math.floor(Math.random() * AVATARS) };
 const ui = { page: 'home', code: '', sheet: null, shelf: false };
 const go = (page, more = {}) => { Object.assign(ui, { page, sheet: null, shelf: false }, more); paint(); };
 const fmt = c => c ? c.slice(0, 3) + ' ' + c.slice(3) : '';
@@ -43,11 +43,12 @@ function follow() {
     if (S?.phase === 'game') play.swoosh();
     if (S?.phase === 'board' && last.phase === 'game' || S?.phase === 'final' && last.phase !== 'final') play.win();
     if (S?.phase === 'game') ui.shelf = false;
-    if (S && session.mode !== 'demo') keepScores(S);
     const at = S?.phase + (S?.g ? S.g.id + stepKey(S.g) : ''); if (at !== last.at) scrollTo(0, 0);
-    last = { k, at, phase: S?.phase, g: S?.g?.id, n: S?.players.length };
+    last = { ...last, k, at, phase: S?.phase, g: S?.g?.id, n: S?.players.length };
   } else if (S && S.players.length > last.n) { play.pop(); last.n = S.players.length; }
   if (S) shareFam(S);
+  // Watched on its own, not with the screen: a phone that slept through a whole game still notes the result.
+  const kept = S && `${S.nightId}.${S.night.length}.${S.fam && S.fam === cloud.fam}`; if (S && kept !== last.kept) { last.kept = kept; if (session.mode !== 'demo') keepScores(S); }
   if (session.mode && document.visibilityState === 'visible') awake();
 }
 let lock, asking = false;
@@ -81,12 +82,12 @@ function Home() {
 function Who() {
   const [name, setName] = useState(me.name), [av, setAv] = useState(me.av), [code, setCode] = useState(ui.code), join = ui.next === 'join';
   const c = digits(code).replace(/\D/g, '').slice(0, 6), ok = name.trim() && (!join || c.length === 6);
-  const start = e => { e.preventDefault(); if (!ok) return; Object.assign(me, { name: name.trim(), av }); saveMe(); unlock(); ui.next === 'host' ? session.create(me) : join ? session.join(me, c) : session.practise(me); history.replaceState(null, '', location.pathname + location.search); go('room'); };
+  const start = e => { e.preventDefault(); if (!ok) return; Object.assign(me, { name: name.trim(), av }); saveMe(); cloud.keepPic(me.name, av); unlock(); ui.next === 'host' ? session.create(me) : join ? session.join(me, c) : session.practise(me); history.replaceState(null, '', location.pathname + location.search); go('room'); };
   return html`<main class="whoami"><header class="bar"><button class="tool sq" aria-label=${t('back')} onClick=${() => go('home')}><${Icon} n="back" /></button></header>
     <form onSubmit=${start}><div class="hero"><${Plate} i=${av} mood=${name.trim() ? 0 : 3} key=${av} cls="hop" /><b dir="auto">${name.trim() || pickL(FOOD_NAMES[av])}</b></div>
       ${join && html`<label class="field code"><span>${t('code')}</span><input id="code" inputmode="numeric" autocomplete="off" placeholder="000 000" value=${fmt(c)} onInput=${e => { setCode(e.target.value); }} /><small>${t('codeHint')}</small></label>`}
       <label class="field"><span>${t('yourName')}</span><input id="name" dir="auto" maxlength="16" autocomplete="off" value=${name} onInput=${e => setName(e.target.value)} /><small>${t('nameHint')}</small></label>
-      <p class="lab">${t('pickFood')}</p><div class="foods">${FOOD_NAMES.map((n, i) => html`<button type="button" key=${i} aria-label=${pickL(n)} aria-pressed=${av === i} onClick=${() => { setAv(i); play.tap(); }}><${Food} i=${i} /></button>`)}</div>
+      <p class="lab">${t('pickFood')}</p><${PicPick} av=${av} set=${i => { setAv(i); play.tap(); }} />
       <div class="dockgo"><button class="go" disabled=${!ok}>${join ? t('sit') : t('open')}</button>${join && html`<button type="button" class="link" disabled=${c.length !== 6} onClick=${() => { session.join(me, c, true); go('room'); }}>${t('tv')}</button>`}</div></form></main>`;
 }
 
@@ -186,8 +187,8 @@ function Final({ S, my }) {
 const home = () => go('home'), was = () => go(ui.from === 'room' && session.mode ? 'room' : 'home');
 const Records = () => html`<${Rankings} me=${me} back=${was} open=${() => go('me', { from: 'home' })} />`;
 function Me() {
-  const done = (name, av) => { Object.assign(me, { name, av }); saveMe(); if (session.mode && session.me) { Object.assign(session.me, { name, av }); session.room ? session.room.join(session.me) : session.link && session.hello(); } was(); };
-  return cloud.user ? html`<${Profile} me=${me} back=${was} out=${() => { cloud.logOut(); was(); }} />` : html`<${Login} me=${me} done=${done} back=${was} />`;
+  const wear = (name, av) => { Object.assign(me, { name, av }); saveMe(); if (session.mode && session.me) { Object.assign(session.me, { name, av }); session.room ? session.room.join(session.me) : session.link && session.hello(); } }, done = (name, av) => { wear(name, av); was(); };
+  return cloud.user ? html`<${Profile} me=${me} back=${was} pic=${av => { wear(cloud.user.name, av); cloud.keepPic(me.name, av); }} out=${() => { cloud.logOut(); was(); }} />` : html`<${Login} me=${me} done=${done} back=${was} />`;
 }
 const Write = () => html`<${Writer} me=${me} back=${was} use=${session.isHost ? z => { session.giveQuiz(z); go('room', { shelf: true }); } : null} tryIt=${session.mode ? null : z => { unlock(); session.tryQuiz({ ...me, name: me.name || z.name }, z); go('room'); }} />`;
 const Loaded = () => html`<main class="finding">${ui.quiz ? html`<div class="target"><${Food} i=${0} /></div><h2>${t('loaded')}</h2><p class="big">${t('quizFrom', ui.quiz.name, ui.quiz.list.length)}</p><p>${t('loadedTip')}</p>` : html`<div class="target"><${Food} i=${8} mood=${3} /></div><p class="big">${t('badQuiz')}</p>`}<button class="go" onClick=${home}>${t('great')}</button></main>`;

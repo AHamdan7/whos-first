@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Room, newer, MAX } from '../js/room.js';
+import { AVATARS, FOOD_NAMES, GROUPS, groupOf, foodSvg } from '../js/art.js';
 import { GAMES, oddGrid, FOODS, cleanQuiz } from '../js/games.js';
 import { QUIZ, FORECAST, COUNT, DRAW, CATS, LETTERS, SPARE_TITLES, TITLES } from '../js/content.js';
 import { teamList, cleanPlaces } from '../js/teams.js';
@@ -242,4 +243,11 @@ test('teams: names, choosing, remembering, and averages that are fair to any siz
   room.setTeams(true, [{ c: 'Aa', k: 1 }, { c: 'Bb', k: 1 }]); assert.equal(room.players.find(p => p.id === 'p2').team, null);
   const next = Room.takeOver(room.pub(), 'p3', { now: () => c.t }); assert.equal(next.pub().teams.length, 2); assert.equal(next.players.find(p => p.id === 'p3').team, 'bb|1');
   room.setTeams(false); assert.equal(room.pub().players[0].team, undefined);
+});
+test('pictures: every one draws in all four moods, and a taken one gets a neighbour from the same set', () => {
+  assert.equal(AVATARS, FOOD_NAMES.length); assert.ok(AVATARS >= 115); assert.equal(GROUPS.reduce((a, g) => a + g.n, 0), AVATARS);
+  assert.equal(new Set(FOOD_NAMES.map(n => n[0])).size, AVATARS); assert.equal(new Set(FOOD_NAMES.map(n => n[1])).size, AVATARS);
+  for (let i = 0; i < AVATARS; i++) for (let m = 0; m < 4; m++) { const s = foodSvg(i, m); assert.ok(s.startsWith('<svg') && !/undefined|NaN|null/.test(s), FOOD_NAMES[i][0] + ' ' + m); }
+  const r = new Room({ hostId: 'h' }), g = GROUPS[3]; r.join({ id: 'h', name: 'A', av: g.from }); r.join({ id: 'b', name: 'B', av: g.from }); r.join({ id: 'c', name: 'C', av: AVATARS });
+  assert.equal(r.players[0].av, g.from); assert.notEqual(r.players[1].av, g.from); assert.equal(groupOf(r.players[1].av), g); assert.ok(r.players[2].av >= 0 && r.players[2].av < AVATARS);
 });

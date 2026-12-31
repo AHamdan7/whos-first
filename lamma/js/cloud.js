@@ -47,9 +47,18 @@ export const cloud = {
   },
   async saveProfile(name, av) {
     const u = this.user; if (!this.on || !u) return;
-    await this.call(`${DB}/families/${this.fam}/players/${u.uid}`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + await this.token() },
-      body: JSON.stringify({ fields: { name: { stringValue: name }, av: { integerValue: String(av) } } }) });
-    store.set('user', { ...this.user, name, av });
+    const put = async n => this.call(`${DB}/families/${this.fam}/players/${u.uid}`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + await this.token() },
+      body: JSON.stringify({ fields: { name: { stringValue: name }, av: { integerValue: String(n) } } }) });
+    // Older database rules only know the 15 dishes. Then save a dish for now, and try the real picture again next time.
+    let late = false;
+    try { await put(av); } catch (e) { if (e.status !== 403 || av < 15) throw e; await put(av % 15); late = true; }
+    if (this.user?.uid === u.uid) store.set('user', { ...this.user, name, av, late });       // unless they logged out meanwhile
+  },
+  // A new picture for the logged-in person. Never gets in the way of playing.
+  async keepPic(name, av) {
+    const u = this.user, low = s => s.trim().toLowerCase(); if (!u || low(u.name) !== low(name) || u.av === av && !u.late) return;
+    store.set('user', { ...u, av, late: true });
+    try { await this.saveProfile(u.name, av); } catch (e) { console.warn('picture not saved yet', e.detail ?? e.message); }
   },
   async list(what) {
     const out = []; let page = '';
@@ -62,6 +71,7 @@ export const cloud = {
   queue(g) { const q = store.get('queue', []); if (!q.some(x => x.id === g.id)) store.set('queue', [...q, g].slice(-300)); return this.flush(); },
   async flush() {
     if (!this.on || !this.user || !this.fam || this.busy) return;
+    if (this.user.late && !this.tried) { this.tried = true; this.keepPic(this.user.name, this.user.av); }
     this.busy = true;
     try {
       for (let g; (g = store.get('queue', [])[0]);) {          // read afresh each time: a game may finish while another is saving

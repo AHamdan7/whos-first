@@ -1,7 +1,7 @@
 // Shared pieces every screen uses.
 import { html, useState, useEffect, useRef } from '../vendor/preact.js';
 import { T } from './i18n.js';
-import { foodSvg, COLOURS } from './art.js';
+import { foodSvg, COLOURS, FOOD_NAMES, GROUPS, groupOf } from './art.js';
 
 export { html, useState, useEffect, useRef };
 export const prefs = { L: 0, both: true, big: false, sound: false };
@@ -49,3 +49,9 @@ export const Chips = ({ value, set, items, label, min = 1 }) => html`<div class=
 // Needs a second tap, so nobody ends the evening with their elbow.
 export const Sure = ({ cls = '', go, children }) => { const [arm, set] = useState(false); useEffect(() => { if (arm) { const i = setTimeout(() => set(false), 3500); return () => clearTimeout(i); } }, [arm]); return html`<button class=${`${cls} ${arm ? 'arm' : ''}`} onClick=${() => arm ? (set(false), go()) : set(true)}>${arm ? t('sure') : children}</button>`; };
 export const Icon = ({ n }) => html`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d=${{ gear: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 4.500v5M8 14.500v5', back: 'M15 5l-7 7 7 7', pause: 'M8 5v14M16 5v14', play: 'M8 5l11 7-11 7z', x: 'M6 6l12 12M18 6L6 18', heart: 'M12 20C4 14 3 10 4.500 7.500 6 5 10 5 12 8.500 14 5 18 5 19.500 7.500 21 10 20 14 12 20z', crown: 'M4 18h16M4 15l-1-9 5.500 4L12 4l3.500 6L21 6l-1 9z' }[n]} /></svg>`;
+// Choosing a picture: a row of sets, then the pictures in that set.
+export function PicPick({ av, set }) {
+  const [g, setG] = useState(groupOf(av));
+  return html`<div class="chips" role="group">${GROUPS.map(x => html`<button type="button" key=${x.from} aria-pressed=${x === g} onClick=${() => setG(x)}>${pickL(x.name)}</button>`)}</div>
+    <div class="foods" key=${g.from}>${FOOD_NAMES.slice(g.from, g.from + g.n).map((n, k) => html`<button type="button" key=${k} aria-label=${pickL(n)} aria-pressed=${av === g.from + k} onClick=${() => set(g.from + k)}><${Food} i=${g.from + k} /></button>`)}</div>`;
+}

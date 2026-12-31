@@ -1,4 +1,6 @@
-// Every player is a dish on the table. Drawn here as small vector pictures, with four faces each.
+import { SETS } from './avatars.js';
+
+// Every player is a dish on the table, or one of the pictures in avatars.js. Drawn here as small vector pictures, with four faces each.
 const body = (s, dark, light) => s(dark) + `<g transform="translate(1.6 .8) scale(.92)">${s(light)}</g>`;
 const leaf = (x, y, r = 0, c = '#3f8f3a') => `<path transform="translate(${x} ${y}) rotate(${r})" d="M0 0c4-13 17-16 26-11C22 0 12 6 0 0z" fill="${c}"/>`;
 const el = (x, y, a, b, r = 0) => c => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${c}" transform="rotate(${r} ${x} ${y})"/>`;
@@ -23,7 +25,12 @@ const F = [
   [['Avocado', 'أفوكادو'], '#6fa53a', body(p('M50 10c13 0 17 14 22 26 9 20 6 53-22 53S19 56 28 36c5-12 9-26 22-26z'), '#2f5a22', '#4d8330') + '<path d="M50 18c9 0 12 12 16 22 7 17 5 42-16 42S27 57 34 40c4-10 7-22 16-22z" fill="#e3ee9a"/><circle cx="50" cy="61" r="17.500" fill="#7a4a21"/><circle cx="48.500" cy="59.500" r="15" fill="#9a6230"/>', 49, 61],
   [['Carrot', 'جزر'], '#ff7a1a', '<path d="M50 30C38 22 36 10 38 4c6 4 9 9 12 16 1-9 4-15 9-19 4 8 1 19-9 29z" fill="#3f8f3a"/>' + body(p('M27 34c10-11 36-11 46 0 5 8-12 52-23 58-11-6-28-50-23-58z'), '#d4560a', '#ff8a33') + '<path d="M30 66l9-1M61 74l-8 1" stroke="#d4560a" stroke-width="3" stroke-linecap="round"/>', 50, 48],
 ];
-export const FOOD_NAMES = F.map(f => f[0]);
+const MORE = SETS.flatMap(s => s.list.map(a => ({ name: [a[0], a[1]], art: a[2], x: a[3], y: a[4], ink: a[5], pixel: s.pixel })));
+export const FOOD_NAMES = [...F.map(f => f[0]), ...MORE.map(m => m.name)];
+export const AVATARS = FOOD_NAMES.length;
+// The sets shown when picking a picture, as [name, first number, how many]
+export const GROUPS = [{ name: ['Food', 'مأكولات'], list: F }, ...SETS].map((s, i, l) => ({ name: s.name, n: s.list.length, from: l.slice(0, i).reduce((a, x) => a + x.list.length, 0) }));
+export const groupOf = av => GROUPS.find(g => av >= g.from && av < g.from + g.n) ?? GROUPS[0];
 export const COLOURS = F.map(f => f[1]);
 
 const eye = (x, y) => `<circle cx="${x}" cy="${y}" r="3.6"/><circle cx="${x - 1}" cy="${y - 1.300}" r="1.200" fill="#fff"/>`;
@@ -34,9 +41,17 @@ const FACES = [
   (x, y) => eye(x - 9, y) + shut(x + 9, y) + `<path d="M${x - 6} ${y + 6}q7 7 13-2" fill="none" stroke-width="2.800"/>`,                           // winking
   (x, y) => eye(x - 9, y - 1) + eye(x + 9, y - 1) + `<ellipse cx="${x}" cy="${y + 9}" rx="4" ry="5"/>`,                                           // amazed
 ];
+// The same moods made of squares, for the pixel pictures
+const dot = (x, y, w = 1, h = 1) => `<rect x="${x * 8 + 2}" y="${y * 8 + 2}" width="${w * 8}" height="${h * 8}"/>`;
+const grin = (x, y) => dot(x - 2, y + 2.500, 1, .5) + dot(x + 1, y + 2.500, 1, .5) + dot(x - 1.500, y + 3, 3, .5);
+const PIXEL = [
+  (x, y) => dot(x - 2, y, 1, 1.500) + dot(x + 1, y, 1, 1.500) + grin(x, y), (x, y) => dot(x - 2.500, y + 1, 1.500, .5) + dot(x + 1, y + 1, 1.500, .5) + dot(x - .5, y + 2.500),
+  (x, y) => dot(x - 2, y, 1, 1.500) + dot(x + 1, y + 1, 1.500, .5) + grin(x, y), (x, y) => dot(x - 2, y - .5, 1, 1.500) + dot(x + 1, y - .5, 1, 1.500) + dot(x - 1, y + 2, 2, 1.500)];
 const cache = {};
 export function foodSvg(i, mood = 0) {
   const k = `${i}.${mood}`; if (cache[k]) return cache[k];
+  const m = MORE[i - F.length], ink = m?.ink ?? '#2a1033';
+  if (m) return cache[k] = `<svg viewBox="0 0 100 100" aria-hidden="true">${m.art}<g fill="${ink}" stroke="${ink}" stroke-width="0" stroke-linecap="round">${m.pixel ? PIXEL[mood](m.x, m.y) : m.ink ? FACES[mood](m.x, m.y).replace(/fill="#fff"/g, 'fill="#1b0922"') : FACES[mood](m.x, m.y)}</g></svg>`;
   const [, , art, x, y] = F[i] ?? F[0];
   return cache[k] = `<svg viewBox="0 0 100 100" aria-hidden="true">${art}<g fill="#2a1033" stroke="#2a1033" stroke-width="0" stroke-linecap="round">${FACES[mood](x, y)}</g></svg>`;
 }

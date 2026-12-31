@@ -23,6 +23,6 @@ Family game night in the browser. One person (the master) opens a room, everyone
 | `js/session.js`, `js/net.js` | Phones talking to each other, practice players |
 | `js/main.js`, `js/play.js`, `js/ui.js` | Screens |
 | `js/i18n.js` | Button text in both languages |
-| `js/art.js`, `style.css` | Characters and look |
+| `js/art.js`, `js/avatars.js`, `style.css` | Pictures people play as, and the look |
 
 Rules tests: `npm test`. To try it locally: `npx serve .`

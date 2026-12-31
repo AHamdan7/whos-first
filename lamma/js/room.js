@@ -1,6 +1,7 @@
 // The evening itself: who is here, which game is on, the clock and the score.
 // Only the master's phone runs a Room. Everyone else is sent pub(), which never contains answers still in play.
-import { GAMES, FOODS, cleanQuiz } from './games.js';
+import { GAMES, cleanQuiz } from './games.js';
+import { AVATARS, groupOf } from './art.js';
 import { TITLES, SPARE_TITLES } from './content.js';
 import { uid, shuffle, norm } from './util.js';
 import { cleanPlaces, teamList } from './teams.js';
@@ -34,9 +35,12 @@ export class Room {
       this.players.push(p);
     }
     const taken = this.players.filter(o => o !== p).map(o => o.av);
-    const want = Number.isInteger(av) && av >= 0 && av < FOODS ? av : -1;
+    const want = Number.isInteger(av) && av >= 0 && av < AVATARS ? av : -1;
     if (want >= 0 && !taken.includes(want)) p.av = want;
-    else if (p.av < 0) p.av = shuffle([...Array(FOODS).keys()].filter(i => !taken.includes(i)), this.rnd)[0];
+    else if (p.av < 0) {                                    // already taken: something else from the same set, if there is one
+      const free = [...Array(AVATARS).keys()].filter(i => !taken.includes(i)), near = want < 0 ? [] : free.filter(i => groupOf(i) === groupOf(want));
+      p.av = shuffle(near.length ? near : free, this.rnd)[0];
+    }
     let n = String(name ?? '').replace(/\s+/g, ' ').trim().slice(0, 16) || '…', k = 2;
     const base = n; while (this.players.some(o => o !== p && o.name === n)) n = `${base.slice(0, 13)} ${k++}`;
     p.name = n; p.on = true; this.recall(p); this.seen[id] = this.now();
