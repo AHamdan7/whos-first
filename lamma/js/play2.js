@@ -1,7 +1,8 @@
 // Screens for the newer games. g.mine is what only this player may see. session is only used for the live drawing.
 import { pics } from './pics.js';
 import { html, useState, useEffect, useRef, t, pickL, Bi, Food, Face, Progress, Count } from './ui.js';
-import { fitsCard, linesOf, INKS, EDGE } from './games2.js';
+import { linesOf, INKS, EDGE } from './games2.js';
+import { fitsCard } from './cards.js';
 import { seatOf } from './seats.js';
 import { norm } from './util.js';
 import { play, buzzPhone } from './sound.js';
@@ -46,23 +47,32 @@ function ClueForm({ g, act }) {
 }
 
 // Colour Clash
-const SIGN = { nap: 'z z', turn: '⇄', two: '+2', any: '✱', three: '+3' }, SHAPE = ['♥', '●', '▲', '■', ''];
+const SIGN = { nap: html`<svg class="nap5" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M6 18L18 6" /></svg>`, turn: '⇄', two: '+2', any: '✱', four: '+4' }, SHAPE = ['♥', '●', '▲', '■', ''];
 const Card = ({ x, col, cls = '' }) => html`<span class=${`card5 c${x.c === 4 && col !== undefined && col < 4 ? col : x.c} ${x.c === 4 ? 'wild' : ''} ${cls}`} dir="ltr"><b>${SIGN[x.v] ?? x.v}</b><i>${SHAPE[x.c === 4 && col !== undefined ? col : x.c]}</i></span>`;
 const cardName = x => `${x.c < 4 ? t('col' + x.c) + ' ' : ''}${SIGN[x.v] ? t('s_' + x.v) : x.v}`;
+const Colours = ({ pick }) => html`<div class="cols">${[0, 1, 2, 3].map(c => html`<button key=${c} class=${'c' + c} onClick=${() => pick(c)}>${SHAPE[c]} ${t('col' + c)}</button>`)}</div>`;
+export const CardHelp = () => html`<details class="help5"><summary>${t('cardHelp')}</summary>${['nap', 'turn', 'two', 'any', 'four'].map((v, i) => html`<p key=${v}><${Card} x=${{ c: i < 3 ? i : 4, v }} /><span>${t('h_' + v)}</span></p>`)}</details>`;
 export function Cards({ S, g, me, act }) {
   const [sel, setSel] = useState(null), [ask, setAsk] = useState(false), m = seatOf(g.seats, me), over = g.step === 'over', my = m === g.turn && g.step === 'turn', hand = g.mine?.hand ?? [], drew = my ? g.mine?.drew ?? null : null, lead = my && mayI(S, g, m, me);
-  const team = m >= 0 && g.seats[m].who.length > 1, x = hand.find(c => c.i === (drew ?? sel)), ok = x && fitsCard(g, x), L = g.last;
+  const team = m >= 0 && g.seats[m].who.length > 1, x = hand.find(c => c.i === (drew ?? sel)), L = g.last, first = g.col === 4, ok = x && !first && fitsCard(g, x), dare = lead && g.pend > 0 ? g.dare : null, many = g.seats.length > 4;
   useEffect(() => { setAsk(false); if (my) { play.pop(); buzzPhone(40); } }, [g.tok]);
+  useEffect(() => { if (L?.k === 'caught' || L?.k === 'bluff' || L?.k === 'honest') play.miss(); }, [L?.k, g.tok]);
   const tap = c => { const n = sel === c.i ? null : c.i; setSel(n); setAsk(false); if (team) act({ tip: n ?? -1 }, 'tip'); play.tap(); };
   const put = c => { act(c === undefined ? { play: x.i } : { play: x.i, c }); setSel(null); setAsk(false); };
-  const nm = i => sideName(g.seats[i].n), say = !L ? '' : L.hit ? t('tookN', nm(L.hit[0]), L.hit[1]) : L.k === 'play' ? t('played1', nm(L.s)) : L.k === 'slow' ? t('slow1', nm(L.s)) : t('tookN', nm(L.s), L.n);
+  const nm = i => sideName(g.seats[i]?.n ?? '…');
+  const say = !L ? '' : L.k === 'caught' ? t('caught', nm(L.s), L.n) : L.k === 'bluff' ? t('bluffYes', nm(L.s), L.n) : L.k === 'honest' ? t('bluffNo', nm(L.s), L.n) : L.hit ? t('tookN', nm(L.hit[0]), L.hit[1]) : L.skip !== undefined ? t('skipped', nm(L.skip)) : L.flip ? t('turned') : L.k === 'play' ? t('played1', nm(L.s)) : L.k === 'slow' ? t('slow1', nm(L.s)) : t('tookN', nm(L.s), L.n);
   if (g.step === 'deal') return html`<div class="center"><div class="fan">${[0, 1, 2, 3].map(c => html`<${Card} key=${c} x=${{ c, v: c + 5 }} />`)}</div><h2>${t('dealing')}</h2></div>`;
-  return html`<div class="cards"><div class="rivals">${g.seats.map((s, i) => html`<div key=${i} class=${`${i === g.turn && !over ? 'now' : ''} ${i === m ? 'me' : ''}`}><span class="heads">${s.who.slice(0, g.seats.length > 3 ? 2 : 4).map(id => html`<${Food} key=${id} i=${who(S, id).av} />`)}</span><small><${Side} s=${s} /></small><b>${g.count[i]}</b>${g.count[i] === 1 && html`<em>${t('lastCard')}</em>`}</div>`)}</div>
-    <div class="middle5"><${Card} x=${g.top} col=${g.col} cls="big" key=${g.top.i} /><div><p class="colnow"><i class=${'c' + g.col}>${SHAPE[g.col]}</i> <b>${t('col' + g.col)}</b></p>${g.pend > 0 && html`<p><b>${t('pending', g.pend)}</b></p>`}<p class="soft">${say}</p></div></div>
-    ${over ? html`<div class="center rise"><h2>${t('winsGame', nm(g.won))}</h2></div>` : html`<p class="ask">${my ? html`<b>${t(drew !== null ? 'drewIt' : lead ? 'yourTurn' : 'capPicks', who(S, g.seats[m].cap).name)}</b>${!lead && html`<small>${t('tapSuggestC')}</small>`}${lead && team && drew === null && html`<small>${t('anyOf')}</small>`}` : html`<b>${t('turnOf', nm(g.turn))}</b>`}</p>`}
-    ${m >= 0 && !over && html`<div class=${`hand ${hand.length > 14 ? 'lots' : ''}`}>${hand.map(c => html`<button key=${c.i} class=${`${(drew ?? sel) === c.i ? 'on' : ''} ${my && !(fitsCard(g, c) && (drew === null || drew === c.i)) ? 'cant' : ''}`} aria-label=${cardName(c)} aria-pressed=${sel === c.i} disabled=${drew !== null} onClick=${() => tap(c)}><${Card} x=${c} /><${Tips} S=${S} ids=${Object.keys(g.mine?.sug ?? {}).filter(id => id !== me && g.mine.sug[id] === c.i)} /></button>`)}</div>`}
-    ${lead && !over && html`<div class="dockw">${ask && x ? html`<p class="ask"><b>${t('pickCol')}</b></p><div class="cols">${[0, 1, 2, 3].map(c => html`<button key=${c} class=${'c' + c} onClick=${() => put(c)}>${SHAPE[c]} ${t('col' + c)}</button>`)}</div>`
-      : html`<div class="row two">${drew !== null ? html`<button class="go alt" onClick=${() => act({ pass: 1 })}>${t('keepIt')}</button>` : html`<button class="go alt" onClick=${() => { act({ draw: 1 }); setSel(null); }}>${g.pend ? t('takeN', g.pend) : t('take1')}</button>`}<button class="go" disabled=${!ok} onClick=${() => x.c === 4 ? setAsk(true) : put()}>${t('playIt')}</button></div>`}</div>`}</div>`;
+  const totals = over && (g.goal || g.of > 1) ? g.seats.map((s, i) => [i, g.score[i]]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 3) : [];
+  const shout = m >= 0 && !over && !g.called[m] && (g.open === m || lead && hand.length === 2);
+  return html`<div class="cards"><div class=${`rivals ${many ? 'many' : ''}`}>${g.seats.map((s, i) => html`<div key=${i} class=${`${i === g.turn && !over ? 'now' : ''} ${i === m ? 'me' : ''}`}><span class="heads">${s.who.length ? s.who.slice(0, g.seats.length > 3 ? many ? 1 : 2 : 4).map(id => html`<${Food} key=${id} i=${who(S, id).av} />`) : html`<span class="pc5">🤖</span>`}</span><small><${Side} s=${s} /></small><b>${g.count[i]}</b>${g.count[i] === 1 && g.open !== i && html`<em>${t('lastCard')}</em>`}</div>`)}</div>
+    <div class="middle5"><${Card} x=${g.top} col=${g.col} cls="big" key=${g.top.i} /><div>${!first && html`<p class="colnow"><i class=${'c' + g.col}>${SHAPE[g.col]}</i> <b>${t('col' + g.col)}</b></p>`}${g.pend > 0 && html`<p><b>${t('pending', g.pend)}</b></p>`}<p class="say5">${say}</p>${!over && g.seats.length > 2 && html`<p class="soft">${t('after5', nm(g.after))}</p>`}</div></div>
+    ${over ? html`<div class="center rise"><h2>${t('winsGame', nm(g.won))}</h2>${g.plus > 0 && html`<p class="big">${t('cardsLeft', g.plus)}</p>`}${totals.length > 0 && html`<ol class="queue">${totals.map(([i, n]) => html`<li key=${i}><b><bdi>${nm(i)}</bdi></b><strong>${n}</strong></li>`)}</ol>`}</div>` : html`<p class="ask">${my ? html`<b>${dare ? t('dareQ', nm(dare.s), t('col' + dare.c)) : first && lead ? t('firstCol') : t(drew !== null ? 'drewIt' : lead ? 'yourTurn' : 'capPicks', who(S, g.seats[m].cap).name)}</b>${dare && html`<small>${t('dareTip', g.pend, g.pend + 2)}</small>`}${!lead && html`<small>${t('tapSuggestC')}</small>`}${lead && team && drew === null && !dare && html`<small>${t('anyOf')}</small>`}` : html`<b>${t('turnOf', nm(g.turn))}</b>`}</p>`}
+    ${g.open !== null && g.open !== m && m >= 0 && !over && html`<button class="go bad catch5" key=${'c' + g.tok} onClick=${() => { act({ catch: 1 }, 'catch'); play.tap(); }}>${t('catchIt', nm(g.open))}</button>`}
+    ${m >= 0 && !over && html`<div class=${`hand ${hand.length > 14 ? 'lots' : ''}`}>${hand.map(c => html`<button key=${c.i} class=${`${(drew ?? sel) === c.i ? 'on' : ''} ${my && !(!first && fitsCard(g, c) && (drew === null || drew === c.i)) ? 'cant' : ''}`} aria-label=${cardName(c)} aria-pressed=${sel === c.i} disabled=${drew !== null} onClick=${() => tap(c)}><${Card} x=${c} /><${Tips} S=${S} ids=${Object.keys(g.mine?.sug ?? {}).filter(id => id !== me && g.mine.sug[id] === c.i)} /></button>`)}</div>`}
+    ${(lead || shout) && !over && html`<div class="dockw">${shout && html`<button class="go shout5" onClick=${() => { act({ call: 1 }, 'call'); play.good(); buzzPhone(30); }}>${t('sayLast')} <small>${t('sayTip')}</small></button>`}
+      ${!lead ? null : first ? html`<${Colours} pick=${c => act({ col: c })} />` : ask && x ? html`<p class="ask"><b>${t('pickCol')}</b>${x.v === 'four' && hand.some(c => c.c === g.col) && html`<small>${t('bluffing', t('col' + g.col))}</small>`}</p><${Colours} pick=${put} />`
+      : html`<div class="row two">${drew !== null ? html`<button class="go alt" onClick=${() => act({ pass: 1 })}>${t('keepIt')}</button>` : html`<button class="go alt" onClick=${() => { act({ draw: 1 }); setSel(null); }}>${g.pend ? t('takeN', g.pend) : t('take1')}</button>`}${dare && !ok ? html`<button class="go" onClick=${() => act({ dare: 1 })}>${t('dareIt')}</button>` : html`<button class="go" disabled=${!ok} onClick=${() => x.c === 4 ? setAsk(true) : put()}>${t('playIt')}</button>`}</div>`}</div>`}
+    ${!over && html`<${CardHelp} />`}</div>`;
 }
 
 // Sketch and Guess

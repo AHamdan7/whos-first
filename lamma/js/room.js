@@ -44,7 +44,7 @@ export class Room {
     }
     let n = String(name ?? '').replace(/\s+/g, ' ').trim().slice(0, 16) || '…', k = 2;
     const base = n; while (this.players.some(o => o !== p && o.name === n)) n = `${base.slice(0, 13)} ${k++}`;
-    p.name = n; p.on = true; lateSeat(this.G?.seats, id); this.recall(p); this.seen[id] = this.now();
+    p.name = n; p.on = true; this.G && this.logic.late ? this.logic.late(this.G, p, this.env) : lateSeat(this.G?.seats, id); this.recall(p); this.seen[id] = this.now();
     this.touch();
     return 'ok';
   }
@@ -157,7 +157,7 @@ export class Room {
     const t = this.now();
     for (const p of this.players) if (p.on && p.id !== this.hostId && t - (this.seen[p.id] ?? 0) > AWAY) { p.on = false; this.touch(); }
     this.early();
-    if (this.phase === 'game' && !this.paused && this.logic.tick?.(this.G, this.env)) this.touch();
+    const did = this.phase === 'game' && !this.paused && this.logic.tick?.(this.G, this.env); if (did?.go) this.go(did.go); else if (did) this.touch();
     if (this.phase === 'game' && !this.paused && this.endAt && t >= this.endAt) this.advance();
   }
   pause() {
@@ -181,12 +181,13 @@ export class Room {
     if (max > 0) for (const p of this.players) if (G.pts[p.id]) { gain[p.id] = Math.round(G.pts[p.id] / max * logic.cap); p.pts += gain[p.id]; }
     const win = Object.keys(gain).filter(id => G.pts[id] === max);
     for (const id of win) this.env.stat(id, 'win', 1);
-    this.last = { id: G.fun ? 'votes' : G.id, gain, win };
+    this.last = { id: G.fun ? 'votes' : G.id, gain, win, ...(max > 0 && !win.length ? { pc: 1 } : {}) };
+    const alone = G.seats?.some(s => !s.who.length) && G.seats.flatMap(s => s.who).length < 2;       // practice against the computer never counts
     if (G.seats?.some(s => s.who.length > 1) && win.length) { const w = G.seats.filter(s => s.who.some(id => win.includes(id))); if (w.length < G.seats.length) this.last.side = w.map(s => s.n); }
     if (G.id === 'baby') this.baby = {};
     const teams = this.teamsOn ? teamList(this.places) : [], tm = {};
     for (const p of this.players) { const x = teams.find(x => x.id === p.team); if (x) tm[p.id] = [x.c, x.n]; }
-    if (max > 0) this.night.push({ id: G.id, gain, win, cap: logic.cap, t: Date.now(), in: this.players.map(p => p.id).filter(id => G.in[id] || gain[id]), ...(this.test ? { x: 1 } : {}), ...(Object.keys(tm).length ? { tm } : {}) });
+    if (max > 0) this.night.push({ id: G.id, gain, win, cap: logic.cap, t: Date.now(), in: this.players.map(p => p.id).filter(id => G.in[id] || gain[id]), ...(this.test || alone ? { x: 1 } : {}), ...(Object.keys(tm).length ? { tm } : {}) });
     this.G = null; this.step = ''; this.endAt = 0; this.paused = false; this.phase = 'board'; this.tv++;
     this.touch();
   }
@@ -248,7 +249,7 @@ export class Room {
   static takeOver(s, hostId, opts) {
     const r = new Room({ ...opts, hostId });
     Object.assign(r, { epoch: s.epoch + 20, seq: s.seq + 1, nightId: s.nightId, started: s.started, lock: s.lock, pace: s.pace, night: s.night ?? [], stats: s.stats ?? {}, last: s.last, titles: s.titles, fam: s.fam ?? null, cities: s.cities ?? [], test: !!s.test, teamsOn: !!s.teams, places: s.teams ?? [], tmem: Object.fromEntries(s.players.filter(p => p.team).map(p => [norm(p.name), p.team])),
-      players: s.players.map(p => ({ ...p })), phase: s.phase === 'game' ? (s.night?.length ? 'board' : 'lobby') : s.phase });
+      players: s.players.map(p => ({ ...p, on: p.on && (p.id !== s.host || p.id === hostId) })), phase: s.phase === 'game' ? (s.night?.length ? 'board' : 'lobby') : s.phase });
     for (const p of r.players) r.seen[p.id] = r.now();
     return r;
   }

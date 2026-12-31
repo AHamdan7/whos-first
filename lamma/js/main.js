@@ -6,7 +6,7 @@ import { GAMES, TIMES, cleanQuiz, onlyVotes } from './games.js';
 import { PACKS, CATS } from './content.js';
 import { FOOD_NAMES, AVATARS } from './art.js';
 import { SCREENS, stepKey } from './play.js';
-import { Seats, BabyAdd, sideName } from './play2.js';
+import { CardHelp, Seats, BabyAdd, sideName } from './play2.js';
 import { teamList } from './teams.js';
 import { Session, store } from './session.js';
 import { digits, uid } from './util.js';
@@ -166,7 +166,7 @@ function Options({ id, c, set }) {
   const teams = session.room?.teamsOn && teamList(session.room.places).length > 1, seg = (k, label, items, d) => html`<${Seg} label=${t(label)} value=${c[k] ?? d} set=${v => set(k, v)} items=${items} />`;
   const sides = html`${teams && seg('mix', 'sidesFrom', [[false, t('ourTeams')], [true, t('mixAll')]], false)}${(!teams || c.mix) && seg('sides', 'sidesN', [[0, t('auto')], [2, 2], [3, 3], [4, 4]], 0)}`, cap = seg('who', 'whoPlays', [['any', t('anyone')], ['cap', t('captain')]], 'any');
   if (id === 'words') return html`${sides}${cap}`;
-  if (id === 'cards') return html`${sides}${cap}${n(t('rounds'), [1, 2, 3], 1)}${seg('hand', 'handN', [[5, 5], [7, 7]], 7)}${seg('pile', 'stackUp', [[false, t('off')], [true, t('on')]], false)}<p class="soft">${t('stackTip')}</p>`;
+  if (id === 'cards') { const team = c.mode === 'teams', many = session.S.players.filter(p => p.on).length; return html`${seg('mode', 'howPlay', [['solo', t('solo')], ['teams', t('r_team')]], 'solo')}${team ? html`${sides}${cap}` : seg('bots', 'pcN', [['auto', t('auto')], [0, 0], [1, 1], [2, 2], [3, 3]], 'auto')}${many < 2 ? html`<p class="note">${t('pcAlone')}</p>` : !team && many > 10 && html`<p class="note">${t('pcMany')}</p>`}${seg('rounds', 'rounds', [[1, 1], [2, 2], [3, 3], ['goal', '500']], 1)}${seg('hand', 'handN', [[5, 5], [7, 7]], 7)}${seg('pile', 'stackUp', [[false, t('off')], [true, t('on')]], false)}<p class="soft">${t('stackTip')}</p><${CardHelp} />`; }
   if (id === 'sketch') return html`${seg('mode', 'howPlay', [['solo', t('solo')], ['teams', t('r_team')]], 'solo')}${c.mode === 'teams' && sides}${n(t('drawings'), [4, 6, 8, 12], 6)}${seg('secs', 'drawTime', [[60, '1:00'], [80, '1:20'], [120, '2:00']], 80)}`;
   if (id === 'proverb') return n(t('rounds'), [4, 6, 10], 6);
   if (id === 'baby') { const b = session.S.baby?.pics ?? [], lack = pics.missing(b).length; return html`<p class="big">${t('babyN', b.length)}</p>${lack > 0 && html`<p>${t('picsPart', b.length - lack, b.length)}</p>`}<p>${t('babyHow')}</p>`; }
@@ -204,7 +204,7 @@ function Slow({ S }) {
 }
 function Game({ S, my }) {
   const g = S.g, look = g.fun ? 'votes' : g.id, G = GAME_TEXT[look], View = SCREENS[g.id], out = my && g.sit?.includes(my.id), id = out ? null : my?.id ?? null; S.mine = my?.id;
-  return html`<main class="game"><div class="strip"><b>${g.of > 1 && g.step !== 'intro' ? t(g.id === 'quiz' || g.id === 'proverb' || g.id === 'family' || g.id === 'buzz' ? 'qOf' : 'round', g.round, g.of) : pickL(G.name)}</b><${Timer} g=${g} key=${g.tok + g.tv} /></div>${session.isHost && session.mode !== 'demo' && html`<${Slow} S=${S} />`}
+  return html`<main class="game"><div class="strip"><b>${g.goal ? t('toGoal', g.round) : g.of > 1 && g.step !== 'intro' ? t(g.id === 'quiz' || g.id === 'proverb' || g.id === 'family' || g.id === 'buzz' ? 'qOf' : 'round', g.round, g.of) : pickL(G.name)}</b><${Timer} g=${g} key=${g.tok + g.tv} /></div>${session.isHost && session.mode !== 'demo' && html`<${Slow} S=${S} />`}
     ${g.step === 'intro' ? html`<div class="intro" key="intro"><${Emblem} id=${look} /><h1><${Bi} t=${G.name} /></h1><${Seats} S=${S} g=${g} me=${id} act=${a => session.act(a)} boss=${session.isHost} capped=${g.capped} /><ol>${G.how.map((h, i) => html`<li key=${i} style=${`--i:${i}`}><${Bi} t=${h} /></li>`)}</ol>${id && !g.got.includes(id) ? html`<button class="go" onClick=${() => { session.act({ ok: 1 }); play.tap(); }}>${t('ready')}</button>` : html`<div class="wait"><p>${t('getReady')}</p><${Progress} S=${S} /></div>`}</div>`
       : html`<div class="step" key=${stepKey(g)}><${View} S=${S} g=${g} me=${id} act=${(a, slot) => session.act(a, slot)} ops=${g.id === 'sketch' ? session.ops : null} skip=${session.isHost ? () => { if (['reveal', 'read'].includes(session.room.G?.step)) session.room.skip(); } : null} clock=${session.isHost ? null : session.clock} /></div>`}
     ${g.paused && html`<div class="veil"><h2>${t('paused')}</h2>${session.isHost && html`<button class="go" onClick=${() => session.room.pause()}>${t('resume')}</button>`}</div>`}</main>`;
@@ -215,7 +215,7 @@ const ranks = S => [...S.players].sort((a, b) => b.pts - a.pts);
 const Podium = ({ S }) => { const r = ranks(S).filter(p => p.pts > 0), top = r.slice(0, 3); return html`<div class="podium">${[1, 0, 2].map(i => top[i] ? html`<div key=${top[i].id} class=${'p' + (r.findIndex(x => x.pts === top[i].pts) + 1)}><${Face} p=${top[i]} mood=${i ? 0 : 2} /><i><${Count} to=${top[i].pts} wait=${400} /></i></div>` : html`<div key=${'e' + i} />`)}</div>`; };
 function Board({ S, my }) {
   const host = session.isHost, L = S.last, G = L && GAME_TEXT[L.id], names = L?.win.map(id => S.players.find(p => p.id === id)?.name).filter(Boolean).join(' + '), side = L?.side?.map(sideName).join(' + '), team = side || names && lastTeamWin(S);
-  return html`<main class=${`board g-${L?.id ?? 'home'}`}>${names && html`<${Confetti} />`}<p class="soft">${G && pickL(G.name)}</p><h2 class="q">${names ? t('winsGame', team || names) : t(L?.id === 'votes' ? 'funEnd' : 'noWin')}</h2>${side ? html`<p class="big mid">${names}</p>` : team && html`<p class="big mid">${t('bestPlayer', names)}</p>`}<${TeamNight} S=${S} my=${my} />
+  return html`<main class=${`board g-${L?.id ?? 'home'}`}>${names && html`<${Confetti} />`}<p class="soft">${G && pickL(G.name)}</p><h2 class="q">${names ? t('winsGame', team || names) : t(L?.pc ? 'pcWins' : L?.id === 'votes' ? 'funEnd' : 'noWin')}</h2>${side ? html`<p class="big mid">${names}</p>` : team && html`<p class="big mid">${t('bestPlayer', names)}</p>`}<${TeamNight} S=${S} my=${my} />
     ${S.players.some(p => p.pts) && html`<h3>${t('tonight')}</h3><${Podium} S=${S} />`}
     ${my && html`<p class="mine"><${Food} i=${my.av} /><span>${L?.gain[my.id] ? t('plus', L.gain[my.id]) : t('you')}</span><b>${t('points', my.pts)}</b></p>`}
     <div class="stack">${session.tryout && html`<button class="go" onClick=${() => { const back = session.tryout; session.leave(); go(back, { from: 'home' }); }}>${t('backWrite')}</button>`}<${Extras} S=${S} my=${my} />${session.tryout ? null : host ? html`<${Sure} cls="go alt" go=${() => session.room.finish()}>${t('endNight')}</${Sure}>`

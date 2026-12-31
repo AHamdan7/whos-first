@@ -3,11 +3,9 @@
 // hush: everyone gets a new private note at each step, so a phone getting one says nothing about who has something to hide.
 import { int, shuffle, norm } from './util.js';
 import { add, tally, any, deal } from './rules.js';
-import { seatOf } from './seats.js';
+import { seatOf, boss } from './seats.js';
+import { cards } from './cards.js';
 import { WORDS, BOT_CLUES, PROVERBS } from './content2.js';
-
-// Who may make the side's move: anyone in it, or only its captain (anyone again if the captain's phone is away).
-const boss = (G, s, id, env) => G.who !== 'cap' || G.seats[s].cap === id || !env.on.includes(G.seats[s].cap);
 
 // Secret Words. Each side's clue-giver sees whose words are whose. One word and a number, and the rest of the side finds them.
 const SPLIT = { 1: [16, [8]], 2: [20, [7, 6]], 3: [24, [6, 5, 5]], 4: [28, [6, 5, 5, 5]] };
@@ -68,70 +66,6 @@ const words = {
     if (G.step !== 'guess' || !this.team(G).includes(id)) return null;
     const free = G.open.flatMap((o, i) => o === null ? [i] : []), own = free.filter(i => G.key[i] === G.turn);
     return G.picks > 1 && r() < .3 ? { stop: 1 } : { [r() < .5 ? 'tip' : 'pick']: any(r() < .7 && own.length ? own : free, r) };
-  },
-};
-
-// Colour Clash. Match the colour or the sign, and be the first side with no cards left.
-export const ACTS = ['nap', 'turn', 'two', 'any', 'three'];
-const deckOf = () => { const l = []; for (let c = 0; c < 4; c++) { for (let v = 1; v < 10; v++) l.push([c, v], [c, v]); for (const v of ['nap', 'turn', 'two']) l.push([c, v], [c, v]); } for (let i = 0; i < 4; i++) l.push([4, 'any'], [4, 'three']); return l.map(([c, v], i) => ({ i, c, v })); };
-export const fitsCard = (g, x) => g.pend ? !!g.pile && x.v === g.top.v : x.c === 4 || x.c === g.col || x.v === g.top.v;
-const cards = {
-  cap: 100, first: 'deal', paced: ['turn'], seats: () => ({ solo: true }),
-  init: cfg => ({ of: int(cfg.rounds, 1, 3, 1), who: cfg.who === 'cap' ? 'cap' : 'any', pile: !!cfg.pile, size: int(cfg.hand, 5, 7, 7), lead: -1 }),
-  enter(G, step, env) {
-    const n = G.seats.length;
-    if (step === 'deal') {
-      const d = shuffle(deckOf(), env.rnd), first = d.findIndex(x => typeof x.v === 'number'), [top] = d.splice(first, 1);
-      G.lead = G.lead < 0 ? Math.floor(env.rnd() * n) : (G.lead + 1) % n;
-      Object.assign(G, { hands: G.seats.map(() => d.splice(0, G.size)), deck: d, gone: [], top, col: top.c, dir: 1, turn: G.lead, pend: 0, drew: null, sug: {}, last: null, won: null, n: 0, idle: 0 });
-      return 3200;
-    }
-    if (step === 'turn') { G.drew = null; G.sug = {}; return 45000; }
-    if (!Object.keys(G.in).length) return 5000;          // nobody touched a card, so there's nothing to score
-    G.hands.forEach((h, s) => { const p = s === G.won ? 30 : Math.max(0, 20 - 2 * h.length); for (const id of G.seats[s].who) { if (p) add(G, id, p); if (s === G.won) env.stat(id, 'cards', 1); } });
-    return 10000;
-  },
-  next(G, env) { if (G.step === 'deal') return 'turn'; if (G.step === 'turn') { G.idle++; if (G.drew === null) this.take(G, G.turn, G.pend || 1, env); G.last = { s: G.turn, k: 'slow' }; G.pend = 0; return this.move(G); } return 'round'; },
-  take(G, s, n, env) {
-    const got = [];
-    while (got.length < n) { if (!G.deck.length) { G.deck = shuffle(G.gone, env.rnd); G.gone = []; } if (!G.deck.length) break; got.push(G.deck.pop()); }
-    G.hands[s].push(...got); return got;
-  },
-  move(G, by = 1) { const n = G.seats.length; G.turn = ((G.turn + G.dir * by) % n + n) % n; return ++G.n > 220 || G.idle >= 3 * n ? this.stop(G) : 'turn'; },
-  stop(G) { const m = Math.min(...G.hands.map(h => h.length)); G.won = G.hands.findIndex(h => h.length === m); return 'over'; },
-  act(G, id, a, env) {
-    const s = seatOf(G.seats, id); if (G.step !== 'turn' || s < 0) return false;
-    const hand = G.hands[s];
-    G.idle = 0;
-    if (a.tip === -1) { delete G.sug[id]; return true; }
-    if (a.tip !== undefined) { if (!hand.some(x => x.i === a.tip)) return false; G.sug[id] = a.tip; return true; }
-    if (s !== G.turn || !boss(G, s, id, env)) return false;
-    if (a.play !== undefined) {
-      const k = hand.findIndex(x => x.i === a.play), x = hand[k];
-      if (!x || G.drew !== null && x.i !== G.drew || !fitsCard(G, x) || x.c === 4 && !(a.c >= 0 && a.c < 4)) return false;
-      hand.splice(k, 1); G.gone.push(G.top); G.top = x; G.col = x.c === 4 ? a.c | 0 : x.c; G.last = { s, by: id, k: 'play' };
-      if (!hand.length) { G.won = s; return { go: 'over' }; }
-      let by = 1; const two = G.seats.length < 3;
-      if (x.v === 'nap') by = 2; else if (x.v === 'turn') { G.dir = -G.dir; if (two) by = 2; }
-      else if (x.v === 'two' || x.v === 'three') { G.pend += x.v === 'two' ? 2 : 3; if (!G.pile) { this.move(G); this.take(G, G.turn, G.pend, env); G.last.hit = [G.turn, G.pend]; G.pend = 0; } }
-      return { go: this.move(G, by) };
-    }
-    if (a.draw && G.drew === null) {
-      if (G.pend) { this.take(G, s, G.pend, env); G.last = { s, by: id, k: 'draw', n: G.pend }; G.pend = 0; return { go: this.move(G) }; }
-      const [x] = this.take(G, s, 1, env); G.last = { s, by: id, k: 'draw', n: 1 };
-      if (x && fitsCard(G, x)) { G.drew = x.i; return true; }
-      return { go: this.move(G) };
-    }
-    if (a.pass && G.drew !== null) return { go: this.move(G) };
-    return false;
-  },
-  view: G => ({ top: G.top, col: G.col, turn: G.turn, dir: G.dir, pend: G.pend, pile: G.pile, count: G.hands.map(h => h.length), last: G.last, drew: G.drew !== null, cap: G.who === 'cap', won: G.won }),
-  secret(G, id) { const s = seatOf(G.seats, id); return s < 0 || !G.hands ? null : { hand: [...G.hands[s]].sort((a, b) => a.c - b.c || String(a.v).localeCompare(String(b.v))), drew: s === G.turn ? G.drew : null, sug: Object.fromEntries(Object.entries(G.sug).filter(([p]) => G.seats[s].who.includes(p))) }; },
-  bot(G, id, env) {
-    const s = seatOf(G.seats, id); if (G.step !== 'turn' || s !== G.turn) return null;
-    const ok = G.hands[s].filter(x => fitsCard(G, x) && (G.drew === null || x.i === G.drew));
-    if (!ok.length) return G.drew === null ? { draw: 1 } : { pass: 1 };
-    const x = ok.find(x => x.c < 4) ?? ok[0]; return { play: x.i, c: Math.floor(env.rnd() * 4) };
   },
 };
 

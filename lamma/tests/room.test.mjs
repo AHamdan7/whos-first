@@ -9,7 +9,8 @@ import { teamList, cleanPlaces } from '../js/teams.js';
 import { records, ranking, people, merge, grouped } from '../js/results.js';
 import { pack, unpack } from '../js/quizfile.js';
 import { seatUp, seatOf } from '../js/seats.js';
-import { linesOf, guessed, fitsCard } from '../js/games2.js';
+import { deckOf, worth, fitsCard } from '../js/cards.js';
+import { linesOf, guessed } from '../js/games2.js';
 import { WORDS, PROVERBS, BOT_CLUES } from '../js/content2.js';
 import { rng, norm, startsWith, digits, number } from '../js/util.js';
 
@@ -314,22 +315,91 @@ test('secret words: only clue-givers get the key, and every kind of guess does t
   room.act(mate(), room.tok, { pick: find(-2) }); assert.equal(G.turn, 1 - me); assert.equal(room.step, 'clue'); room.act(giver(), room.tok, { clue: 'Teta', n: 1 }); room.act(mate(), room.tok, { pick: find(-1) }); assert.equal(G.turn, 1 - me, 'the side that hit the trap misses a turn');
   room.act(giver(), room.tok, { clue: 'Again', n: 6 }); while (room.step === 'guess') room.act(mate(), room.tok, { pick: find(1 - me) }); assert.equal(room.step === 'end' ? G.won : 1 - me, 1 - me); assert.equal(room.mine(giver()) === null, room.step === 'end');
 });
-test('colour clash: hands stay private, only legal cards go down, and penalties land on the next side', () => {
-  const { room } = setup(8); room.start('cards'); at(room, 'turn'); const G = room.G; assert.equal(G.seats.length, 4); const text = JSON.stringify(room.pub().g); assert.ok(!/hands|deck|"hand"/.test(text)); assert.deepEqual(room.pub().g.count, [7, 7, 7, 7]);
-  for (const p of room.players) assert.deepEqual(room.mine(p.id).hand.map(x => x.i).sort(), G.hands[seatOf(G.seats, p.id)].map(x => x.i).sort());
-  const who = () => G.seats[G.turn].who[0], put = (s, c, v) => { const x = { i: 900 + G.n * 10 + s, c, v }; G.hands[s].push(x); return x; };
-  let t = G.turn, x = put(t, (G.col + 1) % 4, 'zz'); assert.equal(room.act(who(), room.tok, { play: x.i }), false); G.hands[t].pop();
-  x = put(t, G.col, 'two'); const next = (t + 1) % 4, had = G.hands[next].length; assert.equal(room.act(G.seats[next].who[0], room.tok, { play: x.i }), false); room.act(who(), room.tok, { play: x.i }); assert.equal(G.hands[next].length, had + 2); assert.equal(G.turn, (t + 2) % 4);
-  t = G.turn; x = put(t, G.col, 'turn'); room.act(who(), room.tok, { play: x.i }); assert.equal(G.turn, (t + 3) % 4);
-  t = G.turn; x = put(t, 4, 'any'); assert.equal(room.act(who(), room.tok, { play: x.i }), false); room.act(who(), room.tok, { play: x.i, c: 2 }); assert.equal(G.col, 2);
-  t = G.turn; const mate = G.seats[t].who[1], tip = G.hands[t][0].i; room.act(mate, room.tok, { tip }); assert.equal(room.mine(who()).sug[mate], tip); assert.equal(room.mine(G.seats[(t + 1) % 4].who[0]).sug[mate], undefined);
-  G.hands[t] = [put(t, G.col, 5)]; room.act(who(), room.tok, { play: G.hands[t][0].i }); assert.equal(room.step, 'over'); assert.equal(G.won, t);
-  const all = [G.top, ...G.gone, ...G.deck, ...G.hands.flat()].map(c => c.i).filter(i => i < 900); assert.equal(new Set(all).size, all.length, 'no card is ever in two places');
+// A table where every card is known: hands are given as [colour, value], and nobody holds anything else.
+const table = (n, hands, { top = [0, 5], cfg = {}, col } = {}) => {
+  const { c, room } = setup(n); room.start('cards', cfg); at(room, 'turn'); const G = room.G; let k = 1000; const card = ([c, v]) => ({ i: k++, c, v });
+  Object.assign(G, { hands: hands.map(h => h.map(card)), top: card(top), col: col ?? top[0], turn: 0, dir: 1, pend: 0, dare: null, open: null, called: [], last: null }); room.go('turn');
+  const id = s => G.seats[s].who[0], play = (s, k = 0, more) => room.act(id(s), room.tok, { play: G.hands[s][k].i, ...more });
+  return { c, room, G, id, play, act: (s, a) => room.act(id(s), room.tok, a) };
+};
+const Z = [0, 9], many = n => Array(n).fill([1, 9]);
+test('colour clash: the deck is the classic 108', () => {
+  const d = deckOf(), n = f => d.filter(f).length; assert.equal(d.length, 108); assert.equal(new Set(d.map(x => x.i)).size, 108);
+  for (let c = 0; c < 4; c++) { assert.equal(n(x => x.c === c), 25); assert.equal(n(x => x.c === c && x.v === 0), 1); for (const v of [1, 2, 3, 4, 5, 6, 7, 8, 9, 'nap', 'turn', 'two']) assert.equal(n(x => x.c === c && x.v === v), 2); }
+  assert.equal(n(x => x.v === 'any'), 4); assert.equal(n(x => x.v === 'four'), 4); assert.deepEqual([0, 7, 'nap', 'turn', 'two', 'any', 'four'].map(worth), [0, 7, 20, 20, 20, 50, 50]);
 });
-test('colour clash: captain only, stacking, and two players', () => {
-  const { room } = setup(6); room.start('cards', { who: 'cap', pile: 1, sides: 2 }); at(room, 'turn'); const G = room.G, s = G.seats[G.turn], mate = s.who.find(x => x !== s.cap); assert.equal(G.seats.length, 2);
-  assert.equal(room.act(mate, room.tok, { draw: 1 }), false); room.away(s.cap); G.hands[G.turn].push({ i: 990, c: G.col, v: 'two' }); assert.ok(room.act(mate, room.tok, { play: 990 }), 'a teammate steps in when the captain’s phone is away'); assert.equal(G.pend, 2);
-  const t = G.turn, n = G.hands[t].length; assert.ok(!fitsCard(room.pub().g, { c: G.col, v: 3 })); G.hands[t].push({ i: 991, c: 3, v: 'two' }); room.act(G.seats[t].cap, room.tok, { play: 991 }); assert.equal(G.pend, 4); const b = G.hands[G.turn].length, u = G.turn; room.act(mate, room.tok, { draw: 1 }); assert.equal(G.hands[u].length, b + 4); assert.equal(G.turn, t); assert.equal(G.hands[t].length, n);
+test('colour clash: everyone gets a private hand of their own, up to 15 people', () => {
+  for (const n of [2, 5, 10, 15]) {
+    const { room } = setup(n); room.start('cards'); at(room, 'turn'); const G = room.G; assert.equal(G.seats.length, n); assert.ok(!/hands|deck|"hand"|"had"/.test(JSON.stringify(room.pub().g)));
+    for (const p of room.players) { const s = seatOf(G.seats, p.id); assert.deepEqual(G.seats[s].who, [p.id]); assert.deepEqual(room.mine(p.id).hand.map(x => x.i).sort(), G.hands[s].map(x => x.i).sort()); }
+    assert.equal([G.top, ...G.gone, ...G.deck, ...G.hands.flat()].length, n > 10 ? 216 : 108);
+  }
+});
+test('colour clash: matching, taking a card, and what each card does', () => {
+  let t = table(3, [[[1, 7], [2, 5], [0, 1], Z], many(3), many(3)]); assert.equal(t.play(0, 0), false, 'neither colour nor number'); assert.ok(t.play(0, 1), 'same number'); assert.equal(t.G.col, 2); assert.equal(t.G.turn, 1); assert.equal(t.play(0, 0), false, 'not their turn');
+  t = table(3, [[[0, 'nap'], Z, Z], many(3), many(3)]); t.play(0); assert.equal(t.G.turn, 2, 'skip'); assert.equal(t.G.last.skip, 1);
+  t = table(3, [[[0, 'turn'], Z, Z], many(3), many(3)]); t.play(0); assert.equal(t.G.turn, 2, 'turn around'); assert.equal(t.G.dir, -1);
+  t = table(2, [[[0, 'turn'], Z, Z], many(3)]); t.play(0); assert.equal(t.G.turn, 0, 'with two players it is a skip');
+  t = table(3, [[[0, 'two'], Z, Z], many(3), many(3)]); t.play(0); assert.equal(t.G.hands[1].length, 5); assert.equal(t.G.turn, 2, 'takes two and misses the turn');
+  t = table(2, [[[0, 'two'], Z, Z], many(3)]); t.play(0); assert.equal(t.G.turn, 0);
+  t = table(3, [[[4, 'any'], Z, Z], many(3), many(3)]); assert.equal(t.play(0), false, 'needs a colour'); assert.ok(t.play(0, 0, { c: 2 }), 'fine even with a card that fits'); assert.equal(t.G.col, 2); assert.equal(t.G.turn, 1);
+  t = table(3, [[[2, 'two'], Z, Z], many(3), many(3)], { top: [0, 'two'] }); assert.ok(t.play(0), 'same sign, other colour');
+  t = table(3, [[[0, 1], [0, 2]], many(3), many(3)]); t.G.deck.push({ i: 1, c: 0, v: 8 }); assert.ok(t.act(0, { draw: 1 }), 'may take one even when able to play'); assert.equal(t.G.turn, 0); assert.equal(t.play(0, 0), false, 'then only the card just taken'); assert.ok(t.act(0, { play: 1 })); assert.equal(t.G.turn, 1);
+  t.G.deck.push({ i: 2, c: 2, v: 3 }); t.act(1, { draw: 1 }); assert.equal(t.G.turn, 2, 'a card that does not fit ends the turn');
+});
+test('colour clash: plus four can be challenged', () => {
+  const set = mine => table(3, [[[4, 'four'], ...mine], many(3), many(3)]);
+  let t = set([[0, 1], [2, 2]]); t.play(0, 0, { c: 3 }); assert.equal(t.G.turn, 1); assert.equal(t.G.pend, 4); assert.deepEqual(t.room.pub().g.dare, { s: 0, c: 0 }); assert.equal(t.play(1), false, 'no piling up in the real rules');
+  t.act(1, { dare: 1 }); assert.equal(t.G.hands[0].length, 6, 'caught bluffing: takes the four'); assert.equal(t.G.hands[1].length, 3); assert.equal(t.G.turn, 1, 'and the challenger plays on'); assert.equal(t.G.col, 3); assert.equal(t.G.pend, 0);
+  t = set([[1, 5], [2, 2]]); t.play(0, 0, { c: 3 }); t.act(1, { dare: 1 }); assert.equal(t.G.hands[1].length, 9, 'a fair one: takes six (same number is allowed)'); assert.equal(t.G.hands[0].length, 2); assert.equal(t.G.turn, 2);
+  t = set([[1, 5], [2, 2]]); t.play(0, 0, { c: 3 }); t.act(1, { draw: 1 }); assert.equal(t.G.hands[1].length, 7); assert.equal(t.G.turn, 2); assert.equal(t.act(2, { dare: 1 }), false);
+  t = set([[1, 5], [2, 2]]); t.play(0, 0, { c: 3 }); t.room.advance(); assert.equal(t.G.hands[1].length, 7, 'out of time takes the four too'); assert.equal(t.G.turn, 2);
+});
+test('colour clash: last card has to be called', () => {
+  const set = () => table(3, [[[0, 1], Z], many(3), many(3)]);
+  let t = set(); t.play(0); assert.equal(t.room.pub().g.open, 0); assert.equal(t.act(2, { catch: 1 }), false, 'a moment to say it first'); t.c.t += 1600; assert.equal(t.act(0, { catch: 1 }), false); assert.ok(t.act(2, { catch: 1 })); assert.equal(t.G.hands[0].length, 3); assert.equal(t.act(1, { catch: 1 }), false, 'only once');
+  t = set(); t.play(0); assert.ok(t.act(0, { call: 1 })); t.c.t += 1600; assert.equal(t.act(1, { catch: 1 }), false, 'said in time'); assert.equal(t.room.pub().g.called[0], true);
+  t = set(); assert.ok(t.act(0, { call: 1 }), 'can be said just before playing'); t.play(0); assert.equal(t.G.open, null); assert.equal(t.G.hands[0].length, 1);
+  t = set(); t.play(0); t.c.t += 1600; t.act(1, { draw: 1 }); assert.equal(t.act(2, { catch: 1 }), false, 'too late once the next player has moved');
+  t = table(3, [[[0, 1], Z, Z], many(3), many(3)]); assert.equal(t.act(0, { call: 1 }), false, 'not with three cards');
+});
+test('colour clash: going out, the real score, and first to 500', () => {
+  let t = table(3, [[[0, 'two']], [[1, 9], [4, 'any']], [[2, 'nap'], [3, 0]]]); t.G.deck.push({ i: 1, c: 1, v: 3 }, { i: 2, c: 1, v: 4 }); t.play(0); assert.equal(t.room.step, 'over'); assert.equal(t.G.won, 0); assert.equal(t.G.hands[1].length, 4, 'the last card still lands'); assert.equal(t.G.plus, 9 + 50 + 3 + 4 + 20 + 0); assert.equal(t.room.pub().g.plus, 86);
+  t.room.advance(); assert.equal(t.room.phase, 'board'); assert.equal(t.room.last.gain[t.id(0)], 100); assert.deepEqual(t.room.last.win, [t.id(0)]); assert.equal(t.room.night.length, 1);
+  t = table(3, [[[0, 1]], [[4, 'any']], [[4, 'four']]], { cfg: { rounds: 'goal' } }); t.play(0); assert.equal(t.G.score[0], 100); assert.equal(t.room.pub().g.goal, true); t.room.advance(); assert.equal(t.room.step, 'deal', 'plays on until 500'); at(t.room, 'turn'); Object.assign(t.G, { hands: [[{ i: 1, c: 0, v: 1 }], [{ i: 2, c: 4, v: 'any' }], []].map(h => h.length ? h : [{ i: 3, c: 1, v: 1 }]), col: 0, turn: 0, dare: null, pend: 0 }); t.G.score[0] = 460; t.room.go('turn'); t.play(0); t.room.advance(); assert.equal(t.room.phase, 'board');
+});
+test('colour clash: the first card on the table counts too', () => {
+  const seen = {};
+  for (let i = 0; i < 500; i++) {
+    const { room } = setup(3, i + 1); room.start('cards'); at(room, 'turn'); const G = room.G, v = G.top.v, l = G.lead; assert.notEqual(v, 'four'); seen[v] = 1;
+    if (v === 'nap') assert.equal(G.turn, (l + 1) % 3); else if (v === 'two') { assert.equal(G.hands[l].length, 9); assert.equal(G.turn, (l + 1) % 3); } else if (v === 'turn') { assert.equal(G.dir, -1); assert.equal(G.turn, (l + 2) % 3); } else assert.equal(G.turn, l);
+    if (v === 'any') { const id = G.seats[l].who[0]; assert.equal(G.col, 4); assert.equal(room.act(id, room.tok, { draw: 1 }), false, 'choose first'); assert.ok(room.act(id, room.tok, { col: 2 })); assert.equal(G.col, 2); assert.equal(G.turn, l); }
+  }
+  for (const v of ['nap', 'turn', 'two', 'any', 0]) assert.ok(seen[v], 'came up: ' + v);
+});
+test('colour clash: on your own against the computer, and people who come and go', () => {
+  const { c, room } = setup(1); room.start('cards'); at(room, 'turn'); const G = room.G; assert.equal(G.seats.length, 4); assert.equal(G.seats.filter(s => !s.who.length).length, 3); room.act('p0', room.tok, { tip: -1 });
+  for (let i = 0; i < 4000 && room.phase === 'game' && room.step !== 'over'; i++) { c.t += 700; room.hear('p0'); room.tick(); if (room.step === 'turn' && G.seats[G.turn].who[0] === 'p0') room.act('p0', room.tok, room.logic.bot(G, 'p0', room.env) ?? { draw: 1 }); }
+  assert.equal(room.step, 'over', 'the computer keeps the game going'); room.advance(); assert.equal(room.phase, 'board'); assert.equal(room.night[0].x, 1, 'practice is never kept'); if (!room.last.win.length) assert.equal(room.last.pc, 1);
+  const b = setup(2).room; b.start('cards', { bots: 1 }); at(b, 'turn'); assert.equal(b.G.seats.length, 3); b.join({ id: 'new', name: 'Late' }); assert.equal(b.G.seats.length, 3, 'takes over from the computer'); assert.equal(b.mine('new').hand.length, b.G.hands[seatOf(b.G.seats, 'new')].length); b.join({ id: 'new2', name: 'Later' }); assert.equal(b.G.seats.length, 4); assert.equal(b.mine('new2').hand.length, 7); b.remove('p1'); assert.equal(b.G.seats.length, 4, 'the computer plays on for someone who left');
+});
+test('colour clash: no card is ever lost or doubled, whatever happens', () => {
+  for (let i = 1; i <= 40; i++) {
+    const n = 2 + i % 12, { c, room } = setup(n, i * 7); room.start('cards', { bots: i % 4, pile: i % 2, mode: i % 5 ? 'solo' : 'teams', rounds: 1 }); at(room, 'turn'); const G = room.G, size = G.seats.length > 10 ? 216 : 108; let turns = 0;
+    while (room.step === 'turn' && turns++ < 6000) {
+      c.t += 800; for (const p of room.players) room.hear(p.id); room.tick(); if (room.step !== 'turn') break;
+      for (const p of room.players) if (room.step === 'turn') { const a = room.logic.bot(G, p.id, room.env); if (a) room.act(p.id, room.tok, a); }
+      const all = [G.top, ...G.gone, ...G.deck, ...G.hands.flat()]; assert.equal(all.length, size); assert.equal(new Set(all.map(x => x.i)).size, size);
+    }
+    assert.equal(room.step, 'over', `game ${i} ends`);
+  }
+});
+test('colour clash in teams: one shared hand, suggestions, captain only, and the house rule', () => {
+  let { room } = setup(8); room.start('cards', { mode: 'teams' }); at(room, 'turn'); let G = room.G; assert.equal(G.seats.length, 4); assert.ok(G.seats.every(s => s.who.length === 2));
+  const s = G.turn, [a, mate] = G.seats[s].who; assert.deepEqual(room.mine(a).hand, room.mine(mate).hand); if (G.col < 4) { const tip = G.hands[s][0].i; room.act(mate, room.tok, { tip }); assert.equal(room.mine(a).sug[mate], tip); assert.equal(room.mine(G.seats[(s + 1) % 4].who[0]).sug[mate], undefined); }
+  ({ room } = setup(6)); room.start('cards', { mode: 'teams', who: 'cap', pile: 1, sides: 2 }); at(room, 'turn'); G = room.G; assert.equal(G.seats.length, 2); Object.assign(G, { col: 0, top: { i: 900, c: 0, v: 4 }, pend: 0 }); const t0 = G.seats[G.turn], m0 = t0.who.find(x => x !== t0.cap);
+  assert.equal(room.act(m0, room.tok, { draw: 1 }), false); room.away(t0.cap); G.hands[G.turn].push({ i: 990, c: 0, v: 'two' }); assert.ok(room.act(m0, room.tok, { play: 990 }), 'a teammate steps in when the captain’s phone is away'); assert.equal(G.pend, 2);
+  const t = G.turn, n = G.hands[t].length; assert.ok(!fitsCard(room.pub().g, { c: 0, v: 3 })); G.hands[t].push({ i: 991, c: 3, v: 'two' }); room.act(G.seats[t].cap, room.tok, { play: 991 }); assert.equal(G.pend, 4); const u = G.turn, h = G.hands[u].length; room.act(m0, room.tok, { draw: 1 }); assert.equal(G.hands[u].length, h + 4); assert.equal(G.turn, t); assert.equal(G.hands[t].length, n);
 });
 test('sketch and guess: the word stays with the artist, guesses in either language count, near misses are private', () => {
   const { room } = setup(4); room.start('sketch', { rounds: 2 }); at(room, 'choose'); const G = room.G, art = G.art; assert.equal(room.mine(art).opts.length, 3); assert.ok(room.players.filter(p => p.id !== art).every(p => !room.mine(p.id)));
@@ -369,4 +439,8 @@ test('family votes: kept apart from the quiz, votes only, everyone plays, and no
   for (let i = 0; i < 2; i++) { while (room.step !== 'ask') room.advance(); for (const p of ['p0', 'p1', 'p2', 'p3']) room.act(p, room.tok, { c: 1, ms: 5 }); room.advance(); assert.deepEqual(room.pub().g.top, [1]); room.advance(); }
   assert.equal(room.phase, 'board'); assert.equal(room.last.id, 'votes'); assert.deepEqual(room.last.gain, {}); assert.equal(room.night.length, 0, 'nothing saved, no average touched'); assert.ok(room.players.every(p => !p.pts));
   room.start('family'); assert.deepEqual(room.G.sit, ['p3']); assert.equal(room.pub().g.fun, undefined); const back = Room.load(room.dump(), { now: () => c.t }); assert.equal(back.vq.list.length, 2, 'survives a refresh');
+});
+
+test('whoever vanished as master is not given a job until they are back', () => {
+  const { room } = setup(4), next = Room.takeOver(room.pub(), 'p2', { now: () => 0 }); assert.equal(next.players.find(p => p.id === room.hostId).on, false); assert.equal(next.on.length, 3); next.hear(room.hostId); assert.equal(next.on.length, 4);
 });
