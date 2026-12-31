@@ -260,14 +260,14 @@ test('only people who took part are counted, and an empty sheet never wipes a fu
   room.start('odd', {}); to('play'); room.act('p0', room.tok, { n: 3 }); to('hold'); room.act('p0', room.tok, { n: 3 }); room.act('p1', room.tok, { n: 0 }); to('reveal'); while (room.G && room.phase === 'game') room.advance();
   assert.deepEqual(room.night[1].in, ['p0']);
 });
-test('vote questions have no right answer: matching the favourite scores, streaks are left alone, and votes stay secret', async () => {
+test('vote questions have no right answer: no points, streaks are left alone, and votes stay secret', async () => {
   const z = cleanQuiz({ name: 'x', secs: 20, t: 1, list: [{ q: 'mc', o: ['r', 'w'] }, { q: 'Best?', k: 'vote', o: ['a', '', 'b', 'c'], x2: 1 }, { q: 'Who?', k: 'vote', who: 1 }, { q: 'Fun', k: 'vote', o: ['a', 'b'], fun: 1, x2: 1 }, { q: 'mc2', o: ['r', 'w'] }, { q: 'bad', k: 'vote', o: ['only'] }] });
   assert.equal(z.list.length, 5); assert.deepEqual(z.list[1].o, ['a', 'b', 'c']); assert.equal(z.list[3].x2, undefined); assert.deepEqual(cleanQuiz(await unpack(await pack(z))), z);
   const { room } = setup(4), G = () => room.G;
   room.setQuiz(z, null); room.start('family'); while (room.step !== 'ask') room.advance(); for (const i of [0, 1]) room.act('p' + i, room.tok, { c: G().c, ms: 1 });
   while (room.G.round < 2 || room.step !== 'reveal') { if (room.step === 'ask' && room.G.round === 2) [0, 0, 1, null].forEach((c, i) => c !== null && room.act('p' + i, room.tok, { c, ms: 1 })); room.advance(); }
-  assert.deepEqual(G().won, { p0: 1000, p1: 1000 }); assert.deepEqual(room.pub().g.top, [0]); assert.deepEqual(room.pub().g.n, [2, 1, 0]); assert.ok(!JSON.stringify(room.pub().g).includes('pick'));
-  room.advance(); assert.equal(G().o.length, 4); room.advance(); [3, 3, 2, 2].forEach((c, i) => room.act('p' + i, room.tok, { c, ms: 1 })); room.advance(); assert.deepEqual(Object.values(G().won), [500, 500, 500, 500]);     // a tie: both sides match
+  assert.deepEqual(G().won, {}); assert.equal(room.G.in.p2, undefined); assert.deepEqual(room.pub().g.top, [0]); assert.deepEqual(room.pub().g.n, [2, 1, 0]); assert.ok(!JSON.stringify(room.pub().g).includes('pick'));
+  room.advance(); assert.equal(G().o.length, 4); room.advance(); [3, 3, 2, 2].forEach((c, i) => room.act('p' + i, room.tok, { c, ms: 1 })); room.advance(); assert.deepEqual(G().won, {}); assert.deepEqual(G().top, [2, 3]);     // a tie: both are shown
   room.advance(); room.advance(); [0, 0, 1, 1].forEach((c, i) => room.act('p' + i, room.tok, { c, ms: 1 })); room.advance(); assert.deepEqual(G().won, {});
   room.advance(); room.advance(); room.act('p0', room.tok, { c: G().c, ms: 0 }); room.act('p2', room.tok, { c: G().c, ms: 0 }); room.advance(); assert.deepEqual(G().won, { p0: 1100, p2: 1000 });      // three votes later, p0's run is still alive
 });

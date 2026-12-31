@@ -116,7 +116,7 @@ const letters = {
 
 // A quiz somebody in the family wrote. Faster right answers earn more, and a run of them earns extra. The writer sits out.
 // Kinds of question: pick an answer, 'tf' true or false (a: 0 true, 1 false), 'num' closest number (a: the answer), and
-// 'vote', which has no right answer: the family decides (who: vote for someone at the table, fun: no points).
+// 'vote', which has no right answer: the family votes, just for fun and never for points (who: vote for someone at the table).
 export function cleanQuiz(x) {
   if (!x || !Array.isArray(x.list)) return null;
   const s = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -125,18 +125,18 @@ export function cleanQuiz(x) {
     if (!out.q) return null;
     if (q.k === 'tf') Object.assign(out, { k: 'tf', a: a === 1 ? 1 : 0 });
     else if (q.k === 'num') { if (a === null) return null; Object.assign(out, { k: 'num', a }); }
-    else if (q.k === 'vote') { if (!q.who && o.filter(Boolean).length < 2) return null; Object.assign(out, { k: 'vote' }, q.who ? { who: 1 } : { o: o.filter(Boolean) }, q.fun ? { fun: 1 } : {}); }
+    else if (q.k === 'vote') { if (!q.who && o.filter(Boolean).length < 2) return null; Object.assign(out, { k: 'vote' }, q.who ? { who: 1 } : { o: o.filter(Boolean) }); }
     else { if (!o[0] || !o[1]) return null; out.o = o.filter(Boolean); }
     if (/^[0-9a-f]{16}$/.test(q.p) && /^[\w+/]{22}==$/.test(q.pk)) { Object.assign(out, { p: q.p, pk: q.pk }); if (q.blur) out.blur = 1; }
-    if (q.x2 && !out.fun) out.x2 = 1;
+    if (q.x2 && out.k !== 'vote') out.x2 = 1;
     if (s(q.note, 200)) out.note = s(q.note, 200);
     return out;
   }).filter(Boolean);
   return list.length ? { name: s(x.name, 16), secs: [15, 20, 30].includes(x.secs) ? x.secs : 20, t: Number(x.t) || 0, list } : null;
 }
 const NEAR = [800, 600, 400];       // closest-number questions: 1,000 for spot on, then these for the nearest three
-const VOTE = 500;                   // matching the family's favourite in a vote. Speed doesn't count
 const family = {
+  played: G => G.list[G.round - 1].k !== 'vote',       // joining in with a bonus vote never counts as playing for 0
   cap: 100, first: 'read', paced: [], grace: 2500,       // a moment to change a slip once the last answer is in
   init(cfg) { const z = cleanQuiz(cfg.quiz) ?? { list: [], secs: 20 }; return { of: z.list.length, list: z.list, secs: z.secs, by: z.name ?? '', run: {} }; },
   enter(G, step, env) {
@@ -148,10 +148,9 @@ const family = {
     }
     if (step === 'ask') return G.secs * 1000;
     const base = {};
-    if (Q.k === 'vote') {              // the most popular answers are the ones to match; runs of right answers carry on untouched
+    if (Q.k === 'vote') {              // a bonus question: no points, and runs of right answers carry on untouched
       const n = tally(G.o.length, Object.values(G.pick).map(p => p.c)), hi = Math.max(0, ...n);
-      G.top = n.flatMap((x, i) => hi && x === hi ? [i] : []); G.right = Object.keys(G.pick).filter(id => G.top.includes(G.pick[id].c));
-      if (!Q.fun) for (const id of G.right) { G.won[id] = VOTE * (Q.x2 ? 2 : 1); add(G, id, G.won[id]); }
+      G.top = n.flatMap((x, i) => hi && x === hi ? [i] : []); G.right = [];
       return 0;
     }
     if (Q.k === 'num') {
@@ -181,7 +180,7 @@ const family = {
     return 'in';
   },
   view(G) {
-    const { k, x2, p, pk, blur, note, a, who, fun } = G.list[G.round - 1], v = { q: G.q, by: G.by, k, x2, p, pk, blur, who, fun };
+    const { k, x2, p, pk, blur, note, a, who } = G.list[G.round - 1], v = { q: G.q, by: G.by, k, x2, p, pk, blur, who };
     if (G.step !== 'read') v.o = G.o;
     if (G.step === 'reveal') Object.assign(v, { c: G.c, right: G.right, won: G.won, run: G.run, pts: G.pts, in: Object.keys(G.in ?? {}), note, n: tally(G.o.length, Object.values(G.pick).map(p => p.c)) }, k === 'num' ? { a, near: G.near } : k === 'vote' ? { top: G.top } : {});
     return v;

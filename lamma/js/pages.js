@@ -95,17 +95,16 @@ export function Writer({ me, back, use, tryIt }) {
     <${Seg} label=${t('howLong')} value=${z.list.length} set=${v => { const n = sized(now.current.list, v); keep({ ...now.current, ...n }); if (i >= n.size) jump(0); }} items=${SIZES.filter(v => v >= lastOne(z.list)).map(v => [v, String(v)])} />
     <div class="nums-strip" role="group" aria-label=${t('questions')}>${z.list.map((x, k) => html`<button key=${k} class=${okay(x) ? 'ok' : begun(x) ? 'half' : ''} aria-current=${k === i} onClick=${() => jump(k)}>${k + 1}</button>`)}</div>
     <section class="card" key=${i}><h3>${t('qOf', i + 1, z.list.length)}</h3>
-      <div class="kinds" role="group" aria-label=${t('kind')}>${['mc', 'vote', 'tf', 'num'].map(k => html`<button key=${k} aria-pressed=${kind === k} onClick=${() => put(i, { k: k === 'mc' ? undefined : k, a: k === 'tf' ? 0 : '', who: undefined, fun: undefined })}>${t('k_' + k)}</button>`)}</div>
+      <div class="kinds" role="group" aria-label=${t('kind')}>${['mc', 'vote', 'tf', 'num'].map(k => html`<button key=${k} aria-pressed=${kind === k} onClick=${() => put(i, { k: k === 'mc' ? undefined : k, a: k === 'tf' ? 0 : '', who: undefined })}>${t('k_' + k)}</button>`)}</div>
       ${field('q', t('ownQ'), 160)}
       ${q.p && html`<${Thumb} q=${q} key=${q.p} />`}${err && html`<p class="note" role="alert">${t(err)}</p>`}
       <div class="picrow"><label class="ghost filepick">${t(busy ? 'picBusy' : q.p ? 'swapPic' : 'addPic')}<input id="z-pic" type="file" accept="image/*" disabled=${busy} onChange=${photo} /></label>${q.p && html`<button class="link" onClick=${() => put(i, { p: undefined, pk: undefined, blur: 0 })}>${t('dropPic')}</button>`}</div>${q.p && html`<p class="soft">${t('picTip')}</p>`}
       ${kind === 'mc' ? html`${field(0, t('ownRight'), 70, 'right')}${field(1, t('ownWrong'), 70)}${field(2, t('wrongMore'), 70)}${field(3, t('wrongMore'), 70)}`
         : kind === 'vote' ? html`<p class="soft">${t('voteTip')}</p><${Seg} label=${t('voteFor')} value=${!!q.who} set=${v => put(i, { who: v ? 1 : undefined })} items=${[[false, t('voteOwn')], [true, t('voteWho')]]} />
-          ${q.who ? html`<p class="soft">${t('voteWhoTip')}</p>` : [0, 1, 2, 3].map(k => field(k, t(k > 1 ? 'voteMore' : 'voteA', k + 1), 70))}
-          <${Seg} label=${t('votePts')} value=${!q.fun} set=${v => put(i, { fun: v ? undefined : 1 })} items=${[[true, t('on')], [false, t('off')]]} />`
+          ${q.who ? html`<p class="soft">${t('voteWhoTip')}</p>` : [0, 1, 2, 3].map(k => field(k, t(k > 1 ? 'voteMore' : 'voteA', k + 1), 70))}`
         : kind === 'tf' ? html`<${Seg} label=${t('rightIs')} value=${q.a === 1 ? 1 : 0} set=${v => put(i, { a: v })} items=${[[0, t('yes')], [1, t('no')]]} />`
         : html`<label class="field right"><span>${t('numA')}</span><input id="z-a" dir="ltr" inputmode="decimal" autocomplete="off" maxlength="13" value=${q.a ?? ''} onInput=${e => put(i, { a: e.target.value })} /><small>${t('numTip')}</small></label>`}
-      ${q.p && flip('blur', t('mystery'))}${!q.fun && flip('x2', t('dbl'))}
+      ${q.p && flip('blur', t('mystery'))}${kind !== 'vote' && flip('x2', t('dbl'))}
       <label class="field"><span>${t('noteQ')}</span><input id="z-note" dir="auto" autocomplete="off" maxlength="200" value=${q.note ?? ''} onInput=${e => put(i, { note: e.target.value })} /></label>
       <div class="row two"><button class="ghost" disabled=${!i} onClick=${() => jump(i - 1)}>${t('prevQ')}</button><button class="go" disabled=${i >= z.list.length - 1} onClick=${() => jump(i + 1)}>${t('nextQ')}</button></div></section>
     <${Seg} label=${t('secsEach')} value=${z.secs} set=${v => keep({ ...z, secs: v })} items=${[[15, '15'], [20, '20'], [30, '30']]} />
