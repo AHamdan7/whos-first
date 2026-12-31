@@ -1,8 +1,8 @@
 // The evening itself: who is here, which game is on, the clock and the score.
 // Only the master's phone runs a Room. Everyone else is sent pub(), which never contains answers still in play.
-import { GAMES, FOODS } from './games.js';
+import { GAMES, FOODS, cleanQuiz } from './games.js';
 import { TITLES, SPARE_TITLES } from './content.js';
-import { uid, shuffle } from './util.js';
+import { uid, shuffle, norm } from './util.js';
 
 export const MAX = 15;
 const AWAY = 16000;          // a phone that has been silent this long is not waited for
@@ -11,14 +11,14 @@ const PACE = { calm: 1.5, normal: 1, quick: .7 };
 export class Room {
   constructor({ hostId, now = () => Date.now(), rnd = Math.random, used = {} }) {
     Object.assign(this, { hostId, now, rnd, used, epoch: 1, seq: 0, nightId: uid(), started: Date.now(), phase: 'lobby', players: [], wish: {}, night: [],
-      stats: {}, G: null, count: 0, step: '', stepNo: 0, endAt: 0, dur: 0, left: 0, paused: false, tv: 0, got: [], lock: false, pace: 'calm', last: null, titles: null });
+      stats: {}, G: null, count: 0, step: '', stepNo: 0, endAt: 0, dur: 0, left: 0, paused: false, tv: 0, got: [], lock: false, pace: 'calm', last: null, titles: null, fam: null, fq: null });
     this.seen = {};
   }
   get on() { return this.players.filter(p => p.on).map(p => p.id); }
   get logic() { return GAMES[this.G?.id]; }
   get tok() { return `${this.epoch}.${this.count}.${this.stepNo}`; }
   get env() {
-    return { rnd: this.rnd, now: this.now(), on: this.on, hostId: this.hostId, used: this.used,
+    return { rnd: this.rnd, now: this.now(), on: this.on, hostId: this.hostId, used: this.used, left: this.timer(),
       stat: (id, k, n) => { const s = this.stats[id] ??= {}; s[k] = (s[k] ?? 0) + n; } };
   }
   touch() { this.seq++; this.onchange?.(); }
@@ -52,12 +52,20 @@ export class Room {
   away(id) { const p = this.players.find(p => p.id === id); if (p?.on) { p.on = false; this.touch(); } }
   remove(id) { this.players = this.players.filter(p => p.id !== id); delete this.wish[id]; this.touch(); }
 
+  // The family quiz stays on the master's phone. Everyone else only hears who wrote it and how long it is.
+  setQuiz(x, by) {
+    const z = cleanQuiz(x); if (!z) return false;
+    this.fq = { ...z, by: by ?? null, name: this.players.find(p => p.id === by)?.name ?? z.name }; this.touch(); return true;
+  }
+  writer() { return this.players.filter(p => this.fq && (p.id === this.fq.by || this.fq.name && norm(p.name) === norm(this.fq.name))).map(p => p.id); }
+
   // Games
   start(id, cfg = {}) {
+    if (id === 'family') { if (!this.fq) return; cfg = { quiz: this.fq }; }
     const logic = GAMES[id];
     if (!logic || !this.players.length) return;
     this.count++; this.wish = {}; this.titles = null;
-    this.G = { id, round: 1, pts: {}, ...logic.init(cfg, this.env) };
+    this.G = { id, round: 1, pts: {}, in: {}, sit: id === 'family' ? this.writer() : [], ...logic.init(cfg, this.env) };
     this.phase = 'game';
     this.go('intro');
   }
@@ -84,9 +92,10 @@ export class Room {
       if (a.like && GAMES[a.like]) { this.wish[id] === a.like ? delete this.wish[id] : this.wish[id] = a.like; this.touch(); return true; }
       return false;
     }
-    if (tok !== this.tok) return false;
+    if (tok !== this.tok || this.G.sit.includes(id)) return false;
     let r = this.G.step === 'intro' ? (a.ok ? 'in' : false) : this.logic.act(this.G, id, a, this.env);
     if (!r) return false;
+    if (this.G.step !== 'intro') this.G.in[id] = 1;
     const inn = r === 'in' || r.in, fresh = inn && !this.got.includes(id);
     if (fresh) this.got.push(id);
     if (r.cut && this.endAt) { const e = this.now() + r.cut; if (e < this.endAt) { this.endAt = e; this.dur = r.cut; this.tv++; } }
@@ -98,7 +107,7 @@ export class Room {
   // Nobody waits for the clock once every phone that is awake has answered.
   early() {
     if (this.phase !== 'game' || this.paused || !this.endAt || !this.got.length) return;
-    if (this.on.every(id => this.got.includes(id)) && this.endAt - this.now() > 900) { this.endAt = this.now() + 800; this.dur = 800; this.tv++; this.touch(); }
+    if (this.on.every(id => this.got.includes(id) || this.G.sit.includes(id)) && this.endAt - this.now() > 900) { this.endAt = this.now() + 800; this.dur = 800; this.tv++; this.touch(); }
   }
   tick() {
     const t = this.now();
@@ -127,7 +136,7 @@ export class Room {
     const win = Object.keys(gain).filter(id => G.pts[id] === max);
     for (const id of win) this.env.stat(id, 'win', 1);
     this.last = { id: G.id, gain, win };
-    if (max > 0) this.night.push({ id: G.id, gain, win });
+    if (max > 0) this.night.push({ id: G.id, gain, win, cap: logic.cap, t: Date.now(), in: this.players.map(p => p.id).filter(id => G.in[id] || gain[id]) });
     this.G = null; this.step = ''; this.endAt = 0; this.paused = false; this.phase = 'board'; this.tv++;
     this.touch();
   }
@@ -155,9 +164,9 @@ export class Room {
   timer() { return this.paused ? this.left : this.endAt ? Math.max(0, this.endAt - this.now()) : 0; }
   pub() {
     const s = { epoch: this.epoch, host: this.hostId, seq: this.seq, phase: this.phase, lock: this.lock, pace: this.pace, nightId: this.nightId, started: this.started,
-      players: this.players.map(({ id, name, av, on, pts }) => ({ id, name, av, on, pts })), wish: this.wish, night: this.night, last: this.last, stats: this.stats, titles: this.titles };
+      players: this.players.map(({ id, name, av, on, pts }) => ({ id, name, av, on, pts })), wish: this.wish, night: this.night, last: this.last, stats: this.stats, titles: this.titles, fam: this.fam, quiz: this.fq && { by: this.fq.by, name: this.fq.name, n: this.fq.list.length } };
     if (this.G) s.g = { ...(this.G.step === 'intro' ? { cats: this.G.cats } : this.logic.view(this.G, this.env)), id: this.G.id, round: this.G.round, of: this.G.of, step: this.G.step,
-      tok: this.tok, tv: this.tv, left: this.timer(), dur: this.dur, timed: !!this.dur, paused: this.paused, got: this.got };
+      tok: this.tok, tv: this.tv, left: this.timer(), dur: this.dur, timed: !!this.dur, paused: this.paused, got: this.got, sit: this.G.sit };
     return s;
   }
   // Survives the master refreshing the page.
@@ -165,6 +174,7 @@ export class Room {
   static load(text, opts) {
     const d = JSON.parse(text), r = new Room({ ...opts, hostId: d.hostId });
     Object.assign(r, d); r.used = opts?.used ?? d.used;
+    if (r.G) { r.G.in ??= {}; r.G.sit ??= []; }
     for (const p of r.players) r.seen[p.id] = r.now();
     if (r.G && !r.paused && r.endAt) r.endAt = r.now() + Math.max(3000, d.left);
     r.epoch++;
@@ -174,7 +184,7 @@ export class Room {
   // The jump of 20 means the old master's phone gives way when it wakes up, even if it refreshes a few times.
   static takeOver(s, hostId, opts) {
     const r = new Room({ ...opts, hostId });
-    Object.assign(r, { epoch: s.epoch + 20, seq: s.seq + 1, nightId: s.nightId, started: s.started, lock: s.lock, pace: s.pace, night: s.night ?? [], stats: s.stats ?? {}, last: s.last, titles: s.titles,
+    Object.assign(r, { epoch: s.epoch + 20, seq: s.seq + 1, nightId: s.nightId, started: s.started, lock: s.lock, pace: s.pace, night: s.night ?? [], stats: s.stats ?? {}, last: s.last, titles: s.titles, fam: s.fam ?? null,
       players: s.players.map(p => ({ ...p })), phase: s.phase === 'game' ? (s.night?.length ? 'board' : 'lobby') : s.phase });
     for (const p of r.players) r.seen[p.id] = r.now();
     return r;

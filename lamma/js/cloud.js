@@ -1,0 +1,75 @@
+// Logins and shared scores, kept in the family's own Firebase project. Plain web requests, no library.
+// A name and PIN become a made-up address and a long password, so Google's own guess limits protect the PIN.
+import { FIREBASE } from './cloud-config.js';
+import { store } from './session.js';
+
+const local = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('fb');
+const { apiKey, projectId } = local ? { apiKey: 'demo', projectId: 'demo-lamma' } : FIREBASE;
+const AUTH = local ? 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1' : 'https://identitytoolkit.googleapis.com/v1';
+const TOKEN = local ? 'http://127.0.0.1:9099/securetoken.googleapis.com/v1' : 'https://securetoken.googleapis.com/v1';
+const DB = `${local ? 'http://127.0.0.1:8080' : 'https://firestore.googleapis.com'}/v1/projects/${projectId}/databases/(default)/documents`;
+const enc = new TextEncoder(), hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+
+export const cloud = {
+  on: !!(apiKey && projectId), busy: false,
+  get user() { return store.get('user'); },
+  get fam() { return store.get('fam'); },
+  // The family's key: long and random, passed from the master's phone to everyone who joins.
+  makeFam() { if (!this.fam) store.set('fam', hex(crypto.getRandomValues(new Uint8Array(16)))); return this.fam; },
+  heardFam(f) { if (typeof f === 'string' && /^[0-9a-f]{32}$/.test(f) && f !== this.fam && !this.user) { store.set('fam', f); return true; } return false; },
+
+  async ids(name, pin) {
+    const n = name.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim(), id = hex(await crypto.subtle.digest('SHA-256', enc.encode(this.fam + '|' + n))).slice(0, 32);
+    const k = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveBits']);
+    return { email: `p${id}@lamma.example`, password: hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(id), iterations: 60000 }, k, 256)) };
+  },
+  async call(url, opt = {}) {
+    let r; try { r = await fetch(url, opt); } catch { throw new Error('offline'); }
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) return j;
+    const m = String(j.error?.message ?? r.status);
+    throw Object.assign(new Error(/EMAIL_EXISTS/.test(m) ? 'taken' : /INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(m) ? 'pin' : /TOO_MANY/.test(m) ? 'wait' : 'other'), { status: r.status, detail: m });
+  },
+  post(url, body, headers = {}) { return this.call(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }); },
+  async sign(kind, name, pin) {
+    const r = await this.post(`${AUTH}/accounts:${kind}?key=${apiKey}`, { ...(await this.ids(name, pin)), returnSecureToken: true });
+    return { uid: r.localId, name, refresh: r.refreshToken, token: r.idToken, until: Date.now() + (r.expiresIn - 120) * 1000 };
+  },
+  async signUp(name, av, pin) { const u = await this.sign('signUp', name, pin); store.set('user', { ...u, av }); await this.saveProfile(name, av); return this.flush(); },
+  async logIn(name, av, pin) { const u = await this.sign('signInWithPassword', name, pin); store.set('user', { ...u, av }); await this.saveProfile(name, av); return this.flush(); },
+  logOut() { store.set('user', null); },
+  async token() {
+    const u = this.user; if (!u) throw new Error('out');
+    if (u.until > Date.now()) return u.token;
+    const r = await this.post(`${TOKEN}/token?key=${apiKey}`, { grant_type: 'refresh_token', refresh_token: u.refresh });
+    store.set('user', { ...u, token: r.id_token, refresh: r.refresh_token, until: Date.now() + (r.expires_in - 120) * 1000 });
+    return r.id_token;
+  },
+  async saveProfile(name, av) {
+    const u = this.user; if (!this.on || !u) return;
+    await this.call(`${DB}/families/${this.fam}/players/${u.uid}`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + await this.token() },
+      body: JSON.stringify({ fields: { name: { stringValue: name }, av: { integerValue: String(av) } } }) });
+    store.set('user', { ...this.user, name, av });
+  },
+  async list(what) {
+    const out = []; let page = '';
+    do { const r = await this.call(`${DB}/families/${this.fam}/${what}?pageSize=300${page && '&pageToken=' + encodeURIComponent(page)}`); out.push(...(r.documents ?? [])); page = r.nextPageToken ?? ''; } while (page && out.length < 6000);
+    return out;
+  },
+  async profiles() { const l = (await this.list('players')).map(d => ({ name: d.fields?.name?.stringValue ?? '', av: +(d.fields?.av?.integerValue ?? 0) })).filter(p => p.name); store.set('profiles', l); return l; },
+
+  // Results wait on the phone until they can be saved, so nothing is lost if the signal or the login comes later.
+  queue(g) { const q = store.get('queue', []); if (!q.some(x => x.id === g.id)) store.set('queue', [...q, g].slice(-300)); return this.flush(); },
+  async flush() {
+    if (!this.on || !this.user || !this.fam || this.busy) return;
+    this.busy = true;
+    try {
+      for (let g; (g = store.get('queue', [])[0]);) {          // read afresh each time: a game may finish while another is saving
+        try { await this.post(`${DB}/families/${this.fam}/games?documentId=${g.id}`, { fields: { t: { integerValue: String(g.t) }, j: { stringValue: JSON.stringify(g) } } }, { authorization: 'Bearer ' + await this.token() }); }
+        catch (e) { if (e.status !== 409) throw e; }                    // 409: already saved
+        store.set('queue', store.get('queue', []).filter(x => x.id !== g.id));
+      }
+    } catch (e) { console.warn('scores not saved yet', e.detail ?? e.message); } finally { this.busy = false; }
+  },
+  async games() { const l = (await this.list('games')).map(d => { try { return JSON.parse(d.fields.j.stringValue); } catch { return null; } }).filter(g => g?.id && Array.isArray(g.p)); store.set('cloudgames', l); return l; },
+};

@@ -2,7 +2,7 @@
 
 Family game night in the browser. One person (the master) opens a room, everyone joins with a six-digit code, and all phones play together. "Lamma" is a working name.
 
-**Games:** Letter Rush (name, food, country, city…), Big Quiz, Family Forecast, Blind Draw, Count Us In, Odd Face Out, Blink, Who's First?
+**Games:** Letter Rush (name, food, country, city…), Family Quiz (written by one of the family), Big Quiz, Family Forecast, Blind Draw, Count Us In, Odd Face Out, Blink, Who's First?
 
 ## How it works
 - Plain files, no build step, no server, no accounts. Any static host works, but it must be https.
@@ -10,7 +10,9 @@ Family game night in the browser. One person (the master) opens a room, everyone
 - Phones find each other through free public message relays (`js/net.js`). Messages are encrypted with a key made from the room code, so anyone who has the code could read that room.
 - If the master's phone disappears for 20 seconds in a game (60 between games), any phone can take over. Finished scores survive; the game in progress ends.
 - `sw.js` always fetches the newest files and keeps a copy for when there's no signal. It also keeps this folder separate from the Who's First? helper one level up.
-- Records are kept only in each phone's browser. Clearing the browser's data clears them.
+- To have someone write the Family Quiz, send them the page address followed by `#write`. They send it back by WhatsApp or from inside the room, and sit that game out. The master never sees the answers.
+- Rankings: points per game (after 3 games, a mini game counts as half), total points, games won or games played. Missing a game never lowers an average.
+- Scores stay on each phone until a free Firebase project is filled in at `js/cloud-config.js`. Then people can log in with a name and 4-digit PIN and see scores on any phone. `firestore.rules` holds the database's security rules. To reset a forgotten PIN, delete that login in the Firebase console and make the profile again.
 
 ## Where things are
 | File | What it does |

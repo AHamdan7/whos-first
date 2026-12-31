@@ -1,0 +1,83 @@
+// Logging in, profiles, rankings, and the page where someone writes the family quiz.
+import { html, useState, useEffect, t, pickL, prefs, Food, Plate, Seg, Sure, Icon } from './ui.js';
+import { GAME_TEXT } from './i18n.js';
+import { FOOD_NAMES } from './art.js';
+import { cleanQuiz } from './games.js';
+import { digits } from './util.js';
+import { store } from './session.js';
+import { cloud } from './cloud.js';
+import { merge, people, ranking, same, shown, MIN } from './results.js';
+import { pack } from './quizfile.js';
+
+export const wa = text => 'https://wa.me/?text=' + encodeURIComponent(text);
+export const page = hash => location.origin + location.pathname + '#' + hash;
+const Top = ({ title, back }) => html`<header class="bar"><button class="tool sq" aria-label=${t('back')} onClick=${back}><${Icon} n="back" /></button><h2>${title}</h2></header>`;
+const allGames = () => merge(store.get('games', []), store.get('cloudgames', []));
+
+export function Login({ me, done, back }) {
+  const [list, setList] = useState(store.get('profiles', [])), [who, setWho] = useState(null), [neu, setNeu] = useState(false), [name, setName] = useState(me.name), [av, setAv] = useState(me.av), [pin, setPin] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  useEffect(() => { if (cloud.fam) cloud.profiles().then(l => { setList(l); if (!l.length) setNeu(true); }, () => setErr('offline')); }, []);
+  if (!cloud.fam) return html`<main><${Top} title=${t('login')} back=${back} /><div class="center grow"><p class="big">${t('needFam')}</p></div></main>`;
+  const p = digits(pin).replace(/\D/g, '').slice(0, 4), form = neu || who, ok = p.length === 4 && (who || name.trim());
+  const go = async e => {
+    e.preventDefault(); if (!ok || busy) return; setBusy(true); setErr('');
+    try { const n = who ? who.name : name.trim(), a = who ? who.av : av; await (who ? cloud.logIn(n, a, p) : cloud.signUp(n, a, p)); done(n, a); }
+    catch (x) { setErr(x.message); setPin(''); } setBusy(false);
+  };
+  return html`<main class="whoami"><${Top} title=${t(neu ? 'newProfile' : 'login')} back=${() => form && list.length ? (setWho(null), setNeu(false), setErr(''), setPin('')) : back()} />
+    ${err && html`<p class="note" role="alert">${t({ taken: 'eTaken', pin: 'ePin', wait: 'eWait', offline: 'eOffline' }[err] ?? 'eOther')}</p>`}
+    ${!form ? html`<p class="ask"><b>${t('whoAreYou')}</b></p><div class="whos">${list.map(x => html`<button key=${x.name} onClick=${() => { setWho(x); setErr(''); }}><${Plate} i=${x.av} /><b><bdi>${x.name}</bdi></b></button>`)}</div><button class="go alt" onClick=${() => setNeu(true)}>${t('newProfile')}</button>`
+      : html`<form onSubmit=${go}><div class="hero"><${Plate} i=${who?.av ?? av} /><b dir="auto">${who?.name ?? name}</b></div>
+      ${neu && html`<label class="field"><span>${t('yourName')}</span><input id="l-name" dir="auto" maxlength="16" autocomplete="off" value=${name} onInput=${e => setName(e.target.value)} /></label><div class="foods">${FOOD_NAMES.map((n, i) => html`<button type="button" key=${i} aria-label=${pickL(n)} aria-pressed=${av === i} onClick=${() => setAv(i)}><${Food} i=${i} /></button>`)}</div>`}
+      <label class="field code"><span>${t(neu ? 'pickPin' : 'pin')}</span><input id="l-pin" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" maxlength="4" value=${p} onInput=${e => setPin(e.target.value)} />${neu && html`<small>${t('pinHint')}</small>`}</label>
+      <div class="dockgo"><button class="go" disabled=${!ok || busy}>${t(busy ? 'oneSec' : neu ? 'makeProfile' : 'login')}</button></div></form>`}</main>`;
+}
+
+function useGames() {
+  const [games, set] = useState(allGames()), [state, setState] = useState(cloud.on && cloud.fam ? 'load' : '');
+  useEffect(() => { if (cloud.on && cloud.fam) cloud.flush().then(() => cloud.games()).then(() => { set(allGames()); setState(''); }, () => setState('offline')); }, []);
+  return [games, state];
+}
+const val = (r, by) => by === 'avg' ? r.avg.toFixed(1) : r[by];
+
+export function Rankings({ me, back, open }) {
+  const [games, state] = useGames(), [by, setBy] = useState('avg'), [when, setWhen] = useState('all'), [game, setGame] = useState('all');
+  const list = ranking(games, by, { when, game }), mine = list.find(r => r.k === same(me.name)), top = list.slice(0, shown(list.length)), kinds = [...new Set(games.map(g => g.game))].filter(k => GAME_TEXT[k]);
+  return html`<main class="records"><${Top} title=${t('rankings')} back=${back} />
+    ${!games.length ? html`<div class="center"><div class="target"><${Food} i=${8} mood=${1} /></div><p class="big">${t(state === 'load' ? 'oneSec' : 'noRecords')}</p></div>` : html`
+      <div class="tabs" role="group" aria-label=${t('sortBy')}>${['avg', 'pts', 'wins', 'played'].map(k => html`<button key=${k} aria-pressed=${by === k} onClick=${() => setBy(k)}>${t('by_' + k)}</button>`)}</div>
+      <${Seg} label=${t('when')} value=${when} set=${setWhen} items=${[['all', t('allTime')], ['last', t('lastNight')]]} />
+      <label class="opt"><span>${t('whichGame')}</span><select id="r-game" value=${game} onChange=${e => setGame(e.target.value)}><option value="all">${t('allGames')}</option>${kinds.map(k => html`<option key=${k} value=${k}>${pickL(GAME_TEXT[k].name)}</option>`)}</select></label>
+      ${state === 'offline' && html`<p class="note">${t('oldScores')}</p>`}
+      ${top.length ? html`<ol class="ranks" key=${by + when + game}>${top.map((r, i) => html`<li key=${r.k} class=${`${r.place === 1 ? 'first' : ''} ${r === mine ? 'me' : ''}`} style=${`--i:${i}`}><strong>${r.place}</strong><${Plate} i=${r.av} mood=${r.place === 1 ? 2 : 0} /><span><b><bdi>${r.n}</bdi></b><small>${t('playedN', r.played)}</small></span><em>${val(r, by)}</em></li>`)}</ol>` : html`<p class="big mid">${t('playMore', MIN)}</p>`}
+      ${mine && !top.includes(mine) && html`<p class="mine"><${Food} i=${mine.av} /><span>${t('yourPlace', mine.place)}</span><b>${val(mine, by)}</b></p>`}
+      ${by === 'avg' && html`<p class="soft">${t('avgTip', MIN)}</p>`}`}
+    ${cloud.on ? html`<button class="go alt" onClick=${open}>${t(cloud.user ? 'myProfile' : 'login')}</button>` : html`<p class="soft">${t('recordsTip')}</p>`}</main>`;
+}
+
+export function Profile({ me, back, out }) {
+  const [games] = useGames(), u = cloud.user, r = people(games).find(p => p.k === same(u?.name ?? me.name)), box = (k, v) => html`<div><strong>${v}</strong><span>${t(k)}</span></div>`, place = r && ranking(games, 'avg').find(p => p.k === r.k)?.place;
+  return html`<main class="records"><${Top} title=${t('myProfile')} back=${back} /><div class="hero"><${Plate} i=${u?.av ?? me.av} /><b dir="auto">${u?.name ?? me.name}</b>${place && html`<span>${t('yourPlace', place)}</span>`}</div>
+    ${r ? html`<div class="stats">${box('by_avg', r.avg.toFixed(1))}${box('by_pts', r.pts)}${box('by_wins', r.wins)}${box('by_played', r.played)}</div>
+      <section><h3>${t('byGame')}</h3><ul class="champs">${Object.entries(r.best).filter(([k]) => GAME_TEXT[k]).map(([k, b]) => html`<li key=${k} class=${'plain g-' + k}><b>${pickL(GAME_TEXT[k].name)}</b><span>${t('bestScore', b.top)}</span><span>${t('winsOf', b.wins, b.played)}</span></li>`)}</ul></section>` : html`<p class="big mid">${t('noGames')}</p>`}
+    <${Sure} cls="link" go=${out}>${t('logOut')}</${Sure}></main>`;
+}
+
+// The quiz writer: one question at a time, saved on this phone with every keystroke.
+const SIZE = 20, blank = () => ({ q: '', o: ['', '', '', ''] });
+export const myQuiz = () => cleanQuiz(store.get('myquiz'));
+export function Writer({ me, back, use }) {
+  const [z, setZ] = useState(() => { const s = store.get('myquiz'); return { name: s?.name || me.name, secs: s?.secs ?? 20, t: s?.t ?? 0, list: [...(s?.list ?? []), ...Array(SIZE).fill(0).map(blank)].slice(0, Math.max(SIZE, s?.list?.length ?? 0)) }; }), [i, setI] = useState(0), [link, setLink] = useState('');
+  const keep = n => { n.t = Date.now(); setZ(n); store.set('myquiz', n); setLink(''); }, q = z.list[i], set = (k, v) => keep({ ...z, list: z.list.map((x, n) => n !== i ? x : k === 'q' ? { ...x, q: v } : { ...x, o: x.o.map((o, m) => m === k ? v : o) }) });
+  const okay = x => !!(x.q.trim() && x.o[0].trim() && x.o[1].trim()), begun = x => x.q.trim() || x.o.some(o => o.trim()), n = z.list.filter(okay).length, half = z.list.map((x, k) => begun(x) && !okay(x) ? k + 1 : 0).filter(Boolean);
+  useEffect(() => { let live = true; const c = n && z.name.trim() && cleanQuiz(z); if (c) pack(c).then(s => live && setLink(page('quiz-' + s))); return () => { live = false; }; }, [z]);
+  const field = (k, label, max, more = '') => html`<label class=${'field ' + more}><span>${label}</span><input id=${`z-${k}`} dir="auto" autocomplete="off" maxlength=${max} value=${k === 'q' ? q.q : q.o[k]} onInput=${e => set(k, e.target.value)} /></label>`;
+  return html`<main class="writer"><${Top} title=${t('writeQuiz')} back=${back} /><p>${t('writeTip')}</p>
+    <label class="field"><span>${t('yourName')}</span><input id="z-name" dir="auto" maxlength="16" autocomplete="off" value=${z.name} onInput=${e => keep({ ...z, name: e.target.value })} /></label>
+    <div class="nums-strip" role="group" aria-label=${t('questions')}>${z.list.map((x, k) => html`<button key=${k} class=${okay(x) ? 'ok' : begun(x) ? 'half' : ''} aria-current=${k === i} onClick=${() => setI(k)}>${k + 1}</button>`)}</div>
+    <section class="card" key=${i}><h3>${t('qOf', i + 1, z.list.length)}</h3>${field('q', t('ownQ'), 160)}${field(0, t('ownRight'), 70, 'right')}${field(1, t('ownWrong'), 70)}${field(2, t('wrongMore'), 70)}${field(3, t('wrongMore'), 70)}
+      <div class="row two"><button class="ghost" disabled=${!i} onClick=${() => setI(i - 1)}>${t('prevQ')}</button><button class="go" disabled=${i >= z.list.length - 1} onClick=${() => setI(i + 1)}>${t('nextQ')}</button></div></section>
+    <${Seg} label=${t('secsEach')} value=${z.secs} set=${v => keep({ ...z, secs: v })} items=${[[15, '15'], [20, '20'], [30, '30']]} />
+    <p class="big mid">${t('readyN', n, z.list.length)}</p>${half.length > 0 && html`<p class="note">${t('halfDone', half.join(prefs.L ? '، ' : ', '))}</p>`}
+    <div class="stack">${use && html`<button class="go" disabled=${!link} onClick=${() => use(cleanQuiz(z))}>${t('useQuiz')}</button>`}${link ? html`<a class=${'go' + (use ? ' alt' : '')} target="_blank" rel="noopener" href=${wa(t('quizMsg', n) + '\n' + link)}>${t('sendQuiz')}</a>` : html`<button class="go" disabled>${t('sendQuiz')}</button>`}<p class="soft mid">${t('sendTip')}</p></div></main>`;
+}

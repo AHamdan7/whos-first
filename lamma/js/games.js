@@ -1,7 +1,7 @@
 // The rules of every game. Pure logic: the room calls these, the screens only draw what view() hands out.
 // enter(G, step, env) sets a step up and returns how long it lasts in ms (0 = wait for the master).
 // act() returns false (ignored), true (kept, still playing), 'in' (this player is done) or { go, in, cut }.
-import { int, shuffle, norm, startsWith, rng } from './util.js';
+import { int, shuffle, norm, startsWith, fits, rng } from './util.js';
 import { CATS, LETTERS, QUIZ, PACKS, FORECAST, COUNT, DRAW, BOT_WORDS } from './content.js';
 
 export const FOODS = 15;
@@ -22,10 +22,10 @@ function deal(key, list, n, env) {
 }
 
 const letters = {
-  cap: 100, first: 'spin', paced: ['write', 'check'],
+  cap: 100, first: 'spin', paced: ['write'],
   init(cfg, env) {
     const all = Object.keys(CATS), cats = all.filter(c => (cfg.cats ?? all).includes(c));
-    return { of: int(cfg.rounds, 1, 6, 3), cats: cats.length >= 3 ? cats : all, script: LETTERS[cfg.script] ? cfg.script : 'both', secs: int(cfg.secs, 45, 240, 120), only: cfg.only ?? null, ci: 0 };
+    return { of: int(cfg.rounds, 1, 6, 2), cats: cats.length >= 3 ? cats : all, script: LETTERS[cfg.script] ? cfg.script : 'both', secs: int(cfg.secs, 45, 240, 120), only: cfg.only ?? null, ci: 0 };
   },
   enter(G, step, env) {
     if (step === 'spin') {
@@ -38,7 +38,7 @@ const letters = {
     }
     if (step === 'write') return G.secs * 1000;
     if (step === 'hold') return 1600;
-    if (step === 'check') return 15000;
+    if (step === 'check') return 0;              // no clock: the family talks it over, and the master moves on
     for (const id in G.ans) { const s = G.cats.reduce((a, c) => a + this.points(G, c, id, env), 0); G.gain[id] = s; add(G, id, s); }
     return 8000;
   },
@@ -57,7 +57,7 @@ const letters = {
   need: env => Math.max(2, Math.ceil(env.on.length / 3)),
   valid(G, c, id, env) {
     const t = this.text(G, c, id);
-    return !!t && startsWith(t, G.L) && (G.doubts[c]?.[id]?.length ?? 0) < this.need(env);
+    return !!t && fits(t, G.L) && (G.doubts[c]?.[id]?.length ?? 0) < this.need(env);
   },
   points(G, c, id, env) {
     const set = G.fixed[c]?.[id];
@@ -72,10 +72,10 @@ const letters = {
       for (const c of G.cats) d[c] = String(a.d[c] ?? '').slice(0, 40);
       G.ans[id] = d;
       if (G.step === 'write' && a.stop) {
-        if (!G.cats.every(c => startsWith(d[c], G.L))) return true;
+        if (!G.cats.every(c => fits(d[c], G.L))) return true;
         if (G.stop) return 'in';
         G.stop = id; env.stat(id, 'letters', 1);
-        return { in: true, cut: 15000 };
+        return { in: true, cut: 10000 };
       }
       return G.step === 'hold' ? 'in' : true;
     }
@@ -87,13 +87,14 @@ const letters = {
       return true;
     }
     if (a.fix && id === env.hostId && this.text(G, c, a.fix)) { (G.fixed[c] ??= {})[a.fix] = [0, 5, 10].includes(a.p) ? a.p : 0; return true; }
+    if (a.ok && id === env.hostId) return { go: this.next(G) };
     return a.ok ? 'in' : false;
   },
   view(G, env) {
     const v = { L: G.L, cats: G.cats, script: G.script, stop: G.stop };
     if (G.step === 'check') {
       const c = G.cats[G.ci];
-      Object.assign(v, { ci: G.ci, cat: c, need: this.need(env), rows: this.rows(G, c).map(id => ({ id, t: this.text(G, c, id), p: this.points(G, c, id, env), d: G.doubts[c]?.[id] ?? [], bad: !startsWith(this.text(G, c, id), G.L) }))
+      Object.assign(v, { ci: G.ci, cat: c, need: this.need(env), rows: this.rows(G, c).map(id => ({ id, t: this.text(G, c, id), p: this.points(G, c, id, env), d: G.doubts[c]?.[id] ?? [], bad: !startsWith(this.text(G, c, id), G.L), short: !fits(this.text(G, c, id), G.L) }))
         .sort((x, y) => y.p - x.p || norm(x.t).localeCompare(norm(y.t))) });
     }
     if (G.step === 'tally') v.gain = G.gain;
@@ -108,6 +109,50 @@ const letters = {
     }
     return G.step === 'hold' ? { d: G.ans[id] ?? {} } : G.step === 'check' ? { ok: 1 } : null;
   },
+};
+
+// A quiz somebody in the family wrote. Faster right answers earn more, and a run of them earns extra. The writer sits out.
+export function cleanQuiz(x) {
+  if (!x || !Array.isArray(x.list)) return null;
+  const s = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+  const list = x.list.slice(0, 40).map(q => ({ q: s(q?.q, 160), o: (Array.isArray(q?.o) ? q.o : []).slice(0, 4).map(o => s(o, 70)) }))
+    .filter(q => q.q && q.o[0] && q.o[1]).map(q => ({ q: q.q, o: q.o.filter(Boolean) }));
+  return list.length ? { name: s(x.name, 16), secs: [15, 20, 30].includes(x.secs) ? x.secs : 20, t: Number(x.t) || 0, list } : null;
+}
+const family = {
+  cap: 100, first: 'read', paced: [],
+  init(cfg) { const z = cleanQuiz(cfg.quiz) ?? { list: [], secs: 20 }; return { of: z.list.length, list: z.list, secs: z.secs, by: z.name ?? '', run: {} }; },
+  enter(G, step, env) {
+    if (step === 'read') {
+      const { q, o } = G.list[G.round - 1], order = shuffle(o.map((_, i) => i), env.rnd);
+      Object.assign(G, { q, o: order.map(i => o[i]), c: order.indexOf(0), pick: {}, won: {} });
+      return 4000;
+    }
+    if (step === 'ask') return G.secs * 1000;
+    G.right = Object.keys(G.pick).filter(id => G.pick[id].c === G.c);
+    for (const id of Object.keys(G.run)) if (!G.right.includes(id)) G.run[id] = 0;
+    for (const id of G.right) {
+      const run = G.run[id] = (G.run[id] ?? 0) + 1;
+      G.won[id] = Math.round(1000 - 500 * G.pick[id].ms / (G.secs * 1000)) + Math.min(run - 1, 5) * 100;
+      add(G, id, G.won[id]); env.stat(id, 'quiz', 1);
+    }
+    return 8000;
+  },
+  next: G => ({ read: 'ask', ask: 'reveal', reveal: 'round' })[G.step],
+  act(G, id, a, env) {
+    if (G.step !== 'ask' || G.pick[id] || !(a.c >= 0 && a.c < G.o.length)) return false;
+    // Timed on the player's own phone, so a slow connection costs nothing, but never more generous than it was sent.
+    const here = Math.max(0, G.secs * 1000 - env.left);
+    G.pick[id] = { c: a.c | 0, ms: Number.isFinite(a.ms) ? Math.min(here, Math.max(0, a.ms)) : here };
+    return 'in';
+  },
+  view(G) {
+    const v = { q: G.q, by: G.by };
+    if (G.step !== 'read') v.o = G.o;
+    if (G.step === 'reveal') Object.assign(v, { c: G.c, right: G.right, won: G.won, run: G.run, pts: G.pts, n: tally(G.o.length, Object.values(G.pick).map(p => p.c)) });
+    return v;
+  },
+  bot: (G, id, env) => G.step === 'ask' ? { c: env.rnd() < .6 ? G.c : Math.floor(env.rnd() * G.o.length) } : null,
 };
 
 const quiz = {
@@ -351,4 +396,4 @@ const buzz = {
   bot: (G, id, env, seen) => G.step === 'open' && seen > 1 && env.rnd() < .3 ? { t: env.now, e: 20 } : null,
 };
 
-export const GAMES = { letters, quiz, forecast, draw, count, odd, blink, buzz };
+export const GAMES = { letters, family, quiz, forecast, draw, count, odd, blink, buzz };

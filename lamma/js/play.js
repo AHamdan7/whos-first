@@ -1,7 +1,8 @@
 // What each game looks like on a phone. Every component gets S (the evening), g (the game), me (id or null) and act().
+import { shown } from './results.js';
 import { html, useState, useEffect, useRef, t, pickL, prefs, Bi, Food, Plate, Face, Progress, useClock, Count, Confetti } from './ui.js';
 import { CATS } from './content.js';
-import { startsWith, digits } from './util.js';
+import { startsWith, fits, digits } from './util.js';
 import { oddGrid } from './games.js';
 import { stamp, now } from './net.js';
 import { play, buzzPhone } from './sound.js';
@@ -24,10 +25,10 @@ function Letters({ S, g, me, act }) {
   return html`<div class="check"><div class="row"><h2><${Bi} t=${CATS[g.cat]} /></h2><${Letter} L=${g.L} cls="small" /></div>
     <ul>${g.rows.map((r, i) => { const p = who(S, r.id), on = r.d.includes(me);
       return html`<li key=${g.cat + r.id} class=${r.p ? '' : 'zero'} style=${`--i:${i}`}><${Food} i=${p.av} mood=${r.p === 10 ? 0 : r.p ? 2 : 3} />
-        <button class=${`ans ${on ? 'doubt' : ''}`} disabled=${!me || r.id === me} aria-pressed=${on} onClick=${() => act({ doubt: r.id })}><b><bdi>${r.t}</bdi></b><small><bdi>${p.name}</bdi>${r.bad ? ` · ${t('notLetter', g.L.en || g.L.ar[0])}` : r.d.length ? ` · ${t('doubts', r.d.length)}` : ''}</small></button>
+        <button class=${`ans ${on ? 'doubt' : ''}`} disabled=${!me || r.id === me} aria-pressed=${on} onClick=${() => act({ doubt: r.id })}><b><bdi>${r.t}</bdi></b><small><bdi>${p.name}</bdi>${r.bad ? ` · ${t('notLetter', g.L.en || g.L.ar[0])}` : r.short ? ` · ${t('tooShort')}` : r.d.length ? ` · ${t('doubts', r.d.length)}` : ''}</small></button>
         ${host ? html`<button class="pt" onClick=${() => act({ fix: r.id, p: r.p === 10 ? 5 : r.p === 5 ? 0 : 10 })}>${r.p}</button>` : html`<span class="pt">${r.p}</span>`}</li>`; })}</ul>
-    <p class="soft">${t('checkTip', g.need)}${host ? ' ' + t('checkMaster') : ''}</p>
-    ${me && (g.got.includes(me) ? html`<${Wait} S=${S} />` : html`<button class="go" onClick=${() => act({ ok: 1 })}>${t('looksRight')}</button>`)}</div>`;
+    <p class="ask"><b>${t('talk', who(S, S.host).name)}</b></p><p class="soft">${t('checkTip', g.need)}${host ? ' ' + t('checkMaster') : ''}</p>
+    ${host ? html`<${Progress} S=${S} /><button class="go" onClick=${() => act({ ok: 1 })}>${t('nextBox')}</button>` : me && (g.got.includes(me) ? html`<${Wait} S=${S} />` : html`<button class="go" onClick=${() => act({ ok: 1 })}>${t('looksRight')}</button>`)}</div>`;
 }
 function LetterForm({ S, g, me, act }) {
   const key = S.nightId + g.tok.split('.')[1] + '.' + g.round;
@@ -37,10 +38,10 @@ function LetterForm({ S, g, me, act }) {
   useEffect(() => { if (g.step === 'hold' && me) { clearTimeout(timer.current); push(); } }, [g.step]);
   useEffect(() => () => clearTimeout(timer.current), []);
   if (!me) return html`<div class="center"><${Letter} L=${g.L} cls=${`giant ${g.L.ar.length > 1 ? 'wide' : ''}`} /><${Progress} S=${S} /></div>`;
-  const ok = g.cats.filter(c => startsWith(draft.d[c], g.L)).length;
+  const ok = g.cats.filter(c => fits(draft.d[c], g.L)).length;
   const type = (c, v) => { draft.d[c] = v; bump(n => n + 1); clearTimeout(timer.current); timer.current = setTimeout(push, 700); };
   return html`<div class="write"><div class="row"><${Letter} L=${g.L} /><p class="soft grow">${g.stop ? html`<strong>${g.stop === me ? t('youStopped') : t('stopped', who(S, g.stop).name)}</strong>` : t('filled', ok, g.cats.length)}</p></div>
-    <div class="boxes" ref=${box}>${g.cats.map((c, i) => { const v = draft.d[c] ?? '', good = startsWith(v, g.L);
+    <div class="boxes" ref=${box}>${g.cats.map((c, i) => { const v = draft.d[c] ?? '', good = fits(v, g.L);
       return html`<label key=${c} class=${good ? 'good' : v.trim() ? 'bad' : ''}><${Bi} t=${CATS[c]} /><input id=${'w-' + c} dir="auto" value=${v} disabled=${done || g.step === 'hold'} maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint=${i < g.cats.length - 1 ? 'next' : 'done'}
         onInput=${e => type(c, e.target.value)} onKeyDown=${e => { if (e.key === 'Enter') { const n = box.current.querySelectorAll('input')[i + 1]; n ? n.focus() : e.target.blur(); } }} /></label>`; })}</div>
     ${done ? html`<${Progress} S=${S} />` : html`<button class="go stop" disabled=${ok < g.cats.length || g.step === 'hold'} onClick=${() => { clearTimeout(timer.current); push({ stop: 1 }); buzzPhone(60); }}>${g.stop ? t('done') : t('stop')}</button>`}</div>`;
@@ -56,6 +57,19 @@ function Quiz({ S, g, me, act }) {
       ${rev && html`<i style=${`transform:scaleX(${g.n[i] / all})`} />`}<${Bi} t=${o} />${rev && html`<em>${g.n[i]}</em>`}</button>`)}</div>
     ${rev ? html`<div class="center rise">${me && html`<p class="big">${right ? t('gotIt') : pick === null && !g.got.includes(me) ? t('noAnswer') : t('missed')}</p>`}<h3>${t('knew')}</h3><${People} S=${S} ids=${g.right} /></div>`
       : sent || !me ? html`<${Wait} S=${S} text=${me ? null : ' '} />` : html`<button class=${`x2 ${x2 && !used ? 'on' : ''}`} aria-pressed=${x2} disabled=${used} onClick=${() => { dbl(!x2); play.tap(); }}><b>×2</b> ${used ? t('doubleUsed') : t('double')}</button>`}</div>`;
+}
+
+// Family Quiz
+function FamilyQuiz({ S, g, me, act }) {
+  const [pick, set] = useState(null), rev = g.step === 'reveal', all = rev ? Math.max(1, ...g.n) : 1, right = rev && g.right.includes(me), sent = pick !== null || g.got.includes(me), writer = g.sit.length > 0 && !me;
+  useEffect(() => { if (rev && me) right ? play.good() : play.miss(); }, [rev]);
+  const top = rev ? Object.entries(g.pts).sort((a, b) => b[1] - a[1]).slice(0, shown(S.players.length - g.sit.length)) : [];
+  if (g.step === 'read') return html`<div class="center"><h2 class="q bigq"><bdi>${g.q}</bdi></h2><p class="soft">${t('getSet')}</p></div>`;
+  return html`<div class="quiz"><h2 class="q"><bdi>${g.q}</bdi></h2>
+    <div class="opts">${g.o.map((o, i) => html`<button key=${i} class=${`o${i} ${pick === i ? 'on' : ''} ${rev ? i === g.c ? 'yes' : 'no' : sent && pick !== i ? 'dim' : ''}`} disabled=${!me || sent || rev} onClick=${() => { set(i); act({ c: i, ms: Math.round(g.dur - (g.end - performance.now())) }); play.tap(); buzzPhone(20); }}>${rev && html`<i style=${`transform:scaleX(${g.n[i] / all})`} />`}<span><bdi>${o}</bdi></span>${rev && html`<em>${g.n[i]}</em>`}</button>`)}</div>
+    ${rev ? html`<div class="center rise">${me && html`<p class="big">${right ? `+${g.won[me]}` : pick === null && !g.got.includes(me) ? t('noAnswer') : t('missed')}${right && g.run[me] > 1 && html` <small>${t('inRow', g.run[me])}</small>`}</p>`}
+        ${top.length > 0 && html`<h3>${t('leaders')}</h3><ol class="queue">${top.map(([id, n]) => html`<li key=${id}><${Food} i=${who(S, id).av} /><b><bdi>${who(S, id).name}</bdi></b><strong>${n.toLocaleString('en')}</strong></li>`)}</ol>`}${me && !top.some(([id]) => id === me) && html`<p>${t('youHave', (g.pts[me] ?? 0).toLocaleString('en'))}</p>`}</div>`
+      : writer && g.sit.includes(S.mine) ? html`<${Wait} S=${S} text=${t('youWrote')} />` : sent || !me ? html`<${Wait} S=${S} text=${me ? null : ' '} />` : null}</div>`;
 }
 
 // Family Forecast
@@ -152,6 +166,6 @@ function Buzz({ S, g, me, act, clock }) {
     <button class=${`buzzer ${hit ? 'hit' : ''}`} disabled=${out || shut || !me} onPointerDown=${press} onKeyDown=${e => (e.key === 'Enter' || e.key === ' ') && press(e)}><span>${out ? t('buzzOut') : hit ? t('buzzed') : t('buzz')}</span></button></div>`;
 }
 
-export const SCREENS = { letters: Letters, quiz: Quiz, forecast: Forecast, count: CountUs, draw: Draw, odd: Odd, blink: Blink, buzz: Buzz };
+export const SCREENS = { letters: Letters, family: FamilyQuiz, quiz: Quiz, forecast: Forecast, count: CountUs, draw: Draw, odd: Odd, blink: Blink, buzz: Buzz };
 // Steps that share one key keep what was typed or drawn while the clock runs out.
-export const stepKey = g => g.id === 'letters' && (g.step === 'write' || g.step === 'hold') || g.id === 'draw' && (g.step === 'draw' || g.step === 'hold') || g.id === 'odd' && g.step !== 'reveal' || g.id === 'quiz' || g.id === 'forecast' || g.id === 'blink' && g.step !== 'look' || g.id === 'buzz' && (g.step === 'open' || g.step === 'settle') ? `${g.tok.split('.')[1]}.${g.round}.a` : g.tok;
+export const stepKey = g => g.id === 'letters' && (g.step === 'write' || g.step === 'hold') || g.id === 'draw' && (g.step === 'draw' || g.step === 'hold') || g.id === 'odd' && g.step !== 'reveal' || g.id === 'quiz' || g.id === 'family' && g.step !== 'read' || g.id === 'forecast' || g.id === 'blink' && g.step !== 'look' || g.id === 'buzz' && (g.step === 'open' || g.step === 'settle') ? `${g.tok.split('.')[1]}.${g.round}.a` : g.tok;

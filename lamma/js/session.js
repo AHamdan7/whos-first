@@ -2,6 +2,7 @@
 import { Room, newer } from './room.js';
 import { Link, Clock, now } from './net.js';
 import { uid, shuffle } from './util.js';
+import { QUIZ } from './content.js';
 
 export const store = {
   get(k, d = null) { try { return JSON.parse(localStorage.getItem('lamma-' + k)) ?? d; } catch { return d; } },
@@ -37,14 +38,18 @@ export class Session {
   create(me) {
     const code = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000);
     this.begin('host', me, code);
-    const room = new Room({ ...this.opts(), hostId: me.id }); room.join(me); this.run(room);
+    const room = new Room({ ...this.opts(), hostId: me.id }); room.join(me); this.fetchQuiz(room); this.run(room);
   }
-  resume(me, saved) { this.begin('host', { ...me, id: JSON.parse(saved.dump).hostId }, saved.code); this.run(Room.load(saved.dump, this.opts())); }
+  resume(me, saved) { this.begin('host', { ...me, id: JSON.parse(saved.dump).hostId }, saved.code); const room = Room.load(saved.dump, this.opts()); this.fetchQuiz(room); this.run(room); }
+  // A quiz opened from a link waits on this phone until its owner is running a room.
+  fetchQuiz(room = this.room) { const z = store.get('fquiz'); if (room && this.mode === 'host' && z && (z.t ?? 0) >= (room.fq?.t ?? 0)) room.setQuiz(z, z.by); }
+  giveQuiz(z) { if (this.room) { store.set('fquiz', { ...z, by: this.me.id }); return this.room.setQuiz(z, this.me.id); } const n = ++this.n, msg = { k: 'quiz', id: this.me.id, n, quiz: z }; this.box.set(n, { msg, at: performance.now(), keep: true }); this.link.send('h', msg); }
   join(me, code, tv = false) { this.begin(tv ? 'tv' : 'guest', me, code); if (!tv) store.set('last', { code, t: Date.now() }); }
   practise(me, crowd = 6) {
     this.begin('demo', me, '482913');
     const room = new Room({ ...this.opts(), hostId: me.id }); room.pace = 'normal'; room.join(me);
-    this.bots = shuffle(PRETEND).slice(0, crowd).map(name => ({ id: 'bot' + uid(), name })); this.run(room);
+    this.bots = shuffle(PRETEND).slice(0, crowd).map(name => ({ id: 'bot' + uid(), name }));
+    room.setQuiz({ name: this.bots[0].name, secs: 20, t: 1, list: shuffle(QUIZ).slice(0, 5).map(([, q, o]) => ({ q: q[0], o: o.map(x => x[0]) })) }, this.bots[0].id); this.run(room);
   }
   rejoinPractice({ dump, me, bots }) { this.begin('demo', me, '482913'); this.bots = bots; this.run(Room.load(dump, this.opts())); }
   takeOver() {
@@ -64,7 +69,7 @@ export class Session {
       const end = performance.now() + s.g.left;
       s.g.end = old && old.tok === s.g.tok && old.tv === s.g.tv ? Math.min(old.end, end) : end;
     }
-    if (s.g?.tok !== old?.tok) { this.box.clear(); this.sent = {}; }
+    if (s.g?.tok !== old?.tok) { for (const [k, v] of this.box) if (!v.keep) this.box.delete(k); this.sent = {}; }
     this.S = s; this.paint();
   }
   hello() { if (this.mode === 'guest') this.link.send('h', { k: 'join', id: this.me.id, name: this.me.name, av: this.me.av }); else this.link.send('h', { k: 'look', id: this.me.id }); }
@@ -96,6 +101,7 @@ export class Session {
     else if (m.k === 'look') link.send('p/' + id, { k: 'st', s: room.pub() });
     else if (m.k === 'hi') { room.hear(id); if (m.seq !== room.seq || m.epoch !== room.epoch) link.send('p/' + id, { k: 'st', s: room.pub() }); }
     else if (m.k === 'act') { room.hear(id); room.act(id, m.tok, m.a); this.unsaved = true; link.send('p/' + id, { k: 'ack', n: m.n }); }
+    else if (m.k === 'quiz') { if (room.players.some(p => p.id === id) && room.setQuiz(m.quiz, id)) store.set('fquiz', { ...m.quiz, by: id }); link.send('p/' + id, { k: 'ack', n: m.n }); }
     else if (m.k === 'ping') link.send('p/' + id, { k: 'pong', t0: m.t0, th: now() });
     else if (m.k === 'bye') room.away(id);
   }

@@ -2,16 +2,20 @@
 import { render } from '../vendor/preact.js';
 import { html, useState, useEffect, t, pickL, prefs, reduced, Bi, Food, Plate, Face, Table, Progress, Timer, Count, Confetti, Seg, Chips, Sure, Icon, useClock } from './ui.js';
 import { GAME_TEXT } from './i18n.js';
-import { GAMES, FOODS } from './games.js';
+import { GAMES, FOODS, cleanQuiz } from './games.js';
 import { PACKS, CATS } from './content.js';
 import { FOOD_NAMES } from './art.js';
 import { SCREENS, stepKey } from './play.js';
 import { Session, store } from './session.js';
 import { digits, uid } from './util.js';
 import { snd, unlock, play } from './sound.js';
+import { cloud } from './cloud.js';
+import { records, merge } from './results.js';
+import { unpack } from './quizfile.js';
+import { Login, Rankings, Profile, Writer, myQuiz, wa, page as pageLink } from './pages.js';
 
 const PREVIEW = !!window.LAMMA_PREVIEW, HOURS = 6 * 3600e3;
-const FULL = ['letters', 'quiz', 'forecast', 'draw'], MINI = ['count', 'odd', 'blink', 'buzz'];
+const FULL = ['letters', 'family', 'draw', 'forecast', 'quiz'], MINI = ['count', 'odd', 'blink', 'buzz'];
 Object.assign(prefs, { L: (navigator.language || '').startsWith('ar') ? 1 : 0 }, store.get('prefs', {}));
 const me = store.get('me') ?? { id: uid() + uid(), name: '', av: Math.floor(Math.random() * FOODS) };
 const ui = { page: 'home', code: '', sheet: null, shelf: false };
@@ -37,19 +41,24 @@ function follow() {
     if (S?.phase === 'game') play.swoosh();
     if (S?.phase === 'board' && last.phase === 'game' || S?.phase === 'final' && last.phase !== 'final') play.win();
     if (S?.phase === 'game') ui.shelf = false;
-    if (S?.phase === 'final' && session.mode !== 'demo' && session.mode !== 'tv') keepNight(S);
+    if (S && session.mode !== 'demo') keepScores(S);
     const at = S?.phase + (S?.g ? S.g.id + stepKey(S.g) : ''); if (at !== last.at) scrollTo(0, 0);
     last = { k, at, phase: S?.phase, g: S?.g?.id, n: S?.players.length };
   } else if (S && S.players.length > last.n) { play.pop(); last.n = S.players.length; }
+  if (S) shareFam(S);
   if (session.mode && document.visibilityState === 'visible') awake();
 }
 let lock, asking = false;
 async function awake() { if (lock && !lock.released || asking) return; asking = true; try { lock = await navigator.wakeLock?.request('screen'); } catch { /* not supported */ } asking = false; }
-function keepNight(S) {
-  const list = store.get('nights', []); if (!S.night.length) return;
-  const rec = { id: S.nightId, t: S.started, people: S.players.map(p => ({ n: p.name, av: p.av, pts: p.pts, title: S.titles?.[p.id] })), games: S.night.map(g => ({ id: g.id, win: g.win.map(id => S.players.find(p => p.id === id)?.name).filter(Boolean) })) };
-  store.set('nights', [...list.filter(n => n.id !== rec.id), rec].slice(-200));
+// Every phone keeps the results it saw. The master's phone also saves them for the whole family.
+function keepScores(S) {
+  if (!S.night.length) return;
+  const list = records(S), old = store.get('games', []), neu = list.filter(g => !old.some(o => o.id === g.id));
+  if (!neu.length) return;
+  store.set('games', merge(old, neu).slice(-600));
+  if (session.isHost) neu.forEach(g => cloud.queue(g));
 }
+function shareFam(S) { if (!cloud.on || session.mode === 'demo') return; if (session.isHost) { if (session.room.fam !== cloud.makeFam()) { session.room.fam = cloud.fam; session.room.touch(); } } else if (S.fam) cloud.heardFam(S.fam); }
 
 // Home and joining
 const guests = [0, 9, 4, 2, 8, 13].map((av, i) => ({ id: 'g' + i, av, on: true, mood: [0, 2, 0, 3, 0, 2][i] }));
@@ -63,7 +72,7 @@ function Home() {
       ${!PREVIEW && !fresh(host) && fresh(prev) && me.name && html`<button class="go" onClick=${() => { unlock(); session.join(me, prev.code); go('room'); }}>${t('carryJoin', fmt(prev.code))}</button>`}
       <button class="go" onClick=${() => go('who', { next: PREVIEW ? 'demo' : 'host' })}>${t('start')}</button>
       ${!PREVIEW && html`<button class="go alt" onClick=${() => go('who', { next: 'join' })}>${t('join')}</button><button class="link" onClick=${() => go('who', { next: 'demo' })}>${t('practise')}</button>`}
-      <button class="link" onClick=${() => go('records')}>${t('records')}</button></div>
+      <button class="link" onClick=${() => go('records')}>${t('rankings')}</button>${cloud.on && html`<button class="link" onClick=${() => go('me', { from: 'home' })}>${cloud.user ? html`${t('myProfile')} (<bdi>${cloud.user.name}</bdi>)` : t('login')}</button>`}</div>
     ${PREVIEW && html`<p class="soft">${t('preview')}</p>`}</main>`;
 }
 function Who() {
@@ -79,15 +88,21 @@ function Who() {
 }
 
 // The table
+// Between games: log in to keep your scores, and hand over a quiz written on this phone.
+function Extras({ S, my }) {
+  const [sent, setSent] = useState(false), z = my && session.mode !== 'demo' && myQuiz(), mine = S.quiz?.by === my?.id && S.quiz?.n === z?.list.length;
+  return html`${z && (mine ? html`<p class="soft mid">${t('gaveQuiz')}</p>` : html`<button class="go alt" onClick=${() => { setSent(true); session.giveQuiz(z); }}>${t(sent ? 'sending' : 'giveQuiz', z.list.length)}</button>`)}
+    ${my && cloud.on && !cloud.user && cloud.fam && session.mode !== 'demo' && html`<button class="link" onClick=${() => go('me', { from: 'room' })}>${t('saveScores')}</button>`}`;
+}
 function Lobby({ S, my }) {
   const [qr, setQr] = useState(false), [done, setDone] = useState(false), host = session.isHost, code = session.code, demo = session.mode === 'demo', master = S.players.find(p => p.id === S.host)?.name ?? '';
   const url = link(code);
   return html`<main class="lobby"><${Table} people=${S.players} me=${my?.id} tall=${1}>${qr ? html`<${Qr} text=${url} />` : html`<small>${t('code')}</small><strong class="codebig" dir="ltr">${fmt(code)}</strong><small>${t('atTable', S.players.filter(p => p.on).length)}</small>`}</${Table}>
     ${demo && html`<p class="soft mid">${t('preview')}</p>`}
     ${host ? html`<div class="stack">${!demo && html`<div class="row two"><a class="go alt" target="_blank" rel="noopener" href=${'https://wa.me/?text=' + encodeURIComponent(t('inviteMsg', url, fmt(code)))}>${t('invite')}</a><button class="go alt" onClick=${() => setQr(!qr)}>${t(qr ? 'hideQr' : 'showQr')}</button></div>
-        <button class="link" onClick=${() => navigator.clipboard?.writeText(url).then(() => { setDone(true); setTimeout(() => setDone(false), 2000); }, () => {})}>${t(done ? 'copied' : 'copy')}</button><p class="soft mid">${t('keepOpen')}</p>`}
+        <button class="link" onClick=${() => navigator.clipboard?.writeText(url).then(() => { setDone(true); setTimeout(() => setDone(false), 2000); }, () => {})}>${t(done ? 'copied' : 'copy')}</button><p class="soft mid">${t('keepOpen')}</p>`}<${Extras} S=${S} my=${my} />
       <button class="go" onClick=${() => { ui.shelf = true; paint(); }}>${t('pick')}</button></div>`
-      : html`<div class="stack"><p class="ask"><b>${t('waitStart', master)}</b></p>${my && html`<button class="go alt" onClick=${() => { ui.shelf = true; paint(); }}>${t('suggest')}</button>`}</div>`}</main>`;
+      : html`<div class="stack"><p class="ask"><b>${t('waitStart', master)}</b></p><${Extras} S=${S} my=${my} />${my && html`<button class="go alt" onClick=${() => { ui.shelf = true; paint(); }}>${t('suggest')}</button>`}</div>`}</main>`;
 }
 function Qr({ text }) {
   const [svg, set] = useState('');
@@ -101,18 +116,20 @@ function Shelf({ S, my }) {
   const [open, setOpen] = useState(null), host = session.isHost, wish = Object.values(S.wish), mine = my && S.wish[my.id];
   const band = id => { const G = GAME_TEXT[id], n = wish.filter(w => w === id).length, c = cfg[id] ??= {}, set = (k, v) => { c[k] = v; store.set('cfg', cfg); paint(); }, on = open === id;
     return html`<section key=${id} class=${`band g-${id} ${on ? 'open' : ''}`}><button class="top" aria-expanded=${host ? on : null} aria-pressed=${host ? null : mine === id} onClick=${() => { play.tap(); host ? setOpen(on ? null : id) : session.act({ like: id }); }}>
-        <span class="grow"><${Bi} t=${G.name} cls="name" /><span class="line">${pickL(G.line)}</span></span><${Emblem} id=${id} />${(n > 0 || mine === id) && html`<span class="hearts"><${Icon} n="heart" />${n}</span>`}</button>
-      ${on && html`<div class="more"><p class="soft">${G.mins ? t('mins', G.mins) : t('anyLength')}</p><${Options} id=${id} c=${c} set=${set} /><button class="go" onClick=${() => { play.swoosh(); session.room.start(id, { ...c, own: id === 'quiz' && c.useOwn !== false ? store.get('own', []) : [], only: session.mode === 'demo' ? ['B', 'M', 'S'] : null, script: id === 'letters' && session.mode === 'demo' ? 'both' : c.script }); }}>${t('play')}</button></div>`}</section>`; };
+        <span class="grow"><${Bi} t=${G.name} cls="name" /><span class="line">${S.night.some(x => x.id === id) ? html`<b>✓ ${t('playedTonight')}</b> · ` : ''}${pickL(G.line)}</span></span><${Emblem} id=${id} />${(n > 0 || mine === id) && html`<span class="hearts"><${Icon} n="heart" />${n}</span>`}</button>
+      ${on && html`<div class="more"><p class="soft">${G.mins ? t('mins', G.mins) : t('anyLength')}</p><${Options} id=${id} c=${c} set=${set} /><button class="go" disabled=${id === 'family' && !S.quiz} onClick=${() => { play.swoosh(); session.room.start(id, { ...c, own: id === 'quiz' && c.useOwn !== false ? store.get('own', []) : [], only: session.mode === 'demo' ? ['B', 'M', 'S'] : null, script: id === 'letters' && session.mode === 'demo' ? 'both' : c.script }); }}>${t('play')}</button></div>`}</section>`; };
   return html`<main class="shelf"><header class="bar"><button class="tool sq" aria-label=${t('back')} onClick=${() => { ui.shelf = false; paint(); }}><${Icon} n="back" /></button><h2>${t(host ? 'pick' : 'suggest')}</h2></header><h3>${t('full')}</h3>${FULL.map(band)}<h3>${t('mini')}</h3>${MINI.map(band)}</main>`;
 }
 const Emblem = ({ id }) => ({
   letters: html`<span class="emb tiles3"><b>B</b><b>ب</b></span>`, quiz: html`<span class="emb q4"><i /><i /><i /><i /></span>`, forecast: html`<span class="emb bars3"><i /><i /><i /></span>`,
+  family: html`<span class="emb"><b>20?</b></span>`,
   draw: html`<span class="emb"><svg viewBox="0 0 60 60"><path d="M6 46c8-30 14-34 18-20s6 14 10-2 10-14 8 2 6 12 12 4" /></svg></span>`, count: html`<span class="emb"><b>1+9</b></span>`,
   odd: html`<span class="emb faces4"><${Food} i=${1} /><${Food} i=${1} /><${Food} i=${1} mood=${1} /><${Food} i=${1} /></span>`, blink: html`<span class="emb"><${Food} i=${13} mood=${2} /></span>`, buzz: html`<span class="emb"><i class="btn" /></span>`,
 })[id];
 function Options({ id, c, set }) {
   const n = (label, items, d) => html`<${Seg} label=${label} value=${c.rounds ?? d} set=${v => set('rounds', v)} items=${items.map(v => [v, v])} />`;
-  if (id === 'letters') return html`${n(t('rounds'), [1, 2, 3, 5], 3)}<${Seg} label=${t('alphabet')} value=${c.script ?? 'both'} set=${v => set('script', v)} items=${[['both', t('both')], ['en', 'ABC'], ['ar', 'أبت']]} /><${Seg} label=${t('time')} value=${c.secs ?? 120} set=${v => set('secs', v)} items=${[[60, '1:00'], [90, '1:30'], [120, '2:00'], [180, '3:00']]} /><${Chips} label=${t('cats')} min=${3} value=${c.cats ?? Object.keys(CATS)} set=${v => set('cats', v)} items=${Object.entries(CATS).map(([k, v]) => [k, pickL(v)])} />`;
+  if (id === 'family') return html`<${FamilyQuizSetup} />`;
+  if (id === 'letters') return html`${n(t('rounds'), [1, 2, 3, 4], 2)}<${Seg} label=${t('alphabet')} value=${c.script ?? 'both'} set=${v => set('script', v)} items=${[['both', t('both')], ['en', 'ABC'], ['ar', 'أبت']]} /><${Seg} label=${t('time')} value=${c.secs ?? 120} set=${v => set('secs', v)} items=${[[60, '1:00'], [90, '1:30'], [120, '2:00'], [180, '3:00']]} /><${Chips} label=${t('cats')} min=${3} value=${c.cats ?? Object.keys(CATS)} set=${v => set('cats', v)} items=${Object.entries(CATS).map(([k, v]) => [k, pickL(v)])} />`;
   if (id === 'quiz') return html`${n(t('questions'), [5, 8, 12], 8)}<${Chips} label=${t('topics')} value=${c.packs ?? Object.keys(PACKS)} set=${v => set('packs', v)} items=${Object.entries(PACKS).map(([k, v]) => [k, pickL(v)])} /><${Own} c=${c} set=${set} />`;
   if (id === 'forecast') return n(t('rounds'), [2, 4, 6], 4);
   if (id === 'draw') return n(t('rounds'), [1, 2, 3], 2);
@@ -120,6 +137,11 @@ function Options({ id, c, set }) {
   if (id === 'blink') return n(t('rounds'), [2, 4, 6], 4);
   if (id === 'buzz') return n(t('questions'), [5, 10, 20], 5);
   return null;
+}
+function FamilyQuizSetup() {
+  const S = session.S, q = S.quiz, w = q ? session.room.writer().map(id => S.players.find(p => p.id === id)?.name).join(' + ') : '';
+  return html`${q ? html`<p class="big">${t('quizFrom', q.name, q.n)}</p><p>${w ? t('sitsOut', w) : t('notHere')}</p>` : html`<p>${t('noQuiz')}</p>`}
+    ${session.mode !== 'demo' && html`<a class="go alt" target="_blank" rel="noopener" href=${wa(t('askMsg') + '\n' + pageLink('write'))}>${t('askQuiz')}</a><button class="link" onClick=${() => go('write', { from: 'room' })}>${t('writeSelf')}</button>`}`;
 }
 function Own({ c, set }) {
   const [list, setList] = useState(store.get('own', [])), [f, setF] = useState(null), keep = l => { setList(l); store.set('own', l); };
@@ -132,7 +154,7 @@ function Own({ c, set }) {
 
 // Playing
 function Game({ S, my }) {
-  const g = S.g, G = GAME_TEXT[g.id], View = SCREENS[g.id], id = my?.id ?? null;
+  const g = S.g, G = GAME_TEXT[g.id], View = SCREENS[g.id], out = my && g.sit?.includes(my.id), id = out ? null : my?.id ?? null; S.mine = my?.id;
   return html`<main class="game"><div class="strip"><b>${g.of > 1 && g.step !== 'intro' ? t(g.id === 'quiz' || g.id === 'buzz' ? 'qOf' : 'round', g.round, g.of) : pickL(G.name)}</b><${Timer} g=${g} key=${g.tok + g.tv} /></div>
     ${g.step === 'intro' ? html`<div class="intro" key="intro"><${Emblem} id=${g.id} /><h1><${Bi} t=${G.name} /></h1><ol>${G.how.map((h, i) => html`<li key=${i} style=${`--i:${i}`}><${Bi} t=${h} /></li>`)}</ol>${id && !g.got.includes(id) ? html`<button class="go" onClick=${() => { session.act({ ok: 1 }); play.tap(); }}>${t('ready')}</button>` : html`<div class="wait"><p>${t('getReady')}</p><${Progress} S=${S} /></div>`}</div>`
       : html`<div class="step" key=${stepKey(g)}><${View} S=${S} g=${g} me=${id} act=${(a, slot) => session.act(a, slot)} clock=${session.isHost ? null : session.clock} /></div>`}
@@ -147,26 +169,23 @@ function Board({ S, my }) {
   return html`<main class=${`board g-${L?.id ?? 'home'}`}>${names && html`<${Confetti} />`}<p class="soft">${G && pickL(G.name)}</p><h2 class="q">${names ? t('winsGame', names) : t('noWin')}</h2>
     ${S.players.some(p => p.pts) && html`<h3>${t('tonight')}</h3><${Podium} S=${S} />`}
     ${my && html`<p class="mine"><${Food} i=${my.av} /><span>${L?.gain[my.id] ? t('plus', L.gain[my.id]) : t('you')}</span><b>${t('points', my.pts)}</b></p>`}
-    <div class="stack">${host ? html`<button class="go" onClick=${() => { ui.shelf = true; paint(); }}>${t('pickNext')}</button><${Sure} cls="go alt" go=${() => session.room.finish()}>${t('endNight')}</${Sure}>`
+    <div class="stack"><${Extras} S=${S} my=${my} />${host ? html`<button class="go" onClick=${() => { ui.shelf = true; paint(); }}>${t('pickNext')}</button><${Sure} cls="go alt" go=${() => session.room.finish()}>${t('endNight')}</${Sure}>`
       : html`<p class="ask"><b>${t('waitMaster', S.players.find(p => p.id === S.host)?.name ?? '')}</b></p>${my && html`<button class="go alt" onClick=${() => { ui.shelf = true; paint(); }}>${t('suggest')}</button>`}`}</div></main>`;
 }
 function Final({ S, my }) {
   const r = ranks(S), top = r.filter(p => p.pts && p.pts === r[0].pts), order = [...top, ...S.players.filter(p => !top.includes(p)).sort((a, b) => a.name.localeCompare(b.name))];
   return html`<main class="final"><${Confetti} n=${60} />${top.length > 0 && html`<h3>${t('nightWinner')}</h3><div class="faces stars">${top.map(p => html`<${Face} key=${p.id} p=${p} cls="giant hop" mood=${2} sub=${t('points', p.pts)} />`)}</div>`}
     <h2>${t('titles')}</h2><ul class="titles">${order.map((p, i) => html`<li key=${p.id} class=${p.id === my?.id ? 'me' : ''} style=${`--i:${i}`}><${Plate} i=${p.av} /><span><small dir="auto">${p.name}</small><${Bi} t=${S.titles?.[p.id] ?? ['', '']} /></span></li>`)}</ul>
-    <div class="stack">${session.isHost && html`<button class="go" onClick=${() => session.room.again()}>${t('newNight')}</button>`}<button class="go alt" onClick=${() => { session.leave(); go('records'); }}>${t('records')}</button></div></main>`;
+    <div class="stack">${session.isHost && html`<button class="go" onClick=${() => session.room.again()}>${t('newNight')}</button>`}<button class="go alt" onClick=${() => { session.leave(); go('records'); }}>${t('rankings')}</button></div></main>`;
 }
-function Records() {
-  const nights = store.get('nights', []), av = {}, tallyUp = f => { const m = {}; for (const n of nights) f(n, (k, v = 1, best) => { m[k] = best ? Math.max(m[k] ?? 0, v) : (m[k] ?? 0) + v; }); return Object.entries(m).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 3); };
-  for (const n of nights) for (const p of n.people) av[p.n] = p.av;
-  const row = (title, list) => list.length > 0 && html`<section><h3>${title}</h3><ol class="lead">${list.map(([n, v], i) => html`<li key=${n}><${Food} i=${av[n] ?? 0} mood=${i ? 0 : 2} /><b><bdi>${n}</bdi></b><i style=${`--v:${v / list[0][1]}`} /><strong>${v}</strong></li>`)}</ol></section>`;
-  const star = n => { const m = Math.max(...n.people.map(p => p.pts)); return m ? n.people.filter(p => p.pts === m) : []; };
-  const champs = [...FULL, ...MINI].map(id => [id, tallyUp((n, add) => n.games.filter(g => g.id === id).forEach(g => g.win.forEach(w => add(w))))[0]]).filter(x => x[1]);
-  return html`<main class="records"><header class="bar"><button class="tool sq" aria-label=${t('back')} onClick=${() => go('home')}><${Icon} n="back" /></button><h2>${t('records')}</h2></header>
-    ${!nights.length ? html`<div class="center"><div class="target"><${Food} i=${8} mood=${1} /></div><p class="big">${t('noRecords')}</p></div>` : html`<p class="soft">${t('recordsTip')}</p>${row(t('nightsWon'), tallyUp((n, add) => star(n).forEach(p => add(p.n))))}${row(t('gamesWon'), tallyUp((n, add) => n.games.forEach(g => g.win.forEach(w => add(w)))))}${row(t('bestNight'), tallyUp((n, add) => n.people.forEach(p => add(p.n, p.pts, true))))}
-      <section><h3>${t('champs')}</h3><ul class="champs">${champs.map(([id, [n]]) => html`<li key=${id} class=${'g-' + id}><${Food} i=${av[n] ?? 0} /><span>${pickL(GAME_TEXT[id].name)}</span><b><bdi>${n}</bdi></b></li>`)}</ul></section>
-      <section><h3>${t('pastNights')}</h3><ul class="nights">${[...nights].reverse().slice(0, 20).map(n => html`<li key=${n.id}><span>${new Date(n.t).toLocaleDateString(prefs.L ? 'ar' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span><b dir="auto">${star(n).map(p => p.n).join(' + ')}</b><small>${n.people.length} · ${n.games.length}</small></li>`)}</ul></section>`}</main>`;
+const home = () => go('home'), was = () => go(ui.from === 'room' && session.mode ? 'room' : 'home');
+const Records = () => html`<${Rankings} me=${me} back=${was} open=${() => go('me', { from: 'home' })} />`;
+function Me() {
+  const done = (name, av) => { Object.assign(me, { name, av }); saveMe(); if (session.mode && session.me) { Object.assign(session.me, { name, av }); session.room ? session.room.join(session.me) : session.link && session.hello(); } was(); };
+  return cloud.user ? html`<${Profile} me=${me} back=${was} out=${() => { cloud.logOut(); was(); }} />` : html`<${Login} me=${me} done=${done} back=${was} />`;
 }
+const Write = () => html`<${Writer} me=${me} back=${was} use=${session.isHost ? z => { session.giveQuiz(z); go('room', { shelf: true }); } : null} />`;
+const Loaded = () => html`<main class="finding">${ui.quiz ? html`<div class="target"><${Food} i=${0} /></div><h2>${t('loaded')}</h2><p class="big">${t('quizFrom', ui.quiz.name, ui.quiz.list.length)}</p><p>${t('loadedTip')}</p>` : html`<div class="target"><${Food} i=${8} mood=${3} /></div><p class="big">${t('badQuiz')}</p>`}<button class="go" onClick=${home}>${t('great')}</button></main>`;
 
 // The master's controls, and settings for everyone
 function Sheet({ S, my }) {
@@ -193,15 +212,21 @@ function RoomView() {
     ${page === 'shelf' ? html`<${Shelf} S=${S} my=${my} />` : page === 'lobby' ? html`<${Lobby} S=${S} my=${my} />` : page === 'game' ? html`<${Game} S=${S} my=${my} />` : page === 'board' ? html`<${Board} S=${S} my=${my} />` : html`<${Final} S=${S} my=${my} />`}</div>`;
 }
 function App() {
-  const Page = { home: Home, who: Who, records: Records, room: RoomView }[ui.page];
+  const Page = { home: Home, who: Who, records: Records, me: Me, write: Write, loaded: Loaded, room: RoomView }[ui.page];
   return html`${ui.page === 'room' ? html`<${RoomView} key="room" />` : html`<div class="scr g-home" key=${ui.page}><${Page} /></div>`}${ui.sheet && html`<${Sheet} S=${session.S} />`}`;
 }
 
 document.getElementById('app').textContent = '';      // clears the loading panel
 applyPrefs();
-const invited = () => { const c = digits(decodeURIComponent(location.hash.slice(1))).replace(/\D/g, ''); return c.length === 6 && !PREVIEW ? c : null; };
-const openInvite = () => { const c = invited(); if (c && !session.mode) go('who', { next: 'join', code: c }); };
+const invited = () => { if (/^(write|quiz-)/.test(location.hash.slice(1))) return null; const c = digits(decodeURIComponent(location.hash.slice(1))).replace(/\D/g, ''); return c.length === 6 && !PREVIEW ? c : null; };
+const openInvite = () => {
+  const h = location.hash.slice(1), clean = () => history.replaceState(null, '', location.pathname + location.search);
+  if (!PREVIEW && h === 'write') return go('write', { from: 'home' });
+  if (!PREVIEW && h.startsWith('quiz-')) { clean(); return void unpack(h.slice(5)).then(cleanQuiz).catch(() => null).then(z => { if (z) { store.set('fquiz', z); session.fetchQuiz(); } go('loaded', { quiz: z }); }); }
+  const c = invited(); if (c && !session.mode) go('who', { next: 'join', code: c }); };
 addEventListener('hashchange', openInvite);
+addEventListener('storage', e => { if (e.key === 'lamma-fquiz') session.fetchQuiz(); });
+addEventListener('online', () => cloud.flush()); cloud.flush();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { session.link?.wake(); if (session.room) session.dirty = true; else if (session.mode) session.hello(); paint(); } });
 addEventListener('pagehide', () => session.save());
 document.addEventListener('pointerdown', unlock, { passive: true });

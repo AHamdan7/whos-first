@@ -28,3 +28,6 @@ export function startsWith(text, letter) {
   const t = bare(text), ok = [letter.en?.toLowerCase(), ...(letter.ar ?? []).map(bare)].filter(Boolean);
   return ok.some(l => t.startsWith(l) || (t.startsWith('ال') && t.slice(2).startsWith(l)));
 }
+
+// A letter-game answer has to start with the letter and be a real attempt: "M" or "MM" on its own is worth nothing.
+export const fits = (text, L) => startsWith(text, L) && new Set(norm(text)).size > 1;

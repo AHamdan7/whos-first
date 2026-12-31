@@ -2,10 +2,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Room, newer, MAX } from '../js/room.js';
-import { GAMES, oddGrid, FOODS } from '../js/games.js';
+import { GAMES, oddGrid, FOODS, cleanQuiz } from '../js/games.js';
 import { QUIZ, FORECAST, COUNT, DRAW, CATS, LETTERS, SPARE_TITLES, TITLES } from '../js/content.js';
+import { records, ranking, people, merge } from '../js/results.js';
+import { pack, unpack } from '../js/quizfile.js';
 import { rng, norm, startsWith, digits } from '../js/util.js';
 
+const SAMPLE = { name: 'Lina', secs: 20, t: 5, list: Array.from({ length: 20 }, (_, i) => ({ q: 'سؤال Q' + i, o: ['right' + i, 'b', i % 2 ? '' : 'c', ''] })) };
 function setup(n, seed = 1) {
   const c = { t: 1e6 }, room = new Room({ hostId: 'p0', now: () => c.t, rnd: rng(seed) });
   for (let i = 0; i < n; i++) assert.equal(room.join({ id: 'p' + i, name: 'P' + i }), 'ok');
@@ -30,6 +33,7 @@ function bots(room, skip = []) {
 for (const n of [1, 2, 5, 10, 15]) test(`a whole evening with ${n}`, () => {
   const { c, room } = setup(n, n), step = bots(room);
   for (const id of Object.keys(GAMES)) {
+    if (id === 'family') room.setQuiz(SAMPLE, 'p1');
     room.start(id, { only: ['B', 'M', 'S'] });
     const t0 = c.t; run(c, room, 45 * 60000, step);
     if (id === 'buzz' && room.phase === 'game') room.finishGame();
@@ -44,7 +48,7 @@ for (const n of [1, 2, 5, 10, 15]) test(`a whole evening with ${n}`, () => {
 
 test('games finish even if nobody touches their phone', () => {
   const { c, room } = setup(5);
-  for (const id of Object.keys(GAMES)) if (id !== 'buzz') { room.start(id); run(c, room, 60 * 60000); assert.equal(room.phase, 'board', id); assert.deepEqual(room.last.gain, {}); }
+  for (const id of Object.keys(GAMES)) if (id !== 'buzz') { room.setQuiz(SAMPLE, null); room.start(id); run(c, room, 60 * 60000); assert.equal(room.phase, 'board', id); assert.deepEqual(room.last.gain, {}); }
 });
 
 test('the public copy never gives away an answer that is still in play', () => {
@@ -80,11 +84,11 @@ test('letter game scores 10, 5 and 0, across alphabets', () => {
   room.act('p0', room.tok, { fix: 'p2', p: 10 }); assert.equal(p('animal', 'p2'), 10);
 });
 
-test('Stop needs every box filled and leaves the others 15 seconds', () => {
+test('Stop needs every box filled and leaves the others 10 seconds', () => {
   const { c, room } = setup(3); room.start('letters', { only: ['M'], cats: ['animal', 'food', 'city'] }); room.advance(); room.advance();
   room.act('p1', room.tok, { d: { animal: 'Monkey' }, stop: 1 }); assert.equal(room.G.stop, null);
   room.act('p1', room.tok, { d: { animal: 'Monkey', food: 'Mango', city: 'Madrid' }, stop: 1 });
-  assert.equal(room.G.stop, 'p1'); assert.equal(room.timer(), 15000);
+  assert.equal(room.G.stop, 'p1'); assert.equal(room.timer(), 10000);
 });
 
 test('forecast: ties all count, and only right predictions score', () => {
@@ -170,3 +174,28 @@ test("when the master's phone freezes, nobody loses time or their seat", () => {
   assert.equal(room.G.step, 'ask'); assert.equal(room.timer(), left); assert.ok(room.tv > tv); assert.ok(room.players.every(p => p.on));
   assert.ok(room.act('p1', room.tok, { c: 0 }));
 });
+
+test('letter game: a lone letter scores nothing, and checking waits for the master', () => {
+  const { c, room } = setup(3); room.start('letters', { only: ['M'] }); room.advance(); room.advance();
+  room.act('p0', room.tok, { d: { animal: 'M' } }); room.act('p1', room.tok, { d: { animal: 'م' } }); room.act('p2', room.tok, { d: { animal: 'Monkey' } }); room.advance(); room.advance();
+  assert.equal(room.G.step, 'check'); const p = id => GAMES.letters.points(room.G, 'animal', id, room.env); assert.deepEqual([p('p0'), p('p1'), p('p2')], [0, 0, 10]);
+  c.t += 600000; for (const x of room.players) room.hear(x.id); room.tick(); room.act('p1', room.tok, { ok: 1 }); room.act('p2', room.tok, { ok: 1 }); room.tick(); assert.equal(room.G.step, 'check');
+  room.act('p0', room.tok, { fix: 'p2', p: 0 }); room.act('p0', room.tok, { ok: 1 }); assert.equal(room.G.step, 'tally'); assert.equal(room.G.gain.p2, 0);
+});
+test('family quiz: speed, streaks, a writer who sits out, and no leaks', () => {
+  const { c, room } = setup(4); room.start('family'); assert.equal(room.phase, 'lobby', 'needs a quiz first');
+  assert.ok(room.setQuiz(SAMPLE, 'p3')); assert.ok(!JSON.stringify(room.pub()).includes('right0')); room.start('family'); room.advance();
+  assert.equal(room.G.of, 20); assert.equal(room.pub().g.o, undefined); room.advance(); assert.equal(room.pub().g.c, undefined);
+  assert.equal(room.act('p3', room.tok, { c: 0 }), false, 'the writer cannot answer'); c.t += 10000;
+  room.act('p0', room.tok, { c: room.G.c, ms: 0 }); room.act('p1', room.tok, { c: room.G.c, ms: 99999 }); assert.equal(room.got.length, 2); room.act('p2', room.tok, { c: (room.G.c + 1) % 2 });
+  assert.ok(room.timer() <= 800, 'nobody waits for the writer'); room.advance(); assert.deepEqual(room.G.won, { p0: 1000, p1: 750 });
+  room.advance(); room.advance(); room.act('p0', room.tok, { c: room.G.c, ms: 0 }); room.advance(); assert.equal(room.G.won.p0, 1100);
+  room.finishGame(); const r = records(room.pub()); assert.deepEqual(r[0].p.map(p => p.n), ['P0', 'P1', 'P2']); assert.equal(r[0].p[0].s, 100);
+});
+test('rankings: averages are fair to people who miss games', () => {
+  const g = (id, cap, ...p) => ({ id, night: id[0], t: +id.slice(1), game: cap === 50 ? 'odd' : 'quiz', cap, p: p.map(([n, s, w]) => ({ n, av: 0, s, w })) });
+  const list = merge([g('a1', 100, ['Ann', 100, 1], ['Bob', 50]), g('a2', 100, ['Ann', 60], ['Bob', 100, 1]), g('a3', 50, ['ann', 50, 1]), g('b4', 100, ['Bob', 60], ['Cy', 100, 1])], [g('a1', 100, ['Ann', 100, 1], ['Bob', 50])]);
+  assert.equal(list.length, 4); const avg = ranking(list); assert.deepEqual(avg.map(r => [r.k, r.avg]), [['ann', 84], ['bob', 70]]);
+  assert.deepEqual(ranking(list, 'pts').map(r => r.k), ['ann', 'bob', 'cy']); assert.deepEqual(ranking(list, 'avg', { when: 'last' }).map(r => r.k), ['cy', 'bob']); assert.equal(people(list, { game: 'odd' }).length, 1);
+});
+test('a quiz survives being turned into a link', async () => { const z = cleanQuiz(SAMPLE), s = await pack(z); assert.match(s, /^[zj][\w-]+$/); assert.deepEqual(cleanQuiz(await unpack(s)), z); });
