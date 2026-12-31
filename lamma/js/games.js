@@ -172,7 +172,7 @@ const family = {
   view(G) {
     const { k, x2, p, pk, blur, note, a } = G.list[G.round - 1], v = { q: G.q, by: G.by, k, x2, p, pk, blur };
     if (G.step !== 'read') v.o = G.o;
-    if (G.step === 'reveal') Object.assign(v, { c: G.c, right: G.right, won: G.won, run: G.run, pts: G.pts, note, n: tally(G.o.length, Object.values(G.pick).map(p => p.c)) }, k === 'num' ? { a, near: G.near } : {});
+    if (G.step === 'reveal') Object.assign(v, { c: G.c, right: G.right, won: G.won, run: G.run, pts: G.pts, in: Object.keys(G.in ?? {}), note, n: tally(G.o.length, Object.values(G.pick).map(p => p.c)) }, k === 'num' ? { a, near: G.near } : {});
     return v;
   },
   bot(G, id, env) {

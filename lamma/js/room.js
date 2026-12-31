@@ -3,6 +3,7 @@
 import { GAMES, FOODS, cleanQuiz } from './games.js';
 import { TITLES, SPARE_TITLES } from './content.js';
 import { uid, shuffle, norm } from './util.js';
+import { cleanPlaces, teamList } from './teams.js';
 
 export const MAX = 15;
 const AWAY = 16000;          // a phone that has been silent this long is not waited for
@@ -11,7 +12,7 @@ const PACE = { calm: 1.5, normal: 1, quick: .7 };
 export class Room {
   constructor({ hostId, now = () => Date.now(), rnd = Math.random, used = {} }) {
     Object.assign(this, { hostId, now, rnd, used, epoch: 1, seq: 0, nightId: uid(), started: Date.now(), phase: 'lobby', players: [], wish: {}, night: [],
-      stats: {}, G: null, count: 0, step: '', stepNo: 0, endAt: 0, dur: 0, left: 0, paused: false, tv: 0, got: [], lock: false, pace: 'calm', last: null, titles: null, fam: null, fq: null, have: 0, test: false });
+      stats: {}, G: null, count: 0, step: '', stepNo: 0, endAt: 0, dur: 0, left: 0, paused: false, tv: 0, got: [], lock: false, pace: 'calm', last: null, titles: null, fam: null, fq: null, have: 0, test: false, teamsOn: false, places: [], tmem: {} });
     this.seen = {};
   }
   get on() { return this.players.filter(p => p.on).map(p => p.id); }
@@ -38,7 +39,7 @@ export class Room {
     else if (p.av < 0) p.av = shuffle([...Array(FOODS).keys()].filter(i => !taken.includes(i)), this.rnd)[0];
     let n = String(name ?? '').replace(/\s+/g, ' ').trim().slice(0, 16) || '…', k = 2;
     const base = n; while (this.players.some(o => o !== p && o.name === n)) n = `${base.slice(0, 13)} ${k++}`;
-    p.name = n; p.on = true; this.seen[id] = this.now();
+    p.name = n; p.on = true; this.recall(p); this.seen[id] = this.now();
     this.touch();
     return 'ok';
   }
@@ -51,6 +52,19 @@ export class Room {
   }
   away(id) { const p = this.players.find(p => p.id === id); if (p?.on) { p.on = false; this.touch(); } }
   remove(id) { this.players = this.players.filter(p => p.id !== id); delete this.wish[id]; this.touch(); }
+
+  // Teams. Players choose their own, the master can choose for anyone, and names are remembered for next time.
+  setTeams(on, places = this.places) {
+    this.teamsOn = !!on; this.places = cleanPlaces(places);
+    const ids = teamList(this.places).map(x => x.id);
+    for (const p of this.players) { if (!ids.includes(p.team)) p.team = null; this.recall(p); }
+    this.touch();
+  }
+  recall(p) { const want = this.tmem[norm(p.name)]; if (!p.team && want && teamList(this.places).some(x => x.id === want)) p.team = want; }
+  setTeam(id, team) {
+    const p = this.players.find(p => p.id === id); if (!p || !this.teamsOn || !teamList(this.places).some(x => x.id === team)) return false;
+    p.team = team; this.tmem[norm(p.name)] = team; this.touch(); return true;
+  }
 
   // The family quiz stays on the master's phone. Everyone else only hears who wrote it and how long it is.
   setQuiz(x, by) {
@@ -89,6 +103,7 @@ export class Room {
   act(id, tok, a) {
     if (!a || typeof a !== 'object' || !this.players.some(p => p.id === id)) return false;
     if (this.phase !== 'game') {
+      if (typeof a.team === 'string') return this.setTeam(id, a.team);
       if (a.like && GAMES[a.like]) { this.wish[id] === a.like ? delete this.wish[id] : this.wish[id] = a.like; this.touch(); return true; }
       return false;
     }
@@ -137,7 +152,9 @@ export class Room {
     const win = Object.keys(gain).filter(id => G.pts[id] === max);
     for (const id of win) this.env.stat(id, 'win', 1);
     this.last = { id: G.id, gain, win };
-    if (max > 0) this.night.push({ id: G.id, gain, win, cap: logic.cap, t: Date.now(), in: this.players.map(p => p.id).filter(id => G.in[id] || gain[id]), ...(this.test ? { x: 1 } : {}) });
+    const teams = this.teamsOn ? teamList(this.places) : [], tm = {};
+    for (const p of this.players) { const x = teams.find(x => x.id === p.team); if (x) tm[p.id] = [x.c, x.n]; }
+    if (max > 0) this.night.push({ id: G.id, gain, win, cap: logic.cap, t: Date.now(), in: this.players.map(p => p.id).filter(id => G.in[id] || gain[id]), ...(this.test ? { x: 1 } : {}), ...(Object.keys(tm).length ? { tm } : {}) });
     this.G = null; this.step = ''; this.endAt = 0; this.paused = false; this.phase = 'board'; this.tv++;
     this.touch();
   }
@@ -165,7 +182,7 @@ export class Room {
   timer() { return this.paused ? this.left : this.endAt ? Math.max(0, this.endAt - this.now()) : 0; }
   pub() {
     const s = { epoch: this.epoch, host: this.hostId, seq: this.seq, phase: this.phase, lock: this.lock, pace: this.pace, nightId: this.nightId, started: this.started,
-      players: this.players.map(({ id, name, av, on, pts }) => ({ id, name, av, on, pts })), wish: this.wish, night: this.night, last: this.last, stats: this.stats, titles: this.titles, fam: this.fam, quiz: this.fq && { by: this.fq.by, name: this.fq.name, n: this.fq.list.length, t: this.fq.t, pics: this.fq.list.map(q => q.p).filter(Boolean), have: this.have }, test: this.test };
+      players: this.players.map(({ id, name, av, on, pts, team }) => ({ id, name, av, on, pts, ...(this.teamsOn && team ? { team } : {}) })), teams: this.teamsOn && this.places.length ? this.places : null, wish: this.wish, night: this.night, last: this.last, stats: this.stats, titles: this.titles, fam: this.fam, quiz: this.fq && { by: this.fq.by, name: this.fq.name, n: this.fq.list.length, t: this.fq.t, pics: this.fq.list.map(q => q.p).filter(Boolean), have: this.have }, test: this.test };
     if (this.G) s.g = { ...(this.G.step === 'intro' ? { cats: this.G.cats } : this.logic.view(this.G, this.env)), id: this.G.id, round: this.G.round, of: this.G.of, step: this.G.step,
       tok: this.tok, tv: this.tv, left: this.timer(), dur: this.dur, timed: !!this.dur, paused: this.paused, got: this.got, sit: this.G.sit };
     return s;
@@ -185,7 +202,7 @@ export class Room {
   // The jump of 20 means the old master's phone gives way when it wakes up, even if it refreshes a few times.
   static takeOver(s, hostId, opts) {
     const r = new Room({ ...opts, hostId });
-    Object.assign(r, { epoch: s.epoch + 20, seq: s.seq + 1, nightId: s.nightId, started: s.started, lock: s.lock, pace: s.pace, night: s.night ?? [], stats: s.stats ?? {}, last: s.last, titles: s.titles, fam: s.fam ?? null, test: !!s.test,
+    Object.assign(r, { epoch: s.epoch + 20, seq: s.seq + 1, nightId: s.nightId, started: s.started, lock: s.lock, pace: s.pace, night: s.night ?? [], stats: s.stats ?? {}, last: s.last, titles: s.titles, fam: s.fam ?? null, test: !!s.test, teamsOn: !!s.teams, places: s.teams ?? [], tmem: Object.fromEntries(s.players.filter(p => p.team).map(p => [norm(p.name), p.team])),
       players: s.players.map(p => ({ ...p })), phase: s.phase === 'game' ? (s.night?.length ? 'board' : 'lobby') : s.phase });
     for (const p of r.players) r.seen[p.id] = r.now();
     return r;

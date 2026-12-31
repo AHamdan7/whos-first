@@ -11,6 +11,7 @@ import { digits, uid } from './util.js';
 import { snd, unlock, play } from './sound.js';
 import { cloud } from './cloud.js';
 import { records, merge } from './results.js';
+import { TeamSetup, TeamPick, TeamNight, lastTeamWin, nightTeams } from './groups.js';
 import { unpack, fromFile } from './quizfile.js';
 import { pics, sample } from './pics.js';
 import { Login, Rankings, Profile, Writer, myQuiz, wa, page as pageLink } from './pages.js';
@@ -92,7 +93,7 @@ function Who() {
 // Between games: log in to keep your scores, and hand over a quiz written on this phone.
 function Extras({ S, my }) {
   const [sent, setSent] = useState(false), z = my && session.mode !== 'demo' && myQuiz(), mine = S.quiz?.by === my?.id && S.quiz?.t === z?.t && S.quiz?.n === z?.list.length, Q = S.quiz, lack = Q ? pics.missing(Q.pics).length : 0;
-  return html`${S.test && html`<p class="note">${t('testOn')}</p>`}${!session.isHost && !mine && lack > 0 && html`<p class="soft mid">${t('picsPart', Q.pics.length - lack, Q.pics.length)}</p>`}${z && (mine ? html`<p class="soft mid">${Q.have < Q.pics.length ? t('picsGo', Q.have, Q.pics.length) : t('gaveQuiz')}</p>` : html`<button class="go alt" onClick=${() => { setSent(true); session.giveQuiz(z); }}>${t(sent ? 'sending' : 'giveQuiz', z.list.length)}</button>`)}
+  return html`${S.test && html`<p class="note">${t('testOn')}</p>`}${S.teams && (my || session.isHost) && (S.phase === 'lobby' || !my?.team || session.isHost && S.players.some(p => p.on && !p.team)) && html`<${TeamPick} S=${S} me=${my?.id} room=${session.room} act=${a => session.act(a)} />`}${!session.isHost && !mine && lack > 0 && html`<p class="soft mid">${t('picsPart', Q.pics.length - lack, Q.pics.length)}</p>`}${z && (mine ? html`<p class="soft mid">${Q.have < Q.pics.length ? t('picsGo', Q.have, Q.pics.length) : t('gaveQuiz')}</p>` : html`<button class="go alt" onClick=${() => { setSent(true); session.giveQuiz(z); }}>${t(sent ? 'sending' : 'giveQuiz', z.list.length)}</button>`)}
     ${my && cloud.on && !cloud.user && cloud.fam && session.mode !== 'demo' && html`<button class="link" onClick=${() => go('me', { from: 'room' })}>${t('saveScores')}</button>`}`;
 }
 function Lobby({ S, my }) {
@@ -101,7 +102,7 @@ function Lobby({ S, my }) {
   return html`<main class="lobby"><${Table} people=${S.players} me=${my?.id} tall=${1}>${qr ? html`<${Qr} text=${url} />` : html`<small>${t('code')}</small><strong class="codebig" dir="ltr">${fmt(code)}</strong><small>${t('atTable', S.players.filter(p => p.on).length)}</small>`}</${Table}>
     ${demo && html`<p class="soft mid">${t('preview')}</p>`}
     ${host ? html`<div class="stack">${!demo && html`<div class="row two"><a class="go alt" target="_blank" rel="noopener" href=${'https://wa.me/?text=' + encodeURIComponent(t('inviteMsg', url, fmt(code)))}>${t('invite')}</a><button class="go alt" onClick=${() => setQr(!qr)}>${t(qr ? 'hideQr' : 'showQr')}</button></div>
-        <button class="link" onClick=${() => navigator.clipboard?.writeText(url).then(() => { setDone(true); setTimeout(() => setDone(false), 2000); }, () => {})}>${t(done ? 'copied' : 'copy')}</button><p class="soft mid">${t('keepOpen')}</p><${Seg} label=${t('testRun')} value=${!!S.test} set=${v => { session.room.test = v; session.room.touch(); }} items=${[[false, t('off')], [true, t('on')]]} />`}<${Extras} S=${S} my=${my} />
+        <button class="link" onClick=${() => navigator.clipboard?.writeText(url).then(() => { setDone(true); setTimeout(() => setDone(false), 2000); }, () => {})}>${t(done ? 'copied' : 'copy')}</button><p class="soft mid">${t('keepOpen')}</p><${Seg} label=${t('testRun')} value=${!!S.test} set=${v => { session.room.test = v; session.room.touch(); }} items=${[[false, t('off')], [true, t('on')]]} />`}<${Seg} label=${t('teams')} value=${session.room.teamsOn} set=${v => session.room.setTeams(v)} items=${[[false, t('off')], [true, t('on')]]} />${session.room.teamsOn && html`<${TeamSetup} room=${session.room} />`}<${Extras} S=${S} my=${my} />
       <button class="go" onClick=${() => { ui.shelf = true; paint(); }}>${t('pick')}</button></div>`
       : html`<div class="stack"><p class="ask"><b>${t('waitStart', master)}</b></p><${Extras} S=${S} my=${my} />${my && html`<button class="go alt" onClick=${() => { ui.shelf = true; paint(); }}>${t('suggest')}</button>`}</div>`}</main>`;
 }
@@ -168,16 +169,16 @@ function Game({ S, my }) {
 const ranks = S => [...S.players].sort((a, b) => b.pts - a.pts);
 const Podium = ({ S }) => { const r = ranks(S).filter(p => p.pts > 0), top = r.slice(0, 3); return html`<div class="podium">${[1, 0, 2].map(i => top[i] ? html`<div key=${top[i].id} class=${'p' + (r.findIndex(x => x.pts === top[i].pts) + 1)}><${Face} p=${top[i]} mood=${i ? 0 : 2} /><i><${Count} to=${top[i].pts} wait=${400} /></i></div>` : html`<div key=${'e' + i} />`)}</div>`; };
 function Board({ S, my }) {
-  const host = session.isHost, L = S.last, G = L && GAME_TEXT[L.id], names = L?.win.map(id => S.players.find(p => p.id === id)?.name).filter(Boolean).join(' + ');
-  return html`<main class=${`board g-${L?.id ?? 'home'}`}>${names && html`<${Confetti} />`}<p class="soft">${G && pickL(G.name)}</p><h2 class="q">${names ? t('winsGame', names) : t('noWin')}</h2>
+  const host = session.isHost, L = S.last, G = L && GAME_TEXT[L.id], names = L?.win.map(id => S.players.find(p => p.id === id)?.name).filter(Boolean).join(' + '), team = names && lastTeamWin(S);
+  return html`<main class=${`board g-${L?.id ?? 'home'}`}>${names && html`<${Confetti} />`}<p class="soft">${G && pickL(G.name)}</p><h2 class="q">${names ? t('winsGame', team || names) : t('noWin')}</h2>${team && html`<p class="big mid">${t('bestPlayer', names)}</p>`}<${TeamNight} S=${S} my=${my} />
     ${S.players.some(p => p.pts) && html`<h3>${t('tonight')}</h3><${Podium} S=${S} />`}
     ${my && html`<p class="mine"><${Food} i=${my.av} /><span>${L?.gain[my.id] ? t('plus', L.gain[my.id]) : t('you')}</span><b>${t('points', my.pts)}</b></p>`}
     <div class="stack">${session.tryout && html`<button class="go" onClick=${() => { session.leave(); go('write', { from: 'home' }); }}>${t('backWrite')}</button>`}<${Extras} S=${S} my=${my} />${session.tryout ? null : host ? html`<button class="go" onClick=${() => { ui.shelf = true; paint(); }}>${t('pickNext')}</button><${Sure} cls="go alt" go=${() => session.room.finish()}>${t('endNight')}</${Sure}>`
       : html`<p class="ask"><b>${t('waitMaster', S.players.find(p => p.id === S.host)?.name ?? '')}</b></p>${my && html`<button class="go alt" onClick=${() => { ui.shelf = true; paint(); }}>${t('suggest')}</button>`}`}</div></main>`;
 }
 function Final({ S, my }) {
-  const r = ranks(S), top = r.filter(p => p.pts && p.pts === r[0].pts), order = [...top, ...S.players.filter(p => !top.includes(p)).sort((a, b) => a.name.localeCompare(b.name))];
-  return html`<main class="final"><${Confetti} n=${60} />${top.length > 0 && html`<h3>${t('nightWinner')}</h3><div class="faces stars">${top.map(p => html`<${Face} key=${p.id} p=${p} cls="giant hop" mood=${2} sub=${t('points', p.pts)} />`)}</div>`}
+  const r = ranks(S), top = r.filter(p => p.pts && p.pts === r[0].pts), T = nightTeams(S), order = [...top, ...S.players.filter(p => !top.includes(p)).sort((a, b) => a.name.localeCompare(b.name))];
+  return html`<main class="final"><${Confetti} n=${60} />${T.teams.length > 0 && html`<h3>${t('teamStar')}</h3><h2 class="q bigq">${T.teams.map(x => x.n).join(' + ')}</h2><p class="big mid">${T.teams.flatMap(x => x.who).map(p => p.n).join(' + ')}</p>${T.places.length > 0 && html`<p class="mid"><b>${t('placeStar', T.places.map(x => x.n).join(' + '))}</b></p>`}`}${top.length > 0 && html`<h3>${t('nightWinner')}</h3><div class="faces stars">${top.map(p => html`<${Face} key=${p.id} p=${p} cls="giant hop" mood=${2} sub=${t('points', p.pts)} />`)}</div>`}
     <h2>${t('titles')}</h2><ul class="titles">${order.map((p, i) => html`<li key=${p.id} class=${p.id === my?.id ? 'me' : ''} style=${`--i:${i}`}><${Plate} i=${p.av} /><span><small dir="auto">${p.name}</small><${Bi} t=${S.titles?.[p.id] ?? ['', '']} /></span></li>`)}</ul>
     <div class="stack">${session.isHost && html`<button class="go" onClick=${() => session.room.again()}>${t('newNight')}</button>`}<button class="go alt" onClick=${() => { session.leave(); go('records'); }}>${t('rankings')}</button></div></main>`;
 }

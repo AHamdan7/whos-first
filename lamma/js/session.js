@@ -3,6 +3,7 @@ import { Room, newer } from './room.js';
 import { Link, Clock, now } from './net.js';
 import { uid, shuffle } from './util.js';
 import { QUIZ } from './content.js';
+import { teamList } from './teams.js';
 import { pics, okId } from './pics.js';
 
 export const store = {
@@ -39,7 +40,7 @@ export class Session {
   create(me) {
     const code = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000);
     this.begin('host', me, code);
-    const room = new Room({ ...this.opts(), hostId: me.id }); room.join(me); this.fetchQuiz(room); this.run(room);
+    const room = new Room({ ...this.opts(), hostId: me.id }), old = store.get('teams'); if (old) Object.assign(room, { places: old.places ?? [], tmem: old.mem ?? {} }); room.join(me); this.fetchQuiz(room); this.run(room);
   }
   resume(me, saved) { this.begin('host', { ...me, id: JSON.parse(saved.dump).hostId }, saved.code); const room = Room.load(saved.dump, this.opts()); this.fetchQuiz(room); this.run(room); }
   // A quiz opened from a link waits on this phone until its owner is running a room.
@@ -130,7 +131,7 @@ export class Session {
     this.save();
   }
   // The master's phone keeps a copy, half-typed answers included, so a refresh loses nothing.
-  save() { this.unsaved = false; if (this.room && this.mode === 'host') { store.set('host', { code: this.code, t: Date.now(), dump: this.room.dump() }); store.set('used', this.room.used); } }
+  save() { this.unsaved = false; if (this.room && this.mode === 'host') { store.set('host', { code: this.code, t: Date.now(), dump: this.room.dump() }); store.set('used', this.room.used); if (this.room.places.length) store.set('teams', { places: this.room.places, mem: Object.fromEntries(Object.entries(this.room.tmem).slice(-60)) }); } }
   pulse() {
     const t = performance.now(), gap = t - (this.last ?? t); this.last = t;
     if (gap > 3000) { this.heard += gap; this.room?.slept(gap - 250); }       // this phone was asleep, not the others
@@ -169,6 +170,7 @@ export class Session {
     const { room, bots } = this, next = bots.find(b => !room.players.some(p => p.id === b.id));
     if (next && t - this.t0 > 500 * (bots.indexOf(next) + 1)) room.join({ ...next, av: undefined });
     for (const b of bots) room.hear(b.id);
+    if (room.teamsOn && (room.phase === 'lobby' || room.phase === 'board')) for (const p of room.players) if (!p.team && bots.some(b => b.id === p.id) && room.places.length && Math.random() < .04) { const n = id => room.players.filter(o => o.team === id).length; room.setTeam(p.id, teamList(room.places).sort((a, b) => n(a.id) - n(b.id))[0].id); }
     for (const b of bots) {
       if (room.phase === 'lobby' || room.phase === 'board') { if (!room.wish[b.id] && Math.random() < .01) room.act(b.id, '', { like: shuffle(['letters', 'quiz', 'draw', 'forecast', 'blink'])[0] }); continue; }
       if (room.phase !== 'game' || room.got.includes(b.id)) continue;

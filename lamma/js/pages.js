@@ -6,7 +6,8 @@ import { cleanQuiz } from './games.js';
 import { digits } from './util.js';
 import { store } from './session.js';
 import { cloud } from './cloud.js';
-import { merge, people, ranking, same, shown, MIN } from './results.js';
+import { TeamRows, myTeam, split } from './groups.js';
+import { merge, people, ranking, grouped, same, leaders, MIN } from './results.js';
 import { pack, toFile, picIds } from './quizfile.js';
 import { pics } from './pics.js';
 
@@ -40,20 +41,22 @@ function useGames() {
   useEffect(() => { if (cloud.on && cloud.fam) cloud.flush().then(() => cloud.games()).then(() => { set(allGames()); setState(''); }, () => setState('offline')); }, []);
   return [games, state];
 }
-const val = (r, by) => by === 'avg' ? r.avg.toFixed(1) : r[by];
+const val = (r, by) => by === 'avg' ? r.avg.toFixed(1) : Math.round(r[by]);
 
 export function Rankings({ me, back, open }) {
   const [games, state] = useGames(), [by, setBy] = useState('avg'), [when, setWhen] = useState('all'), [game, setGame] = useState('all');
-  const list = ranking(games, by, { when, game }), mine = list.find(r => r.k === same(me.name)), top = list.slice(0, shown(list.length)), kinds = [...new Set(games.map(g => g.game))].filter(k => GAME_TEXT[k]);
+  const [who, setWho] = useState('player'), inTeams = games.some(g => g.p.some(p => p.tm)), kindsOf = [['player', t('r_player')], ['team', t('r_team')], ...(split(games) ? [['place', t('r_place')]] : [])];
+  const list = ranking(who === 'player' ? games : grouped(games, who), by, { when, game }), key = who === 'player' ? same(me.name) : myTeam(games, p => same(p.n) === same(me.name), who), mine = list.find(r => r.k === key), top = leaders(list), kinds = [...new Set(games.map(g => g.game))].filter(k => GAME_TEXT[k]);
   return html`<main class="records"><${Top} title=${t('rankings')} back=${back} />
     ${!games.length ? html`<div class="center"><div class="target"><${Food} i=${8} mood=${1} /></div><p class="big">${t(state === 'load' ? 'oneSec' : 'noRecords')}</p></div>` : html`
+      ${inTeams && html`<div class="seg wide" role="group" aria-label=${t('rankWho')}>${kindsOf.map(([v, n]) => html`<button key=${v} aria-pressed=${who === v} onClick=${() => setWho(v)}>${n}</button>`)}</div>`}
       <div class="tabs" role="group" aria-label=${t('sortBy')}>${['avg', 'pts', 'wins', 'played'].map(k => html`<button key=${k} aria-pressed=${by === k} onClick=${() => setBy(k)}>${t('by_' + k)}</button>`)}</div>
       <${Seg} label=${t('when')} value=${when} set=${setWhen} items=${[['all', t('allTime')], ['last', t('lastNight')]]} />
       <label class="opt"><span>${t('whichGame')}</span><select id="r-game" value=${game} onChange=${e => setGame(e.target.value)}><option value="all">${t('allGames')}</option>${kinds.map(k => html`<option key=${k} value=${k}>${pickL(GAME_TEXT[k].name)}</option>`)}</select></label>
       ${state === 'offline' && html`<p class="note">${t('oldScores')}</p>`}
-      ${top.length ? html`<ol class="ranks" key=${by + when + game}>${top.map((r, i) => html`<li key=${r.k} class=${`${r.place === 1 ? 'first' : ''} ${r === mine ? 'me' : ''}`} style=${`--i:${i}`}><strong>${r.place}</strong><${Plate} i=${r.av} mood=${r.place === 1 ? 2 : 0} /><span><b><bdi>${r.n}</bdi></b><small>${t('playedN', r.played)}</small></span><em>${val(r, by)}</em></li>`)}</ol>` : html`<p class="big mid">${t('playMore', MIN)}</p>`}
-      ${mine && !top.includes(mine) && html`<p class="mine"><${Food} i=${mine.av} /><span>${t('yourPlace', mine.place)}</span><b>${val(mine, by)}</b></p>`}
-      ${by === 'avg' && html`<p class="soft">${t('avgTip', MIN)}</p>`}`}
+      ${top.length && who !== 'player' ? html`<${TeamRows} key=${who + by + when + game} rows=${top} mine=${key} val=${r => val(r, by)} label=${t('by_' + by)} />` : top.length ? html`<ol class="ranks" key=${by + when + game}>${top.map((r, i) => html`<li key=${r.k} class=${`${r.place === 1 ? 'first' : ''} ${r === mine ? 'me' : ''}`} style=${`--i:${i}`}><strong>${r.place}</strong><${Plate} i=${r.av} mood=${r.place === 1 ? 2 : 0} /><span><b><bdi>${r.n}</bdi></b><small>${t('playedN', r.played)}</small></span><em>${val(r, by)}</em></li>`)}</ol>` : html`<p class="big mid">${t('playMore', MIN)}</p>`}
+      ${mine && !top.includes(mine) && html`<p class="mine">${who === 'player' && html`<${Food} i=${mine.av} />`}<span>${t(who === 'player' ? 'yourPlace' : 'theirPlace', mine.place)}</span><b>${val(mine, by)}</b></p>`}
+      ${by === 'avg' && html`<p class="soft">${t('avgTip', MIN)}</p>`}${who !== 'player' && html`<p class="soft">${t('teamAvg')}</p>`}`}
     ${cloud.on ? html`<button class="go alt" onClick=${open}>${t(cloud.user ? 'myProfile' : 'login')}</button>` : html`<p class="soft">${t('recordsTip')}</p>${games.length > 0 && html`<${Sure} cls="link" go=${() => { store.set('games', null); store.set('queue', null); back(); }}>${t('wipe')}</${Sure}>`}`}</main>`;
 }
 

@@ -1,6 +1,7 @@
 // What each game looks like on a phone. Every component gets S (the evening), g (the game), me (id or null) and act().
 import { pics } from './pics.js';
 import { shown } from './results.js';
+import { liveTeams } from './groups.js';
 import { html, useState, useEffect, useRef, t, pickL, prefs, Bi, Food, Plate, Face, Progress, useClock, Count, Confetti } from './ui.js';
 import { CATS } from './content.js';
 import { startsWith, fits, digits } from './util.js';
@@ -73,6 +74,7 @@ function FamilyQuiz({ S, g, me, act, skip }) {
   const t0 = useRef(null), [pick, set] = useState(null), [v, setV] = useState(''), rev = g.step === 'reveal', num = g.k === 'num', all = rev ? Math.max(1, ...g.n) : 1, won = rev && me ? g.won[me] : 0, sent = pick !== null || g.got.includes(me), writer = g.sit.length > 0 && !me;
   useEffect(() => { if (rev && me) won ? play.good() : play.miss(); }, [rev]);
   const top = rev ? Object.entries(g.pts).sort((a, b) => b[1] - a[1]).slice(0, shown(S.players.length - g.sit.length)) : [];
+  const sides = rev && S.teams ? liveTeams(S, g) : [];
   const head = big => html`${g.x2 && html`<p class="dblnow">${t('dblNow')}</p>`}<h2 class=${'q' + (big ? ' bigq' : '')}><bdi>${g.q}</bdi></h2>${g.p && html`<${Picture} g=${g} rev=${rev} key=${g.p} />`}`;
   if (g.step === 'read') return html`<div class="center">${head(!g.p)}<p class="soft">${t('getSet')}</p></div>`;
   // How long this question has been showing on this phone. Fixed at the start, because the clock is cut short once everyone has answered.
@@ -83,6 +85,7 @@ function FamilyQuiz({ S, g, me, act, skip }) {
         : me ? html`<form class="numask" onSubmit=${send}><label class="field"><span>${t('yourNum')}</span><input id="q-num" inputmode="decimal" autocomplete="off" dir="ltr" maxlength="13" value=${v} onInput=${e => setV(e.target.value)} /><small>${t('numTip')}</small></label><button class="go" disabled=${!/\d/.test(n) || pick === n}>${t(sent ? 'changeIt' : 'lockIn')}</button></form>` : null
       : html`<div class="opts">${g.o.map((o, i) => html`<button key=${i} class=${`o${i} ${(rev ? g.right.includes(me) ? i === g.c : pick === i && i !== g.c : pick === i) ? 'on' : ''} ${rev ? i === g.c ? 'yes' : 'no' : pick !== null && pick !== i ? 'faint' : ''}`} disabled=${!me || rev} onClick=${() => { if (pick === i) return; set(i); act({ c: i, ms: ms() }, 'pick'); play.tap(); buzzPhone(20); }}>${rev && html`<i style=${`transform:scaleX(${g.n[i] / all})`} />`}<span><bdi>${g.k === 'tf' ? t(i ? 'no' : 'yes') : o}</bdi></span>${rev && html`<em>${g.n[i]}</em>`}</button>`)}</div>`}
     ${rev ? html`<div class="center rise">${me && html`<p class="big">${won ? `+${won}` : pick === null && !g.got.includes(me) ? t('noAnswer') : num ? '' : t('missed')}${won > 0 && g.run[me] > 1 && html` <small>${t('inRow', g.run[me])}</small>`}</p>`}${g.note && html`<p class="story"><bdi>${g.note}</bdi></p>`}
+        ${sides.length > 0 && html`<h3>${t('r_team')}</h3><ol class="queue">${sides.slice(0, 3).map(x => html`<li key=${x.id}><b><bdi>${x.name}</bdi></b><strong>${x.pts.toLocaleString('en')}</strong></li>`)}</ol>`}
         ${top.length > 0 && html`<h3>${t('leaders')}</h3><ol class="queue">${top.map(([id, n]) => html`<li key=${id}><${Food} i=${who(S, id).av} /><b><bdi>${who(S, id).name}</bdi></b><strong>${n.toLocaleString('en')}</strong></li>`)}</ol>`}${me && !top.some(([id]) => id === me) && html`<p>${t('youHave', (g.pts[me] ?? 0).toLocaleString('en'))}</p>`}${!skip && html`<p class="soft">${t('talkQ', who(S, S.host).name)}</p>`}</div>${skip && html`<div class="dockgo"><button class="go" onClick=${skip}>${t(g.round < g.of ? 'nextQ' : 'next')}</button></div>`}`
       : writer && g.sit.includes(S.mine) ? html`<${Wait} S=${S} text=${t('youWrote')} />` : sent || !me ? html`<${Wait} S=${S} text=${me ? t('canChange') : ' '} />` : null}</div>`;
 }

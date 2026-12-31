@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { Room, newer, MAX } from '../js/room.js';
 import { GAMES, oddGrid, FOODS, cleanQuiz } from '../js/games.js';
 import { QUIZ, FORECAST, COUNT, DRAW, CATS, LETTERS, SPARE_TITLES, TITLES } from '../js/content.js';
-import { records, ranking, people, merge } from '../js/results.js';
+import { teamList, cleanPlaces } from '../js/teams.js';
+import { records, ranking, people, merge, grouped } from '../js/results.js';
 import { pack, unpack } from '../js/quizfile.js';
 import { rng, norm, startsWith, digits } from '../js/util.js';
 
@@ -224,4 +225,21 @@ test('family quiz: answers can change until time is up, and the master alone mov
   room.act('p2', tok, { c: right, ms: 10000 }); assert.equal(room.timer(), 2500); c.t += 1000; assert.ok(room.act('p2', tok, { c: wrong, ms: 11000 })); assert.equal(room.timer(), 1500, 'changing does not restart the clock');
   c.t += 1600; for (const p of room.players) room.hear(p.id); room.tick(); assert.equal(room.G.step, 'reveal'); assert.deepEqual(room.G.won, { p0: 950, p1: 750 }); assert.equal(room.act('p2', tok, { c: right, ms: 99999 }), false, 'too late');
   c.t += 3600000; for (const p of room.players) room.hear(p.id); room.tick(); assert.equal(room.G.step, 'reveal'); room.skip(); assert.equal(room.G.round, 2);
+});
+
+test('teams: names, choosing, remembering, and averages that are fair to any size', () => {
+  assert.deepEqual(teamList(cleanPlaces([{ c: ' London ', k: 3 }, { c: 'london', k: 1 }, { c: 'دبي', k: 1 }, { c: '', k: 2 }])).map(x => x.name), ['London 1', 'London 2', 'London 3', 'دبي']);
+  assert.equal(teamList(cleanPlaces(Array(9).fill(0).map((_, i) => ({ c: 'P' + i, k: 5 })))).length, 15);
+  const { c, room } = setup(6); assert.equal(room.pub().teams, null); assert.equal(room.act('p1', '', { team: 'aa|1' }), false, 'teams are off');
+  room.setTeams(true, [{ c: 'Aa', k: 2 }, { c: 'Bb', k: 1 }]); const put = { p0: 'aa|1', p1: 'aa|1', p2: 'aa|2', p3: 'bb|1', p4: 'bb|1' };
+  for (const id in put) assert.ok(room.act(id, '', { team: put[id] })); assert.equal(room.act('p5', '', { team: 'zz|1' }), false);
+  room.night = [{ id: 'quiz', cap: 100, t: 1, gain: { p0: 100, p1: 50, p2: 80, p3: 60, p5: 90 }, win: ['p0'], in: ['p0', 'p1', 'p2', 'p3', 'p5'], tm: { p0: ['Aa', 1], p1: ['Aa', 1], p2: ['Aa', 2], p3: ['Bb', 0], p4: ['Bb', 0] } }];
+  const r = records(room.pub()), T = ranking(grouped(r, 'team'), 'avg', { when: 'last' }), P = ranking(grouped(r, 'place'), 'avg', { when: 'last' });
+  assert.deepEqual(T.map(x => [x.n, x.avg, x.wins]), [['Aa 2', 80, 1], ['Aa 1', 75, 0], ['Bb', 60, 0]], 'a player who missed the game does not pull Bb down');
+  assert.deepEqual(P.map(x => [x.n, x.avg]), [['Aa', 76.7], ['Bb', 60]]); assert.equal(ranking(r, 'avg', { when: 'last' })[0].n, 'P0', 'individual ranking is untouched');
+  room.night = []; room.setQuiz(SAMPLE, null); room.start('family'); room.advance(); room.advance(); room.act('p0', room.tok, { c: room.G.c, ms: 0 }); room.advance(); room.finishGame(); assert.deepEqual(room.night[0].tm.p3, ['Bb', 0]);
+  room.remove('p1'); room.join({ id: 'new', name: 'P1' }); assert.equal(room.players.find(p => p.id === 'new').team, 'aa|1', 'same name on a new phone goes back to its team');
+  room.setTeams(true, [{ c: 'Aa', k: 1 }, { c: 'Bb', k: 1 }]); assert.equal(room.players.find(p => p.id === 'p2').team, null);
+  const next = Room.takeOver(room.pub(), 'p3', { now: () => c.t }); assert.equal(next.pub().teams.length, 2); assert.equal(next.players.find(p => p.id === 'p3').team, 'bb|1');
+  room.setTeams(false); assert.equal(room.pub().players[0].team, undefined);
 });
