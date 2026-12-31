@@ -52,13 +52,14 @@ function follow() {
 }
 let lock, asking = false;
 async function awake() { if (lock && !lock.released || asking) return; asking = true; try { lock = await navigator.wakeLock?.request('screen'); } catch { /* not supported */ } asking = false; }
-// Every phone keeps the results it saw. The master's phone also saves them for the whole family.
+// Every phone keeps the results it saw.
 function keepScores(S) {
   if (!S.night.length) return;
   const list = records(S), old = store.get('games', []), neu = list.filter(g => !old.some(o => o.id === g.id));
   if (!neu.length) return;
   store.set('games', merge(old, neu).slice(-600));
-  if (session.isHost) neu.forEach(g => cloud.queue(g));
+  // Any logged-in phone at the table can save them. Each game has one id, so it is only ever stored once.
+  if (session.isHost || S.fam && S.fam === cloud.fam) neu.forEach(g => cloud.queue(g));
 }
 function shareFam(S) { if (!cloud.on || session.mode === 'demo') return; if (session.isHost) { if (session.room.fam !== cloud.makeFam()) { session.room.fam = cloud.fam; session.room.touch(); } } else if (S.fam) cloud.heardFam(S.fam); }
 

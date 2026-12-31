@@ -14,8 +14,9 @@ import { pics } from './pics.js';
 export const wa = text => 'https://wa.me/?text=' + encodeURIComponent(text);
 export const page = hash => location.origin + location.pathname + '#' + hash;
 const Top = ({ title, back }) => html`<header class="bar"><button class="tool sq" aria-label=${t('back')} onClick=${back}><${Icon} n="back" /></button><h2>${title}</h2></header>`;
-// Once logins are on, everyone sees the same shared list. Until then, each phone shows what it saw.
-const allGames = () => cloud.on && cloud.fam && store.get('cloudgames') ? merge(store.get('cloudgames', []), store.get('queue', [])) : merge(store.get('games', []));
+// The family's shared list, plus anything this phone saw that hasn't been saved online (say, if nobody was logged in).
+const allGames = () => merge(store.get('games', []), store.get('queue', []), store.get('cloudgames', []));
+const onlyHere = () => { const saved = new Set(store.get('cloudgames', []).map(g => g.id)); return store.get('games', []).some(g => !saved.has(g.id)); };
 
 export function Login({ me, done, back }) {
   const [list, setList] = useState(store.get('profiles', [])), [who, setWho] = useState(null), [neu, setNeu] = useState(false), [name, setName] = useState(me.name), [av, setAv] = useState(me.av), [pin, setPin] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
@@ -57,7 +58,7 @@ export function Rankings({ me, back, open }) {
       ${top.length && who !== 'player' ? html`<${TeamRows} key=${who + by + when + game} rows=${top} mine=${key} val=${r => val(r, by)} label=${t('by_' + by)} />` : top.length ? html`<ol class="ranks" key=${by + when + game}>${top.map((r, i) => html`<li key=${r.k} class=${`${r.place === 1 ? 'first' : ''} ${r === mine ? 'me' : ''}`} style=${`--i:${i}`}><strong>${r.place}</strong><${Plate} i=${r.av} mood=${r.place === 1 ? 2 : 0} /><span><b><bdi>${r.n}</bdi></b><small>${t('playedN', r.played)}</small></span><em>${val(r, by)}</em></li>`)}</ol>` : html`<p class="big mid">${t('playMore', MIN)}</p>`}
       ${mine && !top.includes(mine) && html`<p class="mine">${who === 'player' && html`<${Food} i=${mine.av} />`}<span>${t(who === 'player' ? 'yourPlace' : 'theirPlace', mine.place)}</span><b>${val(mine, by)}</b></p>`}
       ${by === 'avg' && html`<p class="soft">${t('avgTip', MIN)}</p>`}${who !== 'player' && html`<p class="soft">${t('teamAvg')}</p>`}`}
-    ${cloud.on ? html`<button class="go alt" onClick=${open}>${t(cloud.user ? 'myProfile' : 'login')}</button>` : html`<p class="soft">${t('recordsTip')}</p>${games.length > 0 && html`<${Sure} cls="link" go=${() => { store.set('games', null); store.set('queue', null); back(); }}>${t('wipe')}</${Sure}>`}`}</main>`;
+    ${cloud.on ? html`<button class="go alt" onClick=${open}>${t(cloud.user ? 'myProfile' : 'login')}</button>` : html`<p class="soft">${t('recordsTip')}</p>`}${state !== 'load' && onlyHere() && html`<${Sure} cls="link" go=${() => { store.set('games', null); store.set('queue', null); back(); }}>${t(cloud.on ? 'wipeHere' : 'wipe')}</${Sure}>`}</main>`;
 }
 
 export function Profile({ me, back, out }) {
