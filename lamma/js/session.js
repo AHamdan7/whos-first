@@ -3,6 +3,7 @@ import { Room, newer } from './room.js';
 import { Link, Clock, now } from './net.js';
 import { uid, shuffle } from './util.js';
 import { QUIZ } from './content.js';
+import { sampleVotes } from './votes.js';
 import { teamList } from './teams.js';
 import { seatOf } from './seats.js';
 import { pics, okId } from './pics.js';
@@ -76,16 +77,16 @@ export class Session {
   }
   resume(me, saved) { this.begin('host', { ...me, id: JSON.parse(saved.dump).hostId }, saved.code); const room = Room.load(saved.dump, this.opts()); this.fetchQuiz(room); this.run(room); }
   // A quiz opened from a link waits on this phone until its owner is running a room.
-  fetchQuiz(room = this.room) { const z = store.get('fquiz'); if (room && this.mode === 'host' && z && (z.t ?? 0) >= (room.fq?.t ?? 0)) room.setQuiz(z, z.by); }
-  giveQuiz(z) { if (this.room) { store.set('fquiz', { ...z, by: this.me.id }); return this.room.setQuiz(z, this.me.id); } const n = ++this.n, msg = { k: 'quiz', id: this.me.id, n, quiz: z }; this.box.set(n, { msg, at: performance.now(), keep: true }); this.link.send('h', msg); }
+  fetchQuiz(room = this.room) { for (const fun of [0, 1]) { const z = store.get(fun ? 'fvotes' : 'fquiz'); if (room && this.mode === 'host' && z && (z.t ?? 0) >= (room[fun ? 'vq' : 'fq']?.t ?? 0)) room.setQuiz(z, z.by, fun); } }
+  giveQuiz(z, fun) { if (this.room) { store.set(fun ? 'fvotes' : 'fquiz', { ...z, by: this.me.id }); return this.room.setQuiz(z, this.me.id, fun); } const n = ++this.n, msg = { k: fun ? 'votes' : 'quiz', id: this.me.id, n, quiz: z }; this.box.set(n, { msg, at: performance.now(), keep: true }); this.link.send('h', msg); }
   join(me, code, tv = false) { this.begin(tv ? 'tv' : 'guest', me, code); if (!tv) store.set('last', { code, t: Date.now() }); }
   // The writer plays their own quiz against pretend players before anyone else sees it.
-  tryQuiz(me, z) { this.practise(me, 4, z); this.tryout = true; this.room.start('family'); }
+  tryQuiz(me, z, fun) { this.practise(me, 4, fun ? null : z); this.tryout = fun ? 'votes' : 'write'; if (fun) this.room.setQuiz({ ...z, name: '' }, null, 1); this.room.start(fun ? 'votes' : 'family'); }
   practise(me, crowd = 6, quiz) {
     this.begin('demo', me, '482913');
     const room = new Room({ ...this.opts(), hostId: me.id }); room.pace = 'normal'; room.join(me);
     this.bots = shuffle(PRETEND).slice(0, crowd).map(name => ({ id: 'bot' + uid(), name }));
-    if (quiz) room.setQuiz({ ...quiz, name: '' }, null); else room.setQuiz({ name: this.bots[0].name, secs: 20, t: 1, list: shuffle(QUIZ).slice(0, 5).map(([, q, o]) => ({ q: q[0], o: o.map(x => x[0]) })) }, this.bots[0].id); this.run(room);
+    if (quiz) room.setQuiz({ ...quiz, name: '' }, null); else room.setQuiz({ name: this.bots[0].name, secs: 20, t: 1, list: shuffle(QUIZ).slice(0, 5).map(([, q, o]) => ({ q: q[0], o: o.map(x => x[0]) })) }, this.bots[0].id); room.setQuiz(sampleVotes(this.bots[0].name), null, 1); this.run(room);
   }
   rejoinPractice({ dump, me, bots }) { this.begin('demo', me, '482913'); this.bots = bots; this.run(Room.load(dump, this.opts())); }
   takeOver() {
@@ -129,7 +130,7 @@ export class Session {
     else if (m.k === 'ack') this.box.delete(m.n);
     else if (m.k === 'mine' && to !== 'a') { this.notes.set(m.n, m.v); if (this.notes.size > 12) this.notes.delete(this.notes.keys().next().value); if (this.S?.g) { this.read(); this.paint(); } }
     else if (m.k === 'ink' && Array.isArray(m.ops)) { if (this.ink.key !== m.r) this.ink = { key: m.r, ops: [] }; m.ops.forEach((o, k) => { if (o && m.i + k < 1000) this.ink.ops[m.i + k] = o; }); this.paint(); }
-    else if (m.k === 'pic') { if ((this.S?.quiz?.pics.includes(m.p) || this.S?.baby?.pics.includes(m.p)) && !pics.get(m.p) && pics.put(m.p, m.c)) this.paint(); }
+    else if (m.k === 'pic') { if ((this.S?.quiz?.pics.includes(m.p) || this.S?.votes?.pics.includes(m.p) || this.S?.baby?.pics.includes(m.p)) && !pics.get(m.p) && pics.put(m.p, m.c)) this.paint(); }
     else if (m.k === 'want' && Array.isArray(m.ids)) { for (const p of m.ids.slice(0, 2)) if (okId(p) && pics.get(p)) this.link.send('h', { k: 'pic', id: this.me.id, p, c: pics.get(p) }, true); }
     else if (m.k === 'pong') this.clock.add(m.t0, m.th);
     else if (m.k === 'no') { const why = m.why; if (why === 'out' || !this.joined) { this.stop(); store.set('last', null); this.trouble = why; this.paint(); } }
@@ -149,8 +150,8 @@ export class Session {
     else if (m.k === 'ops') link.send('p/' + id, { k: 'ink', r: this.inkKey(), i: m.from | 0, ops: this.ops.slice(m.from | 0, (m.from | 0) + 100) });
     else if (m.k === 'hi') { room.hear(id); if (m.seq !== room.seq || m.epoch !== room.epoch) this.tell(id); }
     else if (m.k === 'act') { room.hear(id); room.act(id, m.tok, m.a); this.unsaved = true; link.send('p/' + id, { k: 'ack', n: m.n }); }
-    else if (m.k === 'quiz') { if (room.players.some(p => p.id === id) && room.setQuiz(m.quiz, id)) store.set('fquiz', { ...m.quiz, by: id }); link.send('p/' + id, { k: 'ack', n: m.n }); }
-    else if (m.k === 'pic') { if (room.players.some(p => p.id === id) && (room.fq?.list.some(q => q.p === m.p) || room.baby[id]?.p === m.p) && !pics.get(m.p) && pics.put(m.p, m.c, true)) this.paint(); }
+    else if (m.k === 'quiz' || m.k === 'votes') { const fun = m.k === 'votes'; if (room.players.some(p => p.id === id) && room.setQuiz(m.quiz, id, fun)) store.set(fun ? 'fvotes' : 'fquiz', { ...m.quiz, by: id }); link.send('p/' + id, { k: 'ack', n: m.n }); }
+    else if (m.k === 'pic') { if (room.players.some(p => p.id === id) && (room.fq?.list.some(q => q.p === m.p) || room.vq?.list.some(q => q.p === m.p) || room.baby[id]?.p === m.p) && !pics.get(m.p) && pics.put(m.p, m.c, true)) this.paint(); }
     else if (m.k === 'want' && Array.isArray(m.ids)) { this.waiting = performance.now(); for (const p of m.ids.slice(0, 4)) if (okId(p) && !this.wants.has(p) && pics.get(p)) this.wants.set(p, 0); }
     else if (m.k === 'ping') link.send('p/' + id, { k: 'pong', t0: m.t0, th: now() });
     else if (m.k === 'fam') { if (!room.fam) this.onFam?.(m.f); }
@@ -196,7 +197,7 @@ export class Session {
     if (g?.id === 'sketch' && (g.step === 'sketch' || g.step === 'reveal')) { const ops = this.ops, hole = ops.findIndex(o => !o), from = hole < 0 ? ops.length : hole; if ((hole >= 0 || from < Math.max(g.no ?? 0, this.inkNo)) && every('ops', 800)) this.link.send('h', { k: 'ops', id: this.me.id, from }); }
     this.babySit(every);
     // Fetch the pictures ahead of time, the one on screen first.
-    const gone = pics.missing([...(this.S?.quiz?.pics ?? []), ...(this.S?.baby?.pics ?? [])]);
+    const gone = pics.missing([...(this.S?.quiz?.pics ?? []), ...(this.S?.votes?.pics ?? []), ...(this.S?.baby?.pics ?? [])]);
     if (gone.length && every('want', 2500)) { const cur = this.S.g?.p; this.link.send('h', { k: 'want', id: this.me.id, ids: [...gone.filter(p => p === cur), ...gone.filter(p => p !== cur)].slice(0, 4) }); }
     if (this.S?.g?.id === 'buzz' && every('ping', this.clock.samples.length < 5 ? 500 : 3000)) this.link.send('h', { k: 'ping', id: this.me.id, t0: now() });
     if (this.S && this.silence > 4 && every('echo', 2000)) this.link.send('p/' + this.me.id, { k: 'echo' });
@@ -213,12 +214,14 @@ export class Session {
   }
   // The master's phone collects pictures from the writer, then hands them round one at a time, slower while a game is on.
   carry(every) {
-    const { room, link } = this, ids = room.fq?.list.map(q => q.p).filter(Boolean) ?? [], faces = room.photos();
-    if (!ids.length && !faces.length) return;
-    const gone = pics.missing(ids), have = ids.length - gone.length;
-    if (have !== room.have) { room.have = have; room.touch(); }
+    const { room, link } = this, faces = room.photos(), sets = [['fq', 'have'], ['vq', 'vhave']].map(([k, n]) => ({ k, n, q: room[k], ids: room[k]?.list.map(q => q.p).filter(Boolean) ?? [] }));
+    if (!sets.some(x => x.ids.length) && !faces.length) return;
+    for (const { k, n, q, ids } of sets) {
+      const gone = pics.missing(ids), have = ids.length - gone.length;
+      if (q && have !== room[n]) { room[n] = have; room.touch(); }
+      if (link && gone.length && q.by && q.by !== room.hostId && every('ask' + k, 2500)) link.send('p/' + q.by, { k: 'want', ids: gone.slice(0, 2) });
+    }
     if (!link) return;
-    if (gone.length && room.fq.by && room.fq.by !== room.hostId && every('ask', 2500)) link.send('p/' + room.fq.by, { k: 'want', ids: gone.slice(0, 2) });
     const face = faces.find(x => x.id !== room.hostId && !pics.get(x.p)); if (face && every('face', 1500)) link.send('p/' + face.id, { k: 'want', ids: faces.filter(x => x.id === face.id).map(x => x.p) });
     const t = performance.now(); for (const [p, at] of this.wants) if (at && t - at > 2000) this.wants.delete(p);
     const p = [...this.wants].find(([, at]) => !at)?.[0];

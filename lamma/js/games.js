@@ -120,6 +120,7 @@ export function cleanQuiz(x) {
   }).filter(Boolean);
   return list.length ? { name: s(x.name, 16), secs: [15, 20, 30].includes(x.secs) ? x.secs : 20, t: Number(x.t) || 0, list } : null;
 }
+export const onlyVotes = x => ({ ...x, list: Array.isArray(x?.list) ? x.list.filter(q => q?.k === 'vote') : [] });
 const NEAR = [800, 600, 400];       // closest-number questions: 1,000 for spot on, then these for the nearest three
 // The master sets the pace: seconds to read, to answer, and between questions. 0 means it waits for the master.
 export const TIMES = { read: [0, 60, 2, 12], secs: [5, 120, 5, 30], gap: [0, 60, 5, 0] };

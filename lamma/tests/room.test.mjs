@@ -360,3 +360,13 @@ test('family quiz: the master sets the time to read, to answer and between quest
   go({ read: 0, gap: 0, secs: 9999 }); assert.equal(room.dur, 0); run(c, room, 60000); assert.equal(room.step, 'read', 'reading can wait for the master'); room.skip(); assert.equal(room.dur, 120000);
   const old = JSON.parse(room.dump()); delete old.G.read; delete old.G.gap; delete old.G.span; const back = Room.load(JSON.stringify(old), { now: () => c.t }); back.advance(); assert.equal(back.dur, 0); back.advance(); assert.equal(back.dur, 12000, 'a quiz already under way carries on after an update');
 });
+
+test('family votes: kept apart from the quiz, votes only, everyone plays, and no points or averages', () => {
+  const { c, room } = setup(4), votes = [{ q: 'Who is late?', k: 'vote', who: 1 }, { q: 'Best?', k: 'vote', o: ['a', 'b'] }];
+  room.start('votes'); assert.equal(room.phase, 'lobby', 'needs votes first'); assert.equal(room.setQuiz({ name: 'x', list: SAMPLE.list }, 'p1', 1), false, 'a quiz with right answers is no vote');
+  room.setQuiz(SAMPLE, 'p3'); assert.ok(room.setQuiz({ name: 'Zed', t: 9, list: [...votes, SAMPLE.list[0]] }, 'p1', 1)); assert.equal(room.fq.list.length, SAMPLE.list.length, 'the quiz is untouched'); assert.equal(room.pub().votes.n, 2); assert.equal(room.pub().quiz.n, SAMPLE.list.length); assert.ok(!JSON.stringify(room.pub()).includes('Who is late'));
+  assert.ok(room.act('p2', '', { like: 'votes' })); room.start('votes'); assert.deepEqual(room.G.sit, [], 'the writer votes too'); assert.equal(room.pub().g.id, 'family', 'phones on the older page can still play'); assert.equal(room.pub().g.fun, 1); assert.equal(room.G.of, 2);
+  for (let i = 0; i < 2; i++) { while (room.step !== 'ask') room.advance(); for (const p of ['p0', 'p1', 'p2', 'p3']) room.act(p, room.tok, { c: 1, ms: 5 }); room.advance(); assert.deepEqual(room.pub().g.top, [1]); room.advance(); }
+  assert.equal(room.phase, 'board'); assert.equal(room.last.id, 'votes'); assert.deepEqual(room.last.gain, {}); assert.equal(room.night.length, 0, 'nothing saved, no average touched'); assert.ok(room.players.every(p => !p.pts));
+  room.start('family'); assert.deepEqual(room.G.sit, ['p3']); assert.equal(room.pub().g.fun, undefined); const back = Room.load(room.dump(), { now: () => c.t }); assert.equal(back.vq.list.length, 2, 'survives a refresh');
+});

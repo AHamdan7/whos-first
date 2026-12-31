@@ -73,34 +73,35 @@ export function Profile({ me, back, out, pic }) {
 
 // The quiz writer: one question at a time, saved on this phone with every keystroke.
 const SIZES = [10, 15, 20], blank = () => ({ q: '', o: ['', '', '', ''] });
-export const myQuiz = () => cleanQuiz(store.get('myquiz'));
+export const myQuiz = fun => cleanQuiz(store.get(fun ? 'myvotes' : 'myquiz'));
 const Thumb = ({ q }) => { const [u, set] = useState(null); useEffect(() => { let live = true; set(null); pics.open(q.p, q.pk).then(x => live && set(x), () => {}); return () => { live = false; }; }, [q.p]); return u && html`<img class="thumb" src=${u} alt="" />`; };
 const begun = x => x.q.trim() || (x.o ?? []).some(o => o.trim()) || x.p || x.k === 'num' && String(x.a ?? '').trim();
 const lastOne = l => l.reduce((a, x, k) => begun(x) ? k + 1 : a, 0);
 // As many boxes as asked for, but never fewer than have already been written.
-const sized = (l, want) => { const need = Math.max(want, lastOne(l)), size = SIZES.find(v => v >= need) ?? need; return { size, list: [...l, ...Array(size).fill(0).map(blank)].slice(0, size) }; };
-export function Writer({ me, back, use, tryIt }) {
-  const [z, setZ] = useState(() => { const s = store.get('myquiz'); return { name: s?.name || me.name, secs: s?.secs ?? 20, t: s?.t ?? 0, ...sized(s?.list ?? [], s?.size ?? 15) }; }), [i, setI] = useState(0), [link, setLink] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('');
-  const now = useRef(z), keep = n => { n.t = Date.now(); now.current = n; setZ(n); store.set('myquiz', n); setLink(''); }, q = z.list[i], kind = q.k ?? 'mc';
+const sized = (l, want, fun) => { const need = Math.max(want, lastOne(l)), size = fun ? need : SIZES.find(v => v >= need) ?? need; return { size, list: [...l, ...Array(size).fill(0).map(() => fun ? { ...blank(), k: 'vote', who: 1 } : blank())].slice(0, size) }; };
+// With `fun` it writes the eight family votes instead: no right answers, no points, saved and sent separately.
+export function Writer({ me, back, use, tryIt, fun }) {
+  const [z, setZ] = useState(() => { const s = store.get(fun ? 'myvotes' : 'myquiz'); return { name: s?.name || me.name, secs: s?.secs ?? 20, t: s?.t ?? 0, ...sized(s?.list ?? [], fun ? 8 : s?.size ?? 15, fun) }; }), [i, setI] = useState(0), [link, setLink] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const now = useRef(z), keep = n => { n.t = Date.now(); now.current = n; setZ(n); store.set(fun ? 'myvotes' : 'myquiz', n); setLink(''); }, q = z.list[i], kind = q.k ?? 'mc';
   const put = (at, more) => keep({ ...now.current, list: now.current.list.map((x, n) => n === at ? { ...x, ...more } : x) }), set = (k, v) => put(i, k === 'q' ? { q: v } : { o: q.o.map((o, m) => m === k ? v : o) });
   const one = x => cleanQuiz({ list: [x] }), okay = x => !!one(x), n = z.list.filter(okay).length, half = z.list.map((x, k) => begun(x) && !okay(x) ? k + 1 : 0).filter(Boolean), ready = n > 0 && !!z.name.trim(), withPics = ready && picIds(cleanQuiz(z)).length > 0;
-  useEffect(() => { let live = true; if (ready && !withPics) pack(cleanQuiz(z)).then(s => live && setLink(page('quiz-' + s))); return () => { live = false; }; }, [z]);
+  useEffect(() => { let live = true; if (ready && !withPics) pack(cleanQuiz(z)).then(s => live && setLink(page((fun ? 'votes-' : 'quiz-') + s))); return () => { live = false; }; }, [z]);
   const jump = k => { setI(k); setErr(''); };
   const photo = async e => { const f = e.target.files[0], at = i; e.target.value = ''; if (!f) return; setBusy(true); setErr(''); try { put(at, await pics.make(f)); } catch (x) { setErr(x.message === 'space' ? 'fullPic' : 'badPic'); } setBusy(false); };
-  const share = async () => { const f = toFile(cleanQuiz(z)); if (navigator.canShare?.({ files: [f] })) { try { return await navigator.share({ files: [f] }); } catch (x) { if (x.name === 'AbortError') return; } } const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+  const share = async () => { const f = toFile(cleanQuiz(z), fun); if (navigator.canShare?.({ files: [f] })) { try { return await navigator.share({ files: [f] }); } catch (x) { if (x.name === 'AbortError') return; } } const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
   const field = (k, label, max, more = '') => html`<label class=${'field ' + more}><span>${label}</span><input id=${`z-${k}`} dir="auto" autocomplete="off" maxlength=${max} value=${k === 'q' ? q.q : q.o[k]} onInput=${e => set(k, e.target.value)} /></label>`;
   const flip = (k, label) => html`<${Seg} label=${label} value=${!!q[k]} set=${v => put(i, { [k]: v ? 1 : 0 })} items=${[[false, t('off')], [true, t('on')]]} />`;
-  return html`<main class="writer"><${Top} title=${t('writeQuiz')} back=${back} /><p>${t('writeTip')}</p>
+  return html`<main class="writer"><${Top} title=${t(fun ? 'writeVotes' : 'writeQuiz')} back=${back} /><p>${t(fun ? 'votesTip' : 'writeTip')}</p>
     <label class="field"><span>${t('yourName')}</span><input id="z-name" dir="auto" maxlength="16" autocomplete="off" value=${z.name} onInput=${e => keep({ ...z, name: e.target.value })} /></label>
-    <${Seg} label=${t('howLong')} value=${z.list.length} set=${v => { const n = sized(now.current.list, v); keep({ ...now.current, ...n }); if (i >= n.size) jump(0); }} items=${SIZES.filter(v => v >= lastOne(z.list)).map(v => [v, String(v)])} />
+    ${!fun && html`<${Seg} label=${t('howLong')} value=${z.list.length} set=${v => { const n = sized(now.current.list, v); keep({ ...now.current, ...n }); if (i >= n.size) jump(0); }} items=${SIZES.filter(v => v >= lastOne(z.list)).map(v => [v, String(v)])} />`}
     <div class="nums-strip" role="group" aria-label=${t('questions')}>${z.list.map((x, k) => html`<button key=${k} class=${okay(x) ? 'ok' : begun(x) ? 'half' : ''} aria-current=${k === i} onClick=${() => jump(k)}>${k + 1}</button>`)}</div>
     <section class="card" key=${i}><h3>${t('qOf', i + 1, z.list.length)}</h3>
-      <div class="kinds" role="group" aria-label=${t('kind')}>${['mc', 'vote', 'tf', 'num'].map(k => html`<button key=${k} aria-pressed=${kind === k} onClick=${() => put(i, { k: k === 'mc' ? undefined : k, a: k === 'tf' ? 0 : '', who: undefined })}>${t('k_' + k)}</button>`)}</div>
+      ${!fun && html`<div class="kinds" role="group" aria-label=${t('kind')}>${['mc', 'vote', 'tf', 'num'].map(k => html`<button key=${k} aria-pressed=${kind === k} onClick=${() => put(i, { k: k === 'mc' ? undefined : k, a: k === 'tf' ? 0 : '', who: undefined })}>${t('k_' + k)}</button>`)}</div>`}
       ${field('q', t('ownQ'), 160)}
       ${q.p && html`<${Thumb} q=${q} key=${q.p} />`}${err && html`<p class="note" role="alert">${t(err)}</p>`}
       <div class="picrow"><label class="ghost filepick">${t(busy ? 'picBusy' : q.p ? 'swapPic' : 'addPic')}<input id="z-pic" type="file" accept="image/*" disabled=${busy} onChange=${photo} /></label>${q.p && html`<button class="link" onClick=${() => put(i, { p: undefined, pk: undefined, blur: 0 })}>${t('dropPic')}</button>`}</div>${q.p && html`<p class="soft">${t('picTip')}</p>`}
       ${kind === 'mc' ? html`${field(0, t('ownRight'), 70, 'right')}${field(1, t('ownWrong'), 70)}${field(2, t('wrongMore'), 70)}${field(3, t('wrongMore'), 70)}`
-        : kind === 'vote' ? html`<p class="soft">${t('voteTip')}</p><${Seg} label=${t('voteFor')} value=${!!q.who} set=${v => put(i, { who: v ? 1 : undefined })} items=${[[false, t('voteOwn')], [true, t('voteWho')]]} />
+        : kind === 'vote' ? html`${!fun && html`<p class="soft">${t('voteTip')}</p>`}<${Seg} label=${t('voteFor')} value=${!!q.who} set=${v => put(i, { who: v ? 1 : undefined })} items=${[[false, t('voteOwn')], [true, t('voteWho')]]} />
           ${q.who ? html`<p class="soft">${t('voteWhoTip')}</p>` : [0, 1, 2, 3].map(k => field(k, t(k > 1 ? 'voteMore' : 'voteA', k + 1), 70))}`
         : kind === 'tf' ? html`<${Seg} label=${t('rightIs')} value=${q.a === 1 ? 1 : 0} set=${v => put(i, { a: v })} items=${[[0, t('yes')], [1, t('no')]]} />`
         : html`<label class="field right"><span>${t('numA')}</span><input id="z-a" dir="ltr" inputmode="decimal" autocomplete="off" maxlength="13" value=${q.a ?? ''} onInput=${e => put(i, { a: e.target.value })} /><small>${t('numTip')}</small></label>`}
@@ -108,6 +109,6 @@ export function Writer({ me, back, use, tryIt }) {
       <label class="field"><span>${t('noteQ')}</span><input id="z-note" dir="auto" autocomplete="off" maxlength="200" value=${q.note ?? ''} onInput=${e => put(i, { note: e.target.value })} /></label>
       <div class="row two"><button class="ghost" disabled=${!i} onClick=${() => jump(i - 1)}>${t('prevQ')}</button><button class="go" disabled=${i >= z.list.length - 1} onClick=${() => jump(i + 1)}>${t('nextQ')}</button></div></section>
     <p class="big mid">${t('readyN', n, z.list.length)}</p>${half.length > 0 && html`<p class="note">${t('halfDone', half.join(prefs.L ? '، ' : ', '))}</p>`}
-    <div class="stack">${use && html`<button class="go" disabled=${!ready} onClick=${() => use(cleanQuiz(z))}>${t('useQuiz')}</button>`}${tryIt && html`<button class="go alt" disabled=${!ready} onClick=${() => tryIt(cleanQuiz(z))}>${t('tryMine')}</button>`}
-      ${withPics ? html`<button class=${'go' + (use ? ' alt' : '')} onClick=${share}>${t('sendFile')}</button>` : link ? html`<a class=${'go' + (use ? ' alt' : '')} target="_blank" rel="noopener" href=${wa(t('quizMsg', n) + '\n' + link)}>${t('sendQuiz')}</a>` : html`<button class="go" disabled>${t('sendQuiz')}</button>`}<p class="soft mid">${t(withPics ? 'fileTip' : 'sendTip')}</p></div></main>`;
+    <div class="stack">${use && html`<button class="go" disabled=${!ready} onClick=${() => use(cleanQuiz(z))}>${t(fun ? 'useVotes' : 'useQuiz')}</button>`}${tryIt && html`<button class="go alt" disabled=${!ready} onClick=${() => tryIt(cleanQuiz(z))}>${t('tryMine')}</button>`}
+      ${withPics ? html`<button class=${'go' + (use ? ' alt' : '')} onClick=${share}>${t('sendFile')}</button>` : link ? html`<a class=${'go' + (use ? ' alt' : '')} target="_blank" rel="noopener" href=${wa(t(fun ? 'votesMsg' : 'quizMsg', n) + '\n' + link)}>${t('sendQuiz')}</a>` : html`<button class="go" disabled>${t('sendQuiz')}</button>`}<p class="soft mid">${t(withPics ? 'fileTip' : 'sendTip')}</p></div></main>`;
 }

@@ -15,10 +15,10 @@ export async function unpack(s) {
 }
 export const picIds = z => (z?.list ?? []).map(q => q.p).filter(Boolean);
 // Pictures don't fit in a link, so a quiz with pictures is sent as a small file.
-export const toFile = z => new File([JSON.stringify({ lamma: 1, quiz: z, pics: Object.fromEntries(picIds(z).map(id => [id, pics.get(id)])) })], 'family-quiz.txt', { type: 'text/plain' });
+export const toFile = (z, fun) => new File([JSON.stringify({ lamma: 1, ...(fun ? { fun: 1 } : {}), quiz: z, pics: Object.fromEntries(picIds(z).map(id => [id, pics.get(id)])) })], fun ? 'family-votes.txt' : 'family-quiz.txt', { type: 'text/plain' });
 export async function fromFile(file) {
   if (file.size > 9e6) return null;
   const d = JSON.parse(await file.text()), z = cleanQuiz(d.quiz); if (!z) return null;
   for (const id of picIds(z)) if (!pics.get(id) && !pics.put(id, d.pics?.[id], true)) throw new Error('space');
-  return z;
+  return { z, fun: !!d.fun };
 }
