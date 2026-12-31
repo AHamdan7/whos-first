@@ -16,6 +16,7 @@ export const pics = {
     if (keep) try { localStorage.setItem(PRE + id, c); } catch { return false; }
     return true;
   },
+  drop(id) { have.delete(id); if (urls.has(id)) URL.revokeObjectURL(urls.get(id)); urls.delete(id); try { localStorage.removeItem(PRE + id); } catch { /* nothing to drop */ } },
   ready: id => urls.get(id) ?? null,
   missing: ids => (ids ?? []).filter(id => okId(id) && !pics.get(id)),
   // Forget pictures that no saved quiz uses any more.

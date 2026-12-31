@@ -9,6 +9,7 @@ import { oddGrid } from './games.js';
 import { stamp, now } from './net.js';
 import { play, buzzPhone } from './sound.js';
 import { store } from './session.js';
+import { Words, Cards, Sketch, Baby } from './play2.js';
 
 const who = (S, id) => S.players.find(p => p.id === id) ?? { id, name: '…', av: 0 };
 const Letter = ({ L, cls = '' }) => html`<span class=${'letter ' + cls}>${L.en && html`<b>${L.en}</b>`}${L.ar.length > 0 && html`<b lang="ar">${L.ar.join(' ')}</b>`}</span>`;
@@ -59,7 +60,7 @@ function Quiz({ S, g, me, act }) {
   return html`<div class="quiz"><h2 class="q"><${Bi} t=${g.q} /></h2>
     <div class="opts">${g.o.map((o, i) => html`<button key=${i} class=${`o${i} ${pick === i ? 'on' : ''} ${rev ? i === g.c ? 'yes' : 'no' : sent && pick !== i ? 'dim' : ''}`} disabled=${!me || sent || rev} onClick=${() => { set(i); act({ c: i, x2: x2 && !used }); play.tap(); buzzPhone(20); }}>
       ${rev && html`<i style=${`transform:scaleX(${g.n[i] / all})`} />`}<${Bi} t=${o} />${rev && html`<em>${g.n[i]}</em>`}</button>`)}</div>
-    ${rev ? html`<div class="center rise">${me && html`<p class="big">${right ? t('gotIt') : pick === null && !g.got.includes(me) ? t('noAnswer') : t('missed')}</p>`}<h3>${t('knew')}</h3><${People} S=${S} ids=${g.right} /></div>`
+    ${rev ? html`<div class="center rise">${me && html`<p class="big">${right ? t('gotIt') : pick === null && !g.got.includes(me) ? t('noAnswer') : t('missed')}</p>`}${g.note && html`<p class="story"><${Bi} t=${g.note} /></p>`}<h3>${t('knew')}</h3><${People} S=${S} ids=${g.right} /></div>`
       : sent || !me ? html`<${Wait} S=${S} text=${me ? null : ' '} />` : html`<button class=${`x2 ${x2 && !used ? 'on' : ''}`} aria-pressed=${x2} disabled=${used} onClick=${() => { dbl(!x2); play.tap(); }}><b>×2</b> ${used ? t('doubleUsed') : t('double')}</button>`}</div>`;
 }
 
@@ -188,6 +189,6 @@ function Buzz({ S, g, me, act, clock }) {
     <button class=${`buzzer ${hit ? 'hit' : ''}`} disabled=${out || shut || !me} onPointerDown=${press} onKeyDown=${e => (e.key === 'Enter' || e.key === ' ') && press(e)}><span>${out ? t('buzzOut') : hit ? t('buzzed') : t('buzz')}</span></button>${host && g.step === 'open' && html`<button class="link" onClick=${() => act({ none: 1 })}>${t('nobodyKnows')}</button>`}</div>`;
 }
 
-export const SCREENS = { letters: Letters, family: FamilyQuiz, quiz: Quiz, forecast: Forecast, count: CountUs, draw: Draw, odd: Odd, blink: Blink, buzz: Buzz };
+export const SCREENS = { letters: Letters, family: FamilyQuiz, quiz: Quiz, forecast: Forecast, count: CountUs, draw: Draw, odd: Odd, blink: Blink, buzz: Buzz, words: Words, cards: Cards, sketch: Sketch, proverb: Quiz, baby: p => html`<${Baby} ...${p} Picture=${Picture} />` };
 // Steps that share one key keep what was typed or drawn while the clock runs out.
-export const stepKey = g => g.id === 'letters' && (g.step === 'write' || g.step === 'hold') || g.id === 'draw' && (g.step === 'draw' || g.step === 'hold') || g.id === 'odd' && g.step !== 'reveal' || g.id === 'quiz' || g.id === 'family' && g.step !== 'read' || g.id === 'forecast' || g.id === 'blink' && g.step !== 'look' || g.id === 'buzz' && (g.step === 'open' || g.step === 'settle') ? `${g.tok.split('.')[1]}.${g.round}.a` : g.tok;
+export const stepKey = g => g.id === 'letters' && (g.step === 'write' || g.step === 'hold') || g.id === 'draw' && (g.step === 'draw' || g.step === 'hold') || g.id === 'odd' && g.step !== 'reveal' || g.id === 'quiz' || g.id === 'proverb' || g.id === 'baby' || g.id === 'words' || g.id === 'cards' && g.step !== 'deal' || g.id === 'family' && g.step !== 'read' || g.id === 'forecast' || g.id === 'blink' && g.step !== 'look' || g.id === 'buzz' && (g.step === 'open' || g.step === 'settle') ? `${g.tok.split('.')[1]}.${g.round}.a` : g.tok;

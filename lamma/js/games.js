@@ -2,25 +2,11 @@
 // enter(G, step, env) sets a step up and returns how long it lasts in ms (0 = wait for the master).
 // act() returns false (ignored), true (kept, still playing), 'in' (this player is done) or { go, in, cut }.
 import { int, shuffle, norm, startsWith, fits, rng, number } from './util.js';
+import { add, tally, any, deal } from './rules.js';
+import { MORE, proverbFrom } from './games2.js';
 import { CATS, LETTERS, QUIZ, PACKS, FORECAST, COUNT, DRAW, BOT_WORDS } from './content.js';
 
 export const FOODS = 15;
-const add = (G, id, n) => { G.pts[id] = (G.pts[id] ?? 0) + n; };
-const tally = (n, picks) => { const c = Array(n).fill(0); for (const p of picks) if (p >= 0 && p < n) c[p]++; return c; };
-const any = (a, r) => a[Math.floor(r() * a.length)];
-
-// Takes `n` items not used recently, and starts the pile again when it runs out.
-function deal(key, list, n, env) {
-  const out = [];
-  while (out.length < Math.min(n, list.length)) {
-    const seen = env.used[key] ??= [];
-    let left = list.map((_, i) => i).filter(i => !seen.includes(i) && !out.includes(i));
-    if (!left.length) { env.used[key] = []; left = list.map((_, i) => i).filter(i => !out.includes(i)); }
-    const i = any(left, env.rnd); out.push(i); env.used[key].push(i);
-  }
-  return out;
-}
-
 const letters = {
   cap: 100, first: 'spin', paced: ['write'],
   init(cfg, env) {
@@ -438,4 +424,4 @@ const buzz = {
   bot: (G, id, env, seen) => G.step === 'open' && seen > 1 && env.rnd() < .3 ? { t: env.now, e: 20 } : null,
 };
 
-export const GAMES = { letters, family, quiz, forecast, draw, count, odd, blink, buzz };
+export const GAMES = { letters, family, ...MORE, quiz, proverb: proverbFrom(quiz), forecast, draw, count, odd, blink, buzz };

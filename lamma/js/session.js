@@ -4,6 +4,7 @@ import { Link, Clock, now } from './net.js';
 import { uid, shuffle } from './util.js';
 import { QUIZ } from './content.js';
 import { teamList } from './teams.js';
+import { seatOf } from './seats.js';
 import { pics, okId } from './pics.js';
 import { near, wall, BEFORE } from './midnight.js';
 
@@ -15,7 +16,7 @@ const PRETEND = ['Teta', 'Sami', 'Lulu', 'Uncle Z', 'Nour', 'Rami', 'Dana', 'Coc
 
 export class Session {
   constructor(paint) { this.paint = paint; this.tab = uid(); this.reset(); }
-  reset() { Object.assign(this, { mode: null, code: '', S: null, room: null, link: null, up: true, heard: 0, alive: 0, joined: false, trouble: null, clock: new Clock(), box: new Map(), n: 0, sent: {}, last: null, was: 0, wants: new Map(), waiting: 0, tryout: false }); }
+  reset() { Object.assign(this, { mode: null, code: '', S: null, room: null, link: null, up: true, heard: 0, alive: 0, joined: false, trouble: null, clock: new Clock(), box: new Map(), n: 0, sent: {}, last: null, was: 0, wants: new Map(), waiting: 0, tryout: false, notes: new Map(), note: null, ink: { key: '', ops: [] }, inkNo: 0, lost: 0, said: {} }); }
   get isHost() { return !!this.room; }
   // 1 = the master's phone has gone quiet, 2 = quiet long enough for someone else to take over.
   // Between games the master is often in WhatsApp sending the invite, so everyone waits longer.
@@ -48,7 +49,24 @@ export class Session {
     if (this.mode === 'host') this.claim();
     this.room = room; this.link?.host(true);
     room.onchange = () => { this.take(room.pub()); this.dirty = true; };
+    // A drawing goes out stroke by stroke, straight away. Anything a phone misses it asks for again.
+    room.onink = i => { this.link?.send('a', { k: 'ink', r: this.inkKey(), i, ops: [room.G.ops[i]] }); this.paint(); };
     room.touch(); this.flush();
+  }
+  inkKey() { const g = this.room ? this.room.G && { tok: this.room.tok, round: this.room.G.round } : this.S?.g; return g ? g.tok.split('.')[1] + '.' + g.round : ''; }
+  get ops() { return this.room ? this.room.G?.ops ?? [] : this.ink.key === this.inkKey() ? this.ink.ops : []; }
+  // Everything one phone needs: the evening, plus the note only its owner may read.
+  tell(id) { const s = this.room.pub(); this.whisper(s, id); this.link.send('p/' + id, { k: 'st', s }); }
+  whisper(s, only) {
+    for (const id in s.g?.pv ?? {}) if (id !== this.room.hostId && (only ? id === only : this.said[id] !== s.g.pv[id])) { this.said[id] = s.g.pv[id]; this.link?.send('p/' + id, { k: 'mine', n: s.g.pv[id], v: this.room.prv[id].v }); }
+  }
+  // My own private note, once it matches what the master says is current. Cards in hand stay on screen while a newer note is on its way.
+  read(s = this.S) {
+    const g = s?.g; if (!g) return;
+    if (this.room) { g.mine = this.room.mine(this.me.id); return; }
+    const n = g.pv?.[this.me.id], game = g.tok.split('.')[1], has = this.notes.has(n);
+    if (has) this.note = { game, v: this.notes.get(n) };
+    g.mine = has || this.note?.game === game && (g.id === 'cards' || g.id === 'words') ? this.note.v : null; g.lost = n !== undefined && !has;
   }
   opts() { return { now, used: store.get('used', {}) }; }
   create(me) {
@@ -88,8 +106,14 @@ export class Session {
       s.g.end = old && old.tok === s.g.tok && old.tv === s.g.tv ? Math.min(old.end, end) : end;
     }
     if (s.g?.tok !== old?.tok) { for (const [k, v] of this.box) if (!v.keep) this.box.delete(k); this.sent = {}; }
-    this.S = s; this.paint();
+    const had = this.S?.baby?.pics ?? [], my = store.get('baby');
+    this.S = s; this.read(s);
+    // Baby photos are forgotten as soon as the game is over.
+    if (s.g?.id === 'baby' && my) store.set('baby', null);
+    if (s.g?.id !== 'baby') for (const p of had) if (!s.baby?.pics.includes(p) && p !== my?.p) pics.drop(p);
+    this.paint();
   }
+  addBaby(x) { const old = store.get('baby'); store.set('baby', x && { ...x, code: this.code }); if (old && old.p !== x?.p) pics.drop(old.p); this.act({ baby: x }); this.paint(); }
   hello() { if (this.mode === 'guest') this.link.send('h', { k: 'join', id: this.me.id, name: this.me.name, av: this.me.av }); else this.link.send('h', { k: 'look', id: this.me.id }); }
 
   hear(m, to) {
@@ -99,11 +123,13 @@ export class Session {
       if (this.mode === 'guest') { const p = m.s.players.find(p => p.id === this.me.id); if (p) { this.joined = true; this.trouble = null; } else this.hello(); }
     } else if (m.k === 'hb') {
       if (this.S && m.epoch < this.S.epoch) return;
-      this.heard = performance.now();
+      this.heard = performance.now(); this.inkNo = m.no ?? 0;
       if (!this.S || m.epoch !== this.S.epoch || m.seq > this.S.seq) this.link.send('h', { k: 'look', id: this.me.id });
     } else if (m.k === 'echo') this.alive = performance.now();
     else if (m.k === 'ack') this.box.delete(m.n);
-    else if (m.k === 'pic') { if (this.S?.quiz?.pics.includes(m.p) && !pics.get(m.p) && pics.put(m.p, m.c)) this.paint(); }
+    else if (m.k === 'mine' && to !== 'a') { this.notes.set(m.n, m.v); if (this.notes.size > 12) this.notes.delete(this.notes.keys().next().value); if (this.S?.g) { this.read(); this.paint(); } }
+    else if (m.k === 'ink' && Array.isArray(m.ops)) { if (this.ink.key !== m.r) this.ink = { key: m.r, ops: [] }; m.ops.forEach((o, k) => { if (o && m.i + k < 1000) this.ink.ops[m.i + k] = o; }); this.paint(); }
+    else if (m.k === 'pic') { if ((this.S?.quiz?.pics.includes(m.p) || this.S?.baby?.pics.includes(m.p)) && !pics.get(m.p) && pics.put(m.p, m.c)) this.paint(); }
     else if (m.k === 'want' && Array.isArray(m.ids)) { for (const p of m.ids.slice(0, 2)) if (okId(p) && pics.get(p)) this.link.send('h', { k: 'pic', id: this.me.id, p, c: pics.get(p) }, true); }
     else if (m.k === 'pong') this.clock.add(m.t0, m.th);
     else if (m.k === 'no') { const why = m.why; if (why === 'out' || !this.joined) { this.stop(); store.set('last', null); this.trouble = why; this.paint(); } }
@@ -119,11 +145,12 @@ export class Session {
     }
     const id = String(m.id ?? '').slice(0, 20); if (!id) return;
     if (m.k === 'join') { const r = room.join({ id, name: m.name, av: m.av }); r === 'ok' ? this.dirty = true : link.send('p/' + id, { k: 'no', why: r }); }
-    else if (m.k === 'look') link.send('p/' + id, { k: 'st', s: room.pub() });
-    else if (m.k === 'hi') { room.hear(id); if (m.seq !== room.seq || m.epoch !== room.epoch) link.send('p/' + id, { k: 'st', s: room.pub() }); }
+    else if (m.k === 'look') this.tell(id);
+    else if (m.k === 'ops') link.send('p/' + id, { k: 'ink', r: this.inkKey(), i: m.from | 0, ops: this.ops.slice(m.from | 0, (m.from | 0) + 100) });
+    else if (m.k === 'hi') { room.hear(id); if (m.seq !== room.seq || m.epoch !== room.epoch) this.tell(id); }
     else if (m.k === 'act') { room.hear(id); room.act(id, m.tok, m.a); this.unsaved = true; link.send('p/' + id, { k: 'ack', n: m.n }); }
     else if (m.k === 'quiz') { if (room.players.some(p => p.id === id) && room.setQuiz(m.quiz, id)) store.set('fquiz', { ...m.quiz, by: id }); link.send('p/' + id, { k: 'ack', n: m.n }); }
-    else if (m.k === 'pic') { if (room.players.some(p => p.id === id) && room.pub().quiz?.pics.includes(m.p) && !pics.get(m.p) && pics.put(m.p, m.c, true)) this.paint(); }
+    else if (m.k === 'pic') { if (room.players.some(p => p.id === id) && (room.fq?.list.some(q => q.p === m.p) || room.baby[id]?.p === m.p) && !pics.get(m.p) && pics.put(m.p, m.c, true)) this.paint(); }
     else if (m.k === 'want' && Array.isArray(m.ids)) { this.waiting = performance.now(); for (const p of m.ids.slice(0, 4)) if (okId(p) && !this.wants.has(p) && pics.get(p)) this.wants.set(p, 0); }
     else if (m.k === 'ping') link.send('p/' + id, { k: 'pong', t0: m.t0, th: now() });
     else if (m.k === 'fam') { if (!room.fam) this.onFam?.(m.f); }
@@ -143,7 +170,7 @@ export class Session {
   flush() {
     if (!this.room) return;
     this.dirty = false; this.lastFlush = performance.now();
-    this.link?.send('a', { k: 'st', s: this.room.pub() });
+    const s = this.room.pub(); this.whisper(s); this.link?.send('a', { k: 'st', s });
     this.save();
   }
   // The master's phone keeps a copy, half-typed answers included, so a refresh loses nothing.
@@ -159,18 +186,24 @@ export class Session {
       if (this.mode !== 'tv') this.carry(every);
       if (this.dirty && t - (this.lastFlush ?? 0) > 60) this.flush();
       else if (this.unsaved && every('save', 800)) this.save();
-      else if (every('hb', 2000)) this.link?.send('a', { k: 'hb', epoch: this.room.epoch, host: this.room.hostId, seq: this.room.seq });
+      else if (every('hb', 2000)) this.link?.send('a', { k: 'hb', epoch: this.room.epoch, host: this.room.hostId, seq: this.room.seq, no: this.ops.length });
       return;
     }
     for (const b of this.box.values()) if (t - b.at > 1200) { b.at = t; this.link.send('h', b.msg); }
     if (every('hi', this.joined ? 4000 : 1800)) this.joined && this.S ? this.link.send('h', { k: 'hi', id: this.me.id, seq: this.S.seq, epoch: this.S.epoch }) : this.hello();
-    // Fetch the quiz pictures ahead of time, the one on screen first.
-    const gone = this.S?.quiz ? pics.missing(this.S.quiz.pics) : [];
+    // A private note or a piece of the drawing got lost on the way: ask again.
+    const g = this.S?.g; if (!g?.lost) this.lost = t; else if (t - this.lost > 450 && every('note', 900)) this.link.send('h', { k: 'look', id: this.me.id });
+    if (g?.id === 'sketch' && (g.step === 'sketch' || g.step === 'reveal')) { const ops = this.ops, hole = ops.findIndex(o => !o), from = hole < 0 ? ops.length : hole; if ((hole >= 0 || from < Math.max(g.no ?? 0, this.inkNo)) && every('ops', 800)) this.link.send('h', { k: 'ops', id: this.me.id, from }); }
+    this.babySit(every);
+    // Fetch the pictures ahead of time, the one on screen first.
+    const gone = pics.missing([...(this.S?.quiz?.pics ?? []), ...(this.S?.baby?.pics ?? [])]);
     if (gone.length && every('want', 2500)) { const cur = this.S.g?.p; this.link.send('h', { k: 'want', id: this.me.id, ids: [...gone.filter(p => p === cur), ...gone.filter(p => p !== cur)].slice(0, 4) }); }
     if (this.S?.g?.id === 'buzz' && every('ping', this.clock.samples.length < 5 ? 500 : 3000)) this.link.send('h', { k: 'ping', id: this.me.id, t0: now() });
     if (this.S && this.silence > 4 && every('echo', 2000)) this.link.send('p/' + this.me.id, { k: 'echo' });
     const q = this.cut ? -1 : this.quiet; if (q !== this.was) { this.was = q; this.paint(); }
   }
+  // My baby photo didn't reach the master, or the master changed: offer it again.
+  babySit(every) { const x = store.get('baby'); if (x && x.code === this.code && this.S && this.S.phase !== 'game' && !this.S.baby?.pics.includes(x.p) && this.mode !== 'tv' && every('baby', 4000)) this.act({ baby: { p: x.p, pk: x.pk } }, 'baby'); }
   // The game waits while a city counts down to midnight, then carries on by itself.
   midnight() {
     const { room } = this, on = near(room.cities, wall.now()), now = !!on && on.left <= BEFORE;
@@ -180,12 +213,13 @@ export class Session {
   }
   // The master's phone collects pictures from the writer, then hands them round one at a time, slower while a game is on.
   carry(every) {
-    const { room, link } = this, ids = room.fq?.list.map(q => q.p).filter(Boolean) ?? [];
-    if (!ids.length) return;
+    const { room, link } = this, ids = room.fq?.list.map(q => q.p).filter(Boolean) ?? [], faces = room.photos();
+    if (!ids.length && !faces.length) return;
     const gone = pics.missing(ids), have = ids.length - gone.length;
     if (have !== room.have) { room.have = have; room.touch(); }
     if (!link) return;
     if (gone.length && room.fq.by && room.fq.by !== room.hostId && every('ask', 2500)) link.send('p/' + room.fq.by, { k: 'want', ids: gone.slice(0, 2) });
+    const face = faces.find(x => x.id !== room.hostId && !pics.get(x.p)); if (face && every('face', 1500)) link.send('p/' + face.id, { k: 'want', ids: faces.filter(x => x.id === face.id).map(x => x.p) });
     const t = performance.now(); for (const [p, at] of this.wants) if (at && t - at > 2000) this.wants.delete(p);
     const p = [...this.wants].find(([, at]) => !at)?.[0];
     if (p && every('hand', room.phase === 'game' ? 900 : 450)) { this.wants.set(p, t); link.send('a', { k: 'pic', p, c: pics.get(p) }, true); }
@@ -203,7 +237,11 @@ export class Session {
       m.set(k, mind); if (m.size > 300) m.delete(m.keys().next().value);
       if (t < mind.at) continue;
       mind.n++; mind.at = t + 1100 + Math.random() * 1200;
-      const a = room.G.step === 'intro' ? { ok: 1 } : room.logic.bot(room.G, b.id, room.env, mind.n);
+      let a = room.G.step === 'intro' ? { ok: 1 } : room.logic.bot(room.G, b.id, room.env, mind.n);
+      // On the same side as a real person, pretend players only suggest. The person decides.
+      const s = seatOf(room.G.seats, b.id), G = room.G;
+      if (a && G.seats && s >= 0 && s === seatOf(G.seats, this.me.id) && G.seats[s].giver !== this.me.id && G.id === 'words') { if (a.pick >= 0) a = { tip: a.pick }; else if (a.stop) a = null; }
+      if (a && G.id === 'cards' && s === seatOf(G.seats, this.me.id)) a = a.play !== undefined ? { tip: a.play } : null;
       if (a) room.act(b.id, room.tok, a);
     }
   }
