@@ -107,7 +107,8 @@ export class Room {
   // Nobody waits for the clock once every phone that is awake has answered.
   early() {
     if (this.phase !== 'game' || this.paused || !this.endAt || !this.got.length) return;
-    if (this.on.every(id => this.got.includes(id) || this.G.sit.includes(id)) && this.endAt - this.now() > 900) { this.endAt = this.now() + 800; this.dur = 800; this.tv++; this.touch(); }
+    const last = this.G.step !== 'intro' && this.logic.grace || 800;
+    if (this.on.every(id => this.got.includes(id) || this.G.sit.includes(id)) && this.endAt - this.now() > last + 100 && this.cut !== this.tok) { this.cut = this.tok; this.endAt = this.now() + last; this.dur = last; this.tv++; this.touch(); }
   }
   tick() {
     const t = this.now();

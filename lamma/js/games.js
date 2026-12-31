@@ -132,7 +132,7 @@ export function cleanQuiz(x) {
 }
 const NEAR = [800, 600, 400];       // closest-number questions: 1,000 for spot on, then these for the nearest three
 const family = {
-  cap: 100, first: 'read', paced: [],
+  cap: 100, first: 'read', paced: [], grace: 2500,       // a moment to change a slip once the last answer is in
   init(cfg) { const z = cleanQuiz(cfg.quiz) ?? { list: [], secs: 20 }; return { of: z.list.length, list: z.list, secs: z.secs, by: z.name ?? '', run: {} }; },
   enter(G, step, env) {
     const Q = G.list[G.round - 1];
@@ -154,16 +154,19 @@ const family = {
     for (const id of Object.keys(G.run)) if (!G.right.includes(id)) G.run[id] = 0;
     for (const id of G.right) { G.run[id] = (G.run[id] ?? 0) + 1; env.stat(id, 'quiz', 1); }
     for (const id in base) { G.won[id] = base[id] * (Q.x2 ? 2 : 1) + Math.min(Math.max(0, (G.run[id] ?? 0) - 1), 5) * 100; add(G, id, G.won[id]); }
-    return Q.note ? 12000 : 8000;
+    return 0;                       // no clock: the family talks it over, and the master moves on
   },
   next: G => ({ read: 'ask', ask: 'reveal', reveal: 'round' })[G.step],
   act(G, id, a, env) {
-    if (G.step !== 'ask' || G.pick[id]) return false;
-    if (G.list[G.round - 1].k === 'num') { const v = number(a.v); if (v === null) return false; G.pick[id] = { v }; return 'in'; }
-    if (!(a.c >= 0 && a.c < G.o.length)) return false;
+    if (G.step !== 'ask') return false;
+    // Answers can change until time is up. The last one counts, timed from when it was tapped, even if messages arrive out of order.
+    const was = G.pick[id], at = Number.isFinite(a.ms) ? a.ms : 0;
+    if (was && at < was.at) return false;
+    if (G.list[G.round - 1].k === 'num') { const v = number(a.v); if (v === null) return false; G.pick[id] = { v, at }; return 'in'; }
+    if (!(a.c >= 0 && a.c < G.o.length) || was?.c === (a.c | 0)) return false;
     // Timed on the player's own phone, so a slow connection costs nothing, but never more generous than it was sent.
     const here = Math.max(0, G.secs * 1000 - env.left);
-    G.pick[id] = { c: a.c | 0, ms: Number.isFinite(a.ms) ? Math.min(here, Math.max(0, a.ms)) : here };
+    G.pick[id] = { c: a.c | 0, ms: Number.isFinite(a.ms) ? Math.min(here, Math.max(0, a.ms)) : here, at };
     return 'in';
   },
   view(G) {

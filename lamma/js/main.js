@@ -160,7 +160,7 @@ function Game({ S, my }) {
   const g = S.g, G = GAME_TEXT[g.id], View = SCREENS[g.id], out = my && g.sit?.includes(my.id), id = out ? null : my?.id ?? null; S.mine = my?.id;
   return html`<main class="game"><div class="strip"><b>${g.of > 1 && g.step !== 'intro' ? t(g.id === 'quiz' || g.id === 'family' || g.id === 'buzz' ? 'qOf' : 'round', g.round, g.of) : pickL(G.name)}</b><${Timer} g=${g} key=${g.tok + g.tv} /></div>
     ${g.step === 'intro' ? html`<div class="intro" key="intro"><${Emblem} id=${g.id} /><h1><${Bi} t=${G.name} /></h1><ol>${G.how.map((h, i) => html`<li key=${i} style=${`--i:${i}`}><${Bi} t=${h} /></li>`)}</ol>${id && !g.got.includes(id) ? html`<button class="go" onClick=${() => { session.act({ ok: 1 }); play.tap(); }}>${t('ready')}</button>` : html`<div class="wait"><p>${t('getReady')}</p><${Progress} S=${S} /></div>`}</div>`
-      : html`<div class="step" key=${stepKey(g)}><${View} S=${S} g=${g} me=${id} act=${(a, slot) => session.act(a, slot)} skip=${session.isHost ? () => session.room.skip() : null} clock=${session.isHost ? null : session.clock} /></div>`}
+      : html`<div class="step" key=${stepKey(g)}><${View} S=${S} g=${g} me=${id} act=${(a, slot) => session.act(a, slot)} skip=${session.isHost ? () => { if (session.room.G?.step === 'reveal') session.room.skip(); } : null} clock=${session.isHost ? null : session.clock} /></div>`}
     ${g.paused && html`<div class="veil"><h2>${t('paused')}</h2>${session.isHost && html`<button class="go" onClick=${() => session.room.pause()}>${t('resume')}</button>`}</div>`}</main>`;
 }
 

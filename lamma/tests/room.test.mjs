@@ -26,6 +26,7 @@ function bots(room, skip = []) {
       if (a) room.act(p.id, tok, a);
       if (room.phase !== 'game') return;
     }
+    if (room.G.id === 'family' && room.G.step === 'reveal') return room.skip();
     if (room.G.id === 'buzz' && room.G.step === 'answer') room.act(room.hostId, room.tok, room.rnd() < .6 ? { right: 1 } : { wrong: 1 });
   };
 }
@@ -48,7 +49,7 @@ for (const n of [1, 2, 5, 10, 15]) test(`a whole evening with ${n}`, () => {
 
 test('games finish even if nobody touches their phone', () => {
   const { c, room } = setup(5);
-  for (const id of Object.keys(GAMES)) if (id !== 'buzz') { room.setQuiz(SAMPLE, null); room.start(id); run(c, room, 60 * 60000); assert.equal(room.phase, 'board', id); assert.deepEqual(room.last.gain, {}); }
+  for (const id of Object.keys(GAMES)) if (id !== 'buzz' && id !== 'family') { room.start(id); run(c, room, 60 * 60000); assert.equal(room.phase, 'board', id); assert.deepEqual(room.last.gain, {}); }
 });
 
 test('the public copy never gives away an answer that is still in play', () => {
@@ -188,7 +189,7 @@ test('family quiz: speed, streaks, a writer who sits out, and no leaks', () => {
   assert.equal(room.G.of, 20); assert.equal(room.pub().g.o, undefined); room.advance(); assert.equal(room.pub().g.c, undefined);
   assert.equal(room.act('p3', room.tok, { c: 0 }), false, 'the writer cannot answer'); c.t += 10000;
   room.act('p0', room.tok, { c: room.G.c, ms: 0 }); room.act('p1', room.tok, { c: room.G.c, ms: 99999 }); assert.equal(room.got.length, 2); room.act('p2', room.tok, { c: (room.G.c + 1) % 2 });
-  assert.ok(room.timer() <= 800, 'nobody waits for the writer'); room.advance(); assert.deepEqual(room.G.won, { p0: 1000, p1: 750 });
+  assert.ok(room.timer() <= 2500, 'nobody waits for the writer'); room.advance(); assert.deepEqual(room.G.won, { p0: 1000, p1: 750 });
   room.advance(); room.advance(); room.act('p0', room.tok, { c: room.G.c, ms: 0 }); room.advance(); assert.equal(room.G.won.p0, 1100);
   room.finishGame(); const r = records(room.pub()); assert.deepEqual(r[0].p.map(p => p.n), ['P0', 'P1', 'P2']); assert.equal(r[0].p[0].s, 100);
 });
@@ -207,10 +208,20 @@ test('family quiz extras: true or false, closest number, double points, pictures
   const noPics = { ...z, list: z.list.map(({ p, pk, blur, ...q }) => q) }; assert.deepEqual(cleanQuiz(await unpack(await pack(z))), noPics);
   const { c, room } = setup(5); room.test = true; room.setQuiz(z, null); assert.ok(!JSON.stringify(room.pub()).includes(P.pk), 'no picture key before its question');
   room.start('family'); room.advance(); assert.equal(room.pub().g.pk, P.pk); assert.equal(room.pub().g.note, undefined); room.advance();
-  room.act('p0', room.tok, { c: 1, ms: 0 }); room.act('p1', room.tok, { c: 0, ms: 0 }); room.advance(); assert.deepEqual(room.G.won, { p0: 1000 }); assert.equal(room.pub().g.note, 'why'); assert.equal(room.timer(), 12000);
+  room.act('p0', room.tok, { c: 1, ms: 0 }); room.act('p1', room.tok, { c: 0, ms: 0 }); room.advance(); assert.deepEqual(room.G.won, { p0: 1000 }); assert.equal(room.pub().g.note, 'why'); assert.equal(room.timer(), 0, 'no clock while the family talks');
   room.advance(); room.advance(); assert.equal(room.pub().g.a, undefined);
   assert.equal(room.act('p4', room.tok, { v: 'abc' }), false);
   for (const [id, v] of [['p0', '1984'], ['p1', 1980], ['p2', '١٩٨٨'], ['p3', 1900], ['p4', 5]]) assert.ok(room.act(id, room.tok, { v })); assert.ok(!JSON.stringify(room.pub().g).includes('1980'));
   room.advance(); assert.deepEqual(room.G.won, { p0: 2100, p1: 1200, p2: 1200 }); assert.equal(room.pub().g.near.length, 3);
   room.finishGame(); assert.equal(room.night.length, 1); assert.deepEqual(records(room.pub()), [], 'a test run is never kept');
+});
+
+test('family quiz: answers can change until time is up, and the master alone moves on', () => {
+  const { c, room } = setup(3); room.setQuiz(SAMPLE, null); room.start('family'); room.advance(); room.advance(); const right = room.G.c, wrong = right ? 0 : 1, tok = room.tok;
+  c.t += 2000; assert.ok(room.act('p0', tok, { c: right, ms: 2000 })); c.t += 1000; assert.ok(room.act('p1', tok, { c: wrong, ms: 3000 }));
+  c.t += 7000; assert.ok(room.act('p1', tok, { c: right, ms: 10000 })); assert.equal(room.act('p1', tok, { c: wrong, ms: 3000 }), false, 'an old message arriving late is ignored');
+  assert.equal(room.act('p0', tok, { c: right, ms: 9000 }), false, 'tapping the same answer again costs nothing'); assert.equal(room.timer(), 10000, 'two answers in: still waiting');
+  room.act('p2', tok, { c: right, ms: 10000 }); assert.equal(room.timer(), 2500); c.t += 1000; assert.ok(room.act('p2', tok, { c: wrong, ms: 11000 })); assert.equal(room.timer(), 1500, 'changing does not restart the clock');
+  c.t += 1600; for (const p of room.players) room.hear(p.id); room.tick(); assert.equal(room.G.step, 'reveal'); assert.deepEqual(room.G.won, { p0: 950, p1: 750 }); assert.equal(room.act('p2', tok, { c: right, ms: 99999 }), false, 'too late');
+  c.t += 3600000; for (const p of room.players) room.hear(p.id); room.tick(); assert.equal(room.G.step, 'reveal'); room.skip(); assert.equal(room.G.round, 2);
 });
