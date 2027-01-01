@@ -17,17 +17,17 @@ import { Sides } from './Sides';
 /** A game that's on. The bar at the top, the line that says what to do, reactions and watching are the same for all of them; the game draws its own middle. */
 export function Room({ open }: { open(at: Open): void }) {
   const s = useSession(), g = s.S!.g!, game = gameOf(nameOf(s.S!)), menu = () => open('menu'), extra = s.S!.players.length > 1 ? <ReactBtn /> : undefined;
-  useTicks();
   if (!game) return <Broken />;
   return <>{g.step === 'who' ? <Ready game={game} menu={menu} extra={extra} /> : g.step === 'intro' ? <Sides game={game} menu={menu} extra={extra} /> : <Playing key={game.id} game={game} menu={menu} extra={extra} />}{game.table && (g.step === 'who' || g.step === 'intro') && <TableSoon />}<Floating /></>;
 }
 
 function Playing({ game, menu, extra }: { game: Game; menu(): void; extra?: ReactNode }) {
-  const s = useSession(), S = s.S!, g = S.g!, { t } = useT(words), { t: n } = useT(game.words), { dark } = useTheme(), Play = useMemo(() => game.Screen ?? late(game), [game]), me = s.me;
-  const props: GameProps = { S: S as GameProps['S'], g, dark, me, role: s.role, mine: s.mine, boss: s.isMaster, act: (a, slot) => s.act(a, slot), now: s.now }, key = `${g.tok.split('.')[1]}.${game.keep ? game.keep(g) : g.round + g.step}`;
+  const s = useSession(), S = s.S!, [look, setLook] = useState<number | null>(null), g = game.see ? game.see(S.g!, s.me, look) : S.g!, { t } = useT(words), { t: n } = useT(game.words), { dark } = useTheme(), Play = useMemo(() => game.Screen ?? late(game), [game]), me = s.me;
+  const props: GameProps = { S: S as GameProps['S'], g, dark, me, role: s.role, mine: s.mine, boss: s.isMaster, act: (a, slot) => s.act(a, slot), now: s.now, look, setLook }, key = `${g.tok.split('.')[1]}.${game.keep ? game.keep(g) : g.round + g.step}`;
+  useTicks(g, game.due ? game.due(g, s.me) : !g.got.includes(s.me));
   return (
     <Screen tone="room" glow={!game.table} behind={game.table ? <TableFloor /> : undefined}>
-      <View style={{ gap: space.small, zIndex: 10 }}><TopBar game={n('name')} round={g.round} of={g.of} clock={g.timed ? { end: g.end, dur: g.dur, paused: g.paused, left: g.left } : null} now={s.now} onMenu={menu} extra={extra} /><RoomLine /></View>
+      <View style={{ gap: space.small, zIndex: 10 }}><TopBar game={n(g.title ?? 'name', { n: g.n ?? 0 })} round={g.round} of={g.of} clock={g.timed ? { end: g.end, dur: g.dur, paused: g.paused, left: g.left } : null} now={s.now} onMenu={menu} extra={extra} /><RoomLine /></View>
       <View style={{ flex: 1, gap: space.gap }}>
         {g.paused ? <Paused /> : <Guard key={key} t={t}><Suspense fallback={<Coming />}><Play {...props} /></Suspense></Guard>}
       </View>
@@ -55,9 +55,9 @@ function Watching() {
 }
 
 /** The last five seconds, for whoever still has to answer. */
-function useTicks() {
-  const s = useSession(), g = s.S?.g, want = !!g?.timed && !g.paused && g.dur > 9000 && s.role === 'player' && g.step !== 'who' && !g.got.includes(s.me);
-  useEffect(() => { if (!want || !g) return; const left = g.end - s.now(), l = [5, 4, 3, 2, 1].map(n => left - n * 1000).filter(ms => ms > 0).map(ms => setTimeout(() => feel('tick'), ms)); return () => l.forEach(clearTimeout); }, [want, g?.end]);
+function useTicks(g: GameProps['g'], due: boolean) {
+  const s = useSession(), want = g.timed && !g.paused && g.dur > 9000 && g.dur < 9e5 && s.role === 'player' && due;
+  useEffect(() => { if (!want) return; const left = g.end - s.now(), l = [5, 4, 3, 2, 1].map(n => left - n * 1000).filter(ms => ms > 0).map(ms => setTimeout(() => feel('tick'), ms)); return () => l.forEach(clearTimeout); }, [want, g.end]);
 }
 
 /** If a game breaks on one phone, that phone gets a button to put it right, and nobody else notices. */

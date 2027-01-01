@@ -1,5 +1,5 @@
 // A card table: everything a card game needs, without knowing which game it is. Places are in place.ts, so what flies always lands where the next thing is drawn.
-export { EdgeLight } from './Edge';
+export { EdgeLight, Halo } from './Edge';
 export { floor, setTable, TableFloor } from './Floor';
 export { Hand } from './Hand';
 export { Middle } from './Middle';

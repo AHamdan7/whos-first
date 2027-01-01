@@ -1,13 +1,13 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { fitsCard } from '../../rules/games/cards.js';
+import { fitsCard } from '../../rules/cards1.js';
 import { seatOf } from '../../rules/seats.js';
 import { CardFront, Face, feel, Now, Press, Round, Say, Sheet, size, space, through, useTheme, type Person } from '../../ui';
 import { SIGN_PATHS } from '../../ui/CardArt';
 import { SIGNS } from '../../ui/theme';
 import { Burst, Count, Fly, Glide, Keys, TurnOver } from '../../ui/moves';
-import { CARD_H, CARD_W, EdgeLight, floor, Hand, Landing, lie, Lying, Middle, place, Ring, Seat, setTable, Who, type Place, type Spot, type Tile, type Time } from '../../ui/table';
+import { CARD_H, CARD_W, EdgeLight, floor, Halo, Hand, Landing, lie, Lying, Middle, place, Ring, Seat, setTable, Who, type Place, type Spot, type Tile, type Time } from '../../ui/table';
 import { useT } from '../../words';
 import { one } from '../say';
 import type { GameProps } from '../types';
@@ -17,7 +17,9 @@ import * as words from './words';
 const worth = (v: Card['v']) => typeof v === 'number' ? v : v === 'any' || v === 'four' ? 50 : 20, COL = ['col0', 'col1', 'col2', 'col3'] as const;
 type Box = { w: number; h: number; x: number; y: number };
 
-export function Table({ g, S, me, mine, role, act, now, boss }: GameProps) {
+/** What `Cards` in Tables.tsx adds when there are two tables. */
+type More = { /** Under the line that says what to do, or beside it on a small phone. */ head?: ReactNode; side?: ReactNode; /** A smaller line in it: how the other table is doing. */ sub?: string; /** The final. */ grand?: boolean; /** What the winner's panel says. */ under?(t: (k: 'fin.won' | 'goes') => string): string | null };
+export function Table({ g, S, me, mine, act, now, head, side, sub, grand, under: says }: GameProps & More) {
   const { t, L } = useT(words), { width: W, height: H } = useWindowDimensions(), [box, setBox] = useState<Box | null>(null), view = useRef<any>(null), seats = g.seats ?? [], n = seats.length;
   const at = seatOf(seats, me), watch = at < 0, base = watch ? 0 : at, p = useMemo(() => box ? place(box.w, box.h, n, watch) : null, [box, n, watch]), order = useMemo(() => Array.from({ length: n }, (_, i) => (base + i) % n), [base, n]);
   const flow = useFlow(g, p, order, watch, now, { slow: t('m.slow'), caught: t('m.caught'), bluff: t('m.bluff'), fair: t('m.fair'), last: t('m.last') });
@@ -45,7 +47,7 @@ export function Table({ g, S, me, mine, role, act, now, boss }: GameProps) {
   const called = g.called[base] || say.current, [, again] = useState(0), shout = () => { feel('good'); if (my && hand.length === 2) say.current = true; act({ call: 1 }); again(n => n + 1); };
   const label = (q: Tile) => { const x = card(q.id), v = t(`v.${q.v}` as 'v.any'), c = q.sign === 4 ? v : t('card', { c: colour(q.sign), v: q.v.length > 1 ? v : q.v }); return go && x && fits(x) ? t('card.ok', { card: c }) : c; };
 
-  const line = g.step === 'deal' ? t('now.deal') : over ? g.won === base && !watch ? t(team ? 'now.wonT' : 'now.won') : t('now.they', { name: name(g.won) })
+  const line = g.step === 'deal' ? t('now.deal') : over ? g.cut ? t('now.cut', { name: name(g.won) }) : g.won === base && !watch ? t(team ? 'now.wonT' : 'now.won') : t('now.they', { name: name(g.won) })
     : choose || ask ? t('now.col') : my && !may ? t('now.capt', { name: capt?.name ?? '' }) : go ? g.pend ? g.dare ? t('now.dare') : t(some ? 'now.pend' : 'now.take', { n: g.pend }) : drew !== null ? t('now.kept') : !some ? t('now.none') : lift && fits(card(lift.id) ?? { i: -1, c: -1, v: -1 }) ? t('now.again') : t('now.play')
     : !watch && hand.length === 1 && g.open === base ? t('now.say') : turn < 0 ? t('now.ready') : flow.sent !== null ? t('now.sent') : g.after === base && !watch ? t('now.next', { name: name(turn) }) : t('now.turn', { name: name(turn) });
   const act2 = go || !watch && g.open === base && hand.length === 1 || over && g.won === base && !watch, up = lift ? card(lift.id) : undefined, kept = drew !== null ? card(drew) : undefined;
@@ -61,24 +63,26 @@ export function Table({ g, S, me, mine, role, act, now, boss }: GameProps) {
 
   return (
     <>
-      <Now state={act2 ? 'do' : watch ? 'watch' : 'wait'}>{line}</Now>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.small }}><View style={{ flex: 1 }}><Now over sub={sub} state={act2 ? 'do' : watch ? 'watch' : 'wait'}>{line}</Now></View>{side}</View>
+      {head}
       <View ref={view} style={{ flex: 1, marginHorizontal: -space.near, marginBottom: watch ? 0 : -space.small }} onLayout={e => { const { width: w, height: h } = e.nativeEvent.layout; view.current?.measureInWindow((x: number, y: number) => setBox(b => b && b.w === w && b.h === h && b.x === x && b.y === y ? b : { w, h, x, y })); }}>
         {p && real && under && <>
-          <EdgeLight cx={p.cx} cy={p.cy} a={real.a} b={real.b} dir={g.dir} />
+          {grand && <Halo cx={p.cx} cy={p.cy} a={real.a} b={real.b} />}
+          <EdgeLight cx={p.cx} cy={p.cy} a={real.a} b={real.b} dir={g.dir} />{grand && <EdgeLight cx={p.cx} cy={p.cy} a={real.a} b={real.b} dir={g.dir} start={0} />}
           <Middle p={p} heap={flow.heap} stock={g.stock} sign={flow.heap.length ? g.col : 4} name={g.col < 4 ? colour(g.col) : ''} dir={g.dir} take={t('take')} tap={go && !choose && !ask && drew === null && !g.dare ? () => act({ draw: 1 }) : null} glow={go && !some && drew === null && g.col !== 4} />
           {over && g.hands && <Turned g={g} p={p} order={order} watch={watch} />}
           {order.map((s, i) => i > 0 && <Seat key={i} p={p} i={i} of={who(s)} name={name(s)} count={over ? g.count[s] : flow.shown(s)} note={over && g.hands ? score(g, s) : undefined} away={!on(s)} time={turn === s ? time : null} last={g.step === 'turn' && g.count[s] === 1 ? t('last') : null} lit={over && g.won === s} bare={over} label={t('seat', { name: name(s), cards: t('cards', { n: g.count[s] }) })} />)}
           {watch ? <Backs p={p} n={over ? 0 : flow.shown(base)} /> : <Hand key={g.round} p={p} cards={tiles} active={go && !choose} can={q => { const x = card(q.id); return !!x && fits(x); }} onPlay={play} onLift={lifted} label={label} from={p.deck} wait={flow.wait} gap={flow.gap} deal={flow.deal} on={team ? q => <Tips of={Object.entries(mine?.sug ?? {}).filter(([id, c]) => id !== me && c === q.id).map(([id]) => S.players.find(x => x.id === id)).filter(x => !!x)} /> : undefined} />}
           {p.pill > 0 && <Mine p={p} of={who(base)} name={name(base)} note={over && g.hands ? score(g, base) : t('cards', { n: watch ? flow.shown(base) : hand.length })} time={turn === base ? time : null} lit={over && g.won === base} />}
           {p.pill > 0 && !watch && <View style={{ position: 'absolute', right: space.gap, bottom: 4, zIndex: 22 }}><Round icon="help" label={t('help')} onPress={() => setHelp(true)} /></View>}
-          {over && g.hands && <Points g={g} p={p} order={order} />}
+          {over && g.hands && !g.two && <Points g={g} p={p} order={order} />}
           {flow.air.map(f => <Fly key={f.id} from={lie(f.from)} to={lie(f.to)} ms={f.ms} delay={f.delay} onDone={() => flow.land(f.id)} style={{ width: CARD_W, height: CARD_H, zIndex: f.card ? 40 : 15 }}>{f.card ? f.up ? <Lying of={f.card} /> : <TurnOver ms={f.ms} delay={f.delay} front={<Lying of={f.card} />} back={<Lying />} /> : <Lying />}</Fly>)}
           {flow.marks.map(m => { const i = order.indexOf(m.seat), s = i > 0 ? p.seats[i] : { x: p.cx, y: p.handY - 14 }; return <Landing key={m.id} m={m} x={s.x} y={s.y} onDone={flow.gone} />; })}
           {my && !may && <View style={[{ position: 'absolute', left: space.mid, right: space.mid, top: p.rowY + 10, alignItems: 'center', zIndex: 35 }, through]}><Note>{t('tip')}</Note></View>}
           {buttons.length > 0 && <View style={[{ position: 'absolute', left: space.small, right: space.small, top: p.rowY, height: p.row, flexDirection: 'row', justifyContent: 'center', gap: 10, zIndex: 35 }, through]}>{buttons}</View>}
           {go && g.dare && g.pend > 0 && <Dare p={p} q={t('dare.q', { name: name(g.dare.s), c: colour(g.dare.c) })} b={t('dare.b')} take={t('takeN', { n: g.pend })} dare={t('dare')} onTake={() => act({ draw: 1 })} onDare={() => act({ dare: 1 })} />}
           {(choose || ask) && <Colours p={p} x={ask ? tile(ask.x) : null} title={t(ask ? 'pick' : 'pick.first')} warn={ask?.x.v === 'four' && hand.some(x => x.c === g.col) ? t('bluff', { c: colour(g.col) }) : ''} names={COL.map(k => t(k))} onPick={c => { feel('good'); if (ask) put(ask.x, { ...p.pile, y: p.cy, x: p.cx }, c); else act({ col: c }); }} back={ask ? t('back') : ''} onBack={() => setAsk(null)} />}
-          {over && <Won p={p} of={who(g.won)} title={g.won === base && !watch ? t(team ? 'now.wonT' : 'now.won') : t('now.they', { name: name(g.won) })} plus={g.plus} under={g.plus ? t('pts') : t('nobody')} mine={g.won === base && !watch} />}
+          {over && <Won p={p} of={who(g.won)} title={g.won === base && !watch ? t(team ? 'now.wonT' : 'now.won') : t('now.they', { name: name(g.won) })} plus={g.two ? 0 : g.plus} under={g.two ? says?.(t) ?? '' : g.plus ? t('pts') : t('nobody')} mine={g.won === base && !watch} />}
         </>}
       </View>
       <Help open={help} onClose={() => setHelp(false)} />
@@ -86,7 +90,7 @@ export function Table({ g, S, me, mine, role, act, now, boss }: GameProps) {
   );
 }
 /** What someone's pill says at the end: what their cards were worth, or the winner's points; in a game to 500, everyone's total. */
-const score = (g: GameProps['g'], s: number) => g.goal ? String(g.score[s]) : s === g.won ? `\u2066+${g.plus}\u2069` : String((g.hands[s] as Card[]).reduce((n, x) => n + worth(x.v), 0));
+const score = (g: GameProps['g'], s: number) => g.two && s === g.won ? '0' : g.goal ? String(g.score[s]) : s === g.won ? `\u2066+${g.plus}\u2069` : String((g.hands[s] as Card[]).reduce((n, x) => n + worth(x.v), 0));
 
 /** A button over the table, for use in a hurry. */
 function Act({ children, onPress, hot }: { children: string; onPress(): void; hot?: boolean }) {
@@ -149,7 +153,7 @@ const Chip = ({ children }: { children: string }) => { const { color: c } = useT
 function Won({ p, of, title, plus, under, mine }: { p: Place; of: Person[]; title: string; plus: number; under: string; mine: boolean }) {
   const { color: c } = useTheme(), w = Math.max(132, Math.min(p.w - 2 * (p.face + 64), 176)), d = p.low ? 44 : 60;
   return <View style={{ position: 'absolute', left: p.cx - w / 2, width: w, top: p.cy - 90 * p.k, height: 180 * p.k, alignItems: 'center', justifyContent: 'center', zIndex: 30, pointerEvents: 'none' }}><Keys frames={[{ scale: .7, opacity: 0 }, { at: .7, scale: 1.05 }, {}]} ms={420} delay={950} style={{ alignItems: 'center' }}>
-    <View style={{ width: w, alignItems: 'center', gap: 2, paddingVertical: space.gap, paddingHorizontal: space.small, borderRadius: 24, backgroundColor: c.surf, borderWidth: 2, borderColor: c.ring, boxShadow: `0px 8px 26px ${c.shade}77` }}><View style={{ marginBottom: 4 }}><Who of={of} size={d} /></View><Say kind="h3" center lines={2} most={1.15}>{title}</Say>{plus > 0 && <Count kind="h1" n={plus} from={0} ms={900} delay={2100} tone="acc" />}<Say kind="meta" tone="mut" center most={1.1}>{under}</Say></View>
+    <View style={{ width: w, alignItems: 'center', gap: 2, paddingVertical: space.gap, paddingHorizontal: space.small, borderRadius: 24, backgroundColor: c.surf, borderWidth: 2, borderColor: c.ring, boxShadow: `0px 8px 26px ${c.shade}77` }}><View style={{ marginBottom: 4 }}><Who of={of} size={d} /></View><Say kind="h3" center lines={2} most={1.15}>{title}</Say>{plus > 0 && <Count kind="h1" n={plus} from={0} ms={900} delay={2100} tone="acc" />}{under ? <Say kind="meta" tone="mut" center most={1.1}>{under}</Say> : null}</View>
     {mine && <View style={{ position: 'absolute', top: '40%' }}><Burst n={18} far={140} /></View>}
   </Keys></View>;
 }

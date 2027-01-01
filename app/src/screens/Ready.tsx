@@ -21,6 +21,7 @@ export function Ready({ game, menu, extra }: { game: Game; menu(): void; extra?:
       {how ? <How g={game} /> : <View style={{ gap: space.small }}><Say kind="h3">{n('line')}</Say><Chips><Chip icon="play" onPress={() => setHow(true)}>{t('how')}</Chip></Chips></View>}
       <View style={{ gap: space.mid }}>
         <Group title={t('w.in')} of={here.filter(p => yes.includes(p.id))} max={g.max} k="put" /><Group title={t('w.out')} of={here.filter(p => no.includes(p.id))} k="puto" /><Group title={t('w.ask')} of={left} k="puta" />
+        {g.note && <Say bold>{n(g.note)}</Say>}
         {s.isMaster && here.length > 1 && <Say kind="meta" tone="mut">{t('w.tap')}</Say>}
       </View>
     </Screen>

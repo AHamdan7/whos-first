@@ -338,8 +338,8 @@ test('colour clash: the deck is the classic 108', () => {
   for (let c = 0; c < 4; c++) { assert.equal(n(x => x.c === c), 25); assert.equal(n(x => x.c === c && x.v === 0), 1); for (const v of [1, 2, 3, 4, 5, 6, 7, 8, 9, 'nap', 'turn', 'two']) assert.equal(n(x => x.c === c && x.v === v), 2); }
   assert.equal(n(x => x.v === 'any'), 4); assert.equal(n(x => x.v === 'four'), 4); assert.deepEqual([0, 7, 'nap', 'turn', 'two', 'any', 'four'].map(worth), [0, 7, 20, 20, 20, 50, 50]);
 });
-test('colour clash: everyone gets a private hand of their own, up to 15 people', () => {
-  for (const n of [2, 5, 10, 15]) {
+test('colour clash: everyone gets a private hand of their own', () => {
+  for (const n of [2, 5, 7, 8]) {
     const { room } = setup(n); room.start('cards'); at(room, 'turn'); const G = room.G; assert.equal(G.seats.length, n); assert.ok(!/hands|deck|"hand"|"had"/.test(JSON.stringify(room.pub().g)));
     for (const p of room.players) { const s = seatOf(G.seats, p.id); assert.deepEqual(G.seats[s].who, [p.id]); assert.deepEqual(room.mine(p.id).hand.map(x => x.i).sort(), G.hands[s].map(x => x.i).sort()); }
     assert.equal([G.top, ...G.gone, ...G.deck, ...G.hands.flat()].length, n > 10 ? 216 : 108);
@@ -400,7 +400,7 @@ test('colour clash: never more than eight hands, and nobody’s cards are shown 
 });
 test('colour clash: no card is ever lost or doubled, whatever happens', () => {
   for (let i = 1; i <= 40; i++) {
-    const n = 2 + i % 12, { c, room } = setup(n, i * 7); room.start('cards', { bots: i % 4, pile: i % 2, mode: i % 5 ? 'solo' : 'teams', rounds: 1 }); at(room, 'turn'); const G = room.G, size = G.seats.length > 10 ? 216 : 108; let turns = 0;
+    const n = 2 + i % 7, { c, room } = setup(n, i * 7); room.start('cards', { bots: i % 4, pile: i % 2, mode: i % 5 ? 'solo' : 'teams', rounds: 1 }); at(room, 'turn'); const G = room.G, size = G.seats.length > 10 ? 216 : 108; let turns = 0;
     while (room.step === 'turn' && turns++ < 6000) {
       c.t += 800; for (const p of room.players) room.hear(p.id); room.tick(); if (room.step !== 'turn') break;
       for (const p of room.players) if (room.step === 'turn') { const a = room.logic.bot(G, p.id, room.env); if (a) room.act(p.id, room.tok, a); }
@@ -481,9 +481,10 @@ test('who plays: the master only watches, and still moves the game on', () => {
   const { c, room } = who(4, 'letters', { only: ['B'] }), t = room.tok; room.act('p0', t, { in: 0 }); for (const i of [1, 2, 3]) room.act('p' + i, t, { in: 1 }); pass(c, room, 1500); assert.deepEqual(room.G.sit, ['p0']); while (room.step !== 'write') room.advance();
   const c0 = room.G.cats[0]; room.act('p1', room.tok, { d: { [c0]: 'Beirut' } }); room.act('p1', room.tok, { d: { [c0]: 'Beirut' } }); while (room.step !== 'check') room.advance(); c.t += 900; assert.equal(room.act('p2', room.tok, { fix: 'p1', p: 0 }), false); assert.ok(room.act('p0', room.tok, { fix: 'p1', p: 5 })); assert.ok(room.act('p0', room.tok, { ok: 1 })); assert.equal(room.step, 'tally'); assert.ok(!room.G.in.p0 && !room.got.includes('p0'));
 });
-test('who plays: more than it holds. The first to tick in play, and the others are first in the next one', () => {
-  const { c, room } = who(11, 'cards'); let t = room.tok; for (let i = 0; i < 11; i++) room.act('p' + i, t, { in: 1 }); pass(c, room, 1500); assert.deepEqual(room.G.full, ['p8', 'p9', 'p10']); assert.deepEqual(room.pub().g.full, room.G.full); assert.equal(room.G.seats.length, 8); assert.equal(room.mine('p9'), null); assert.ok(room.mine('p1').hand || room.step === 'deal'); assert.equal(room.act('p9', room.tok, { join: 1 }), false, 'there is no room');
-  room.finishGame(); room.ask('cards'); t = room.tok; for (let i = 0; i < 11; i++) room.act('p' + i, t, { in: 1 }); pass(c, room, 1500); for (const id of ['p8', 'p9', 'p10']) assert.ok(!room.G.sit.includes(id), id); assert.equal(room.G.sit.length, 3);
+test('who plays: more than it holds. The first to tick in play, and the others are first in the next one', t => {
+  const all = GAMES.cards.max; GAMES.cards.max = 8; t.after(() => { GAMES.cards.max = all; });
+  const { c, room } = who(11, 'cards'); let k = room.tok; for (let i = 0; i < 11; i++) room.act('p' + i, k, { in: 1 }); pass(c, room, 1500); assert.deepEqual(room.G.full, ['p8', 'p9', 'p10']); assert.deepEqual(room.pub().g.full, room.G.full); assert.equal(room.G.seats.length, 8); assert.equal(room.mine('p9'), null); assert.ok(room.mine('p1').hand || room.step === 'deal'); assert.equal(room.act('p9', room.tok, { join: 1 }), false, 'there is no room');
+  room.finishGame(); room.ask('cards'); k = room.tok; for (let i = 0; i < 11; i++) room.act('p' + i, k, { in: 1 }); pass(c, room, 1500); for (const id of ['p8', 'p9', 'p10']) assert.ok(!room.G.sit.includes(id), id); assert.equal(room.G.sit.length, 3);
 });
 test('who plays: another phone carries on in the middle of asking, and the writer of a quiz sits out', () => {
   const { c, room } = who(5); room.act('p1', room.tok, { in: 1 }); const r = Room.carry(room.parts(), 'p1', { now: () => c.t }); assert.equal(r.step, 'who'); assert.deepEqual(r.G.yes, ['p1']); assert.ok(r.act('p2', r.tok, { in: 1 })); assert.ok(r.act('p3', r.tok, { in: 1 })); assert.ok(r.act('p4', r.tok, { in: 1 })); pass(c, r, 1500); assert.notEqual(r.step, 'who');

@@ -24,6 +24,7 @@ export const mygame = {
   peek(G, id, env) {},         // NEW, optional: the same for a watcher, if watchers may see something private too
   played(G, id) {},            // optional: does what they did this round count as having played? Yes if missing
   tick(G, env) {},             // optional, several times a second: true if something changed, or { go }
+  note(cfg, n) {},            // optional: a phrase of the game's own for "Who's in", when n have said yes ("9 or more: two tables, then a final")
   late(G, player, env) {},     // optional: where someone goes who joins mid-game. Without it, or if it gives back false (full), they watch
   stats(G, env) {},            // optional: env.stat(id, 'fast', 1) feeds the end-of-night titles
   bot(G, id, env) {},          // what a pretend player does: needed for practice and tests
@@ -36,7 +37,7 @@ export const mygame = {
 
 | Game | min–max | mins | cap | | Game | min–max | mins | cap |
 |---|---|---|---|---|---|---|---|---|
-| `cards` | 1–8, then 15 with task 11 | 10 | 100 | | `charades` | 3–15 | 12 | 100 |
+| `cards` | 1–15 (9 or more: two tables and a final) | 10 | 100 | | `charades` | 3–15 | 12 | 100 |
 | `family`, `votes` | 2–15 | 10, 6 | 100, none | | `forehead` | 3–15 | 12 | 100 |
 | `quiz`, `proverb` | 1–15 | 5, 3 | 100, 50 | | `archery`, `hoops`, `ramp`, `cups`, `bounce` | 1–15 | 3 | 50 |
 | `forecast` | 3–15 | 4 | 100 | | `bowling`, `golf` | 1–15 | 4 | 50 |
@@ -64,6 +65,7 @@ export const count: Game = {
   Screen: CountUs,                       // drawn from the same late part as everything else. Sports: load: () => import('./Screen') instead; loadStage() is done for you
   // also: Lobby (something to do beforehand, shown in the lobby), not(S) → a phrase saying why it can't start yet, table (the card table behind it),
   //       keep(g) (what the screen is kept by, if not each round and step), role: 'giver' | 'cap' (with the phrases `role`, and `role.is` with {name})
+  //       see(g, me, look) (what this person sees, if it isn't the same for everyone: two tables. It may set `title`), due(g, me) (is it their turn? The last five seconds tick only for them)
 };
 ```
 Then add it to `SHELF` in `src/games/index.ts`, and take `soon` out of its rules. That's all: the shelf, the lobby, who's in, the sides, the top bar, the menu, pausing, reactions, watching, results and titles are the room's.
@@ -109,6 +111,8 @@ Import them from `src/ui`. **See them all** at `play/?gallery`, or "See every pi
 Movements shared by games are in `src/ui/moves`: `Fly` (`from`, `to`, `delay`), `Flip` (`up`, `front`, `back`), `Count` (`n`, `from`), `Arrive`, `Nudge` (`go`), `Burst` (`go`), `Glide` (`to`, `from`, `ms`, `delay`: lies at `to`, and travels there whenever it changes), `TurnOver` (`front`, `back`, `delay`: arrives face down and turns over once), and `Keys` (`frames`, `ms`, `times`, `steady`) for anything else. Never in Home.
 
 **The card table** is in `src/ui/table`: `place(w, h, n, watch)` says where everything goes (`seats`, `deck`, `pile`, `fan(i, many)`, `cards(many, off)`), as large as fits with nothing overlapping. `Seat`, `Hand`, `Middle`, `EdgeLight`, `Turns`, `Tile`, `Lying`, `Landing`, `Mark` are drawn from it. A game with `table: true` gets the picture of the table behind it. Import them from `ui/table`, never from `ui/index`.
+
+**Two tables** for another game made for one table: `twoTables(one, most)` in `src/rules/tables.js`, as `rules/games/cards.js` does it. The one-table game needs `left(hand)` (what's left, for the places) and `stop(G)` (ends it now). `env.pace` is the room's pace; `G.shut` closes the door to latecomers. Moves carry `no`. `Now` takes `sub`, a second line, and `over` when it lies on a picture.
 
 **A layer over other things** takes `through` from `src/ui` in its `style`, so what's behind can still be tapped. `pointerEvents: 'box-none'` written straight into a style does nothing in a browser.
 

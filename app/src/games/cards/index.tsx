@@ -5,7 +5,8 @@ import { Cloth, Lay, Shade } from '../art';
 import { Bit, Pic, shows, Tap, Txt } from '../how';
 import { Choice } from '../Options';
 import type { Cfg, Game } from '../types';
-import { Table } from './Screen';
+import { see } from './see';
+import { Cards } from './Tables';
 import * as words from './words';
 
 const Art = () => <Cloth><Shade x={150} y={150} w={220} h={60} /><Lay x={66} y={74} turn={-24} s={.72} back /><Lay x={92} y={64} turn={-12} s={.72} back /><Lay x={232} y={70} turn={20} s={.72} back /><Lay x={82} y={142} turn={-20} sign={0} /><Lay x={126} y={126} turn={-7} sign={1} /><Lay x={174} y={126} turn={7} sign={2} /><Lay x={218} y={142} turn={20} sign={3} /></Cloth>;
@@ -25,4 +26,4 @@ function Options({ cfg, set }: { cfg: Cfg; set(c: Cfg): void }) {
     </View>
   );
 }
-export const cards: Game = { id: 'cards', group: 'table', words, art: Art, how: [Match, Turn, Shout], cfg: { rounds: 1, mode: 'solo', who: 'any', pile: 0 }, Options, Screen: Table, table: true, keep: () => 'table', role: 'cap' };
+export const cards: Game = { id: 'cards', group: 'table', words, art: Art, how: [Match, Turn, Shout], cfg: { rounds: 1, mode: 'solo', who: 'any', pile: 0 }, Options, Screen: Cards, table: true, see, due: (g, me) => g.step === 'turn' && !!g.seats?.[g.turn]?.who.includes(me), keep: g => g.two && !g.tab ? 'p' + g.step : 'table', role: 'cap' };

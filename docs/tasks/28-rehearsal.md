@@ -40,3 +40,4 @@ Fix what came up, in order of how many people it hit. Anything that confused two
 - From 07 (1 January 2027): If the database still has its first rules, picture numbers of 15 and over are refused. The app then saves a small number, carries on, and tries again another day. To fix it for good the owner pastes the newest `lamma/firestore.rules` into Firebase: worth checking before the rehearsal.
 - From 07 (1 January 2027): Ask one person to take a selfie on an iPhone and one on an Android.
 - From 10 (1 January 2027): Cards: try "Last card!" and catching with real people. The 1.5 seconds before anyone can be caught is a guess.
+- From 11 (1 January 2027): With 9 or more, the card game is a tournament of about 10 to 15 minutes. Try it with two tables of robots and real people before the night.

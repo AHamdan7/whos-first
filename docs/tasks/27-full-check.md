@@ -31,3 +31,4 @@ Fix everything serious, then repeat the part that found it. List what's left, ho
 *None yet.*
 - From 08 (1 January 2027): If the owner wants a portrait changed: edit it in `tools/portraits/`, then `node tools/portraits/make.mjs`.
 - From 10 (1 January 2027): Cards: play one whole game by hand on two real phones, one of them watching. Check the sounds together with the cards landing.
+- From 11 (1 January 2027): `npm run sim -- tables` takes about 50 seconds: a whole tournament on 15 phones. `gone` and `lose` measure time, so run them on their own.

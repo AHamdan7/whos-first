@@ -1,0 +1,27 @@
+// A whole tournament on 15 phones: two tables at once and a final. Each phone plays from what it was sent and nothing else. In the middle, the master's phone dies.
+import { ok, part, table, until, wait } from './phones.mjs';
+const { see } = await import('../../src/games/cards/see.ts'), { fitsCard } = await import('../../src/rules/cards1.js'), { openJson } = await import('../../src/net/lock.ts');
+await part('tables', async () => {
+  const T = await table(), h = await T.host(), rest = await Promise.all(Array.from({ length: 14 }, (_, i) => T.join('P' + i))), R = () => T.all.find(p => !p.deaf && p.s.isMaster).s.room; await until(() => h.S.next.length === 3, 'steady phones');
+  h.s.room.start('cards', { bots: 0 }); h.s.room.advance(); await until(() => T.all.every(p => p.g?.step === 'deal' && p.g.two), 'who sits where');
+  const g = h.g, sizes = g.tabs.map(t => t.at.length).sort().join(); ok(sizes === '7,8', 'eight at one table, seven at the other', sizes); h.s.room.advance(); await until(() => T.all.every(p => p.g.step === 'tables'), 'both tables');
+  // One phone's turn to do something: with its own hand, by what it sees.
+  const moves = [0, 0, 0], tries = new Map(); let wrong = 0;
+  const play = p => {
+    if (p.deaf || !p.g?.two) return; const v = see(p.g, p.me.id, null), i = v.tab ? v.seats.findIndex(s => s.who.includes(p.me.id)) : -1, hand = p.s.mine?.hand; if (i < 0 || v.step !== 'turn' || v.turn !== i || !hand) return;
+    if (hand.length !== v.count[i]) { wrong++; return; } const key = v.tok + '/' + v.drew + v.col; if (tries.get(p) === key) return; tries.set(p, key);
+    const x = hand.find(x => fitsCard(v, x) && (!v.drew || x.i === p.s.mine.drew)), may = v.col === 4 ? { col: 1 } : v.dare && !x ? { draw: 1 } : x && !v.drew ? { play: x.i, ...(x.c === 4 ? { c: hand.find(y => y.c < 4)?.c ?? 0 } : {}), ...(hand.length === 2 ? { call: 1 } : {}) } : v.drew ? { pass: 1 } : { draw: 1 };
+    moves[v.tab.k]++; p.s.act({ ...may, no: v.tab.no });
+  };
+  const beat = setInterval(() => T.all.forEach(play), 25); await until(() => moves[0] > 12 && moves[1] > 12, 'both tables playing', 20000); ok(true, 'both tables play at the same time', moves.slice(0, 2).join(' and ') + ' moves');
+  clearInterval(beat); await wait(1700); await until(() => T.same(h), 'quiet'); const look = r => JSON.stringify([0, 1].map(k => { const t = r.G['t' + k]; return [t.chairs, t.hands, t.turn, t.top, t.col, t.deck.length]; })), was = look(h.s.room);
+  // Nobody was sent a hand that isn't theirs, at either table
+  const k = h.s.at.key, odd = []; for (const p of rest) for (const [to, b] of p.got) { const m = openJson(k, b); if (!m) continue; const t = JSON.stringify(m); if (/"hands"|"deck"/.test(t) || m.k === 'mine' && to !== 'p') odd.push(m.k); if (m.k === 'mine' && m.v?.hand && p.s.mine.hand.length && !m.v.hand.every(x => x.i !== undefined)) odd.push('hand'); }
+  const seat = p => h.g.seats.findIndex(s => s.who.includes(p.me.id)), held = p => { for (const k of [0, 1]) { const t = h.s.room.G['t' + k], i = t.chairs.indexOf(seat(p)); if (i >= 0) return t.hands[i]; } }; ok(!odd.length && rest.every(p => JSON.stringify(p.s.mine.hand.map(x => x.i).sort()) === JSON.stringify(held(p).map(x => x.i).sort())), 'each phone has its own hand and no other', odd.slice(0, 3).join());
+  const t = Date.now(); T.kill(h); await until(() => rest.every(p => p.S.host !== h.me.id), 'someone taking over', 12000); const n = rest.find(p => p.s.isMaster); ok(Date.now() - t < 10000, 'the master’s phone dies and someone takes over', Date.now() - t + ' ms'); ok(look(n.s.room) === was, 'both tables are exactly as they were');
+  await until(() => rest.every(p => p.s.mine?.hand), 'hands again'); const on = setInterval(() => { rest.forEach(play); const r = R(), g = r.G; if (!g) return; for (const k of [0, 1, 2]) { const t = g['t' + k]; if (t?.step === 'turn' && g.seats[t.chairs[t.turn]].who[0] === h.me.id && !t.skipped) { const a = r.logic.bot(g, h.me.id, r.env); if (a) r.act(h.me.id, r.tok, a); } } }, 25);      // the lost phone's turns run out by themselves: here, quickly
+  const m = n.s.room, mid = await until(() => m.G?.step === 'mid', 'both tables finishing', 70000); await until(() => rest.every(p => p.g.step === 'mid'), 'everyone seeing it'); const four = rest[0].g.fin; ok(four.length === 4, 'four go to the final', `${(mid / 1000).toFixed(0)} s later`); m.advance(); await until(() => rest.every(p => p.g.step === 'final'), 'the final'); ok(rest.filter(p => see(p.g, p.me.id, null).tab.at.some(i => p.g.seats[i].who.includes(p.me.id))).length >= 3, 'the final begins');
+  await until(() => rest.every(p => p.s.mine?.hand || !four.some(i => p.g.seats[i].who.includes(p.me.id))), 'the finalists’ hands'); ok(rest.every(p => four.some(i => p.g.seats[i].who.includes(p.me.id)) || !p.s.mine?.hand), 'only the finalists have cards');
+  await until(() => m.G?.step === 'over', 'a winner', 40000); await until(() => rest.every(p => p.g.step === 'over'), 'everyone seeing it'); clearInterval(on); ok(rest.every(p => p.g.tabs[0].won === m.G.t2.won), 'everyone sees who won'); m.advance(); await until(() => rest.every(p => p.g?.step === 'finish' || p.S.phase !== 'play'), 'results'); ok(m.players.filter(p => p.pts === 100).length === 1, 'one winner, with 100', m.players.map(p => p.pts).sort((a, b) => b - a).join());
+  ok(wrong < 40, 'a hand and its count hardly ever differ', `${wrong} moments`); T.close();
+});

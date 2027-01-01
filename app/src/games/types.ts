@@ -9,6 +9,7 @@ export type GameProps = {
   S: RoomState & { g: GameState }; g: GameState; dark: boolean; me: string; role: 'player' | 'watcher'; mine: any; /** Is this the master's phone? */ boss: boolean;
   /** Sends a move, and keeps sending until the master has it. A newer one with the same `slot` replaces it. */ act(a: object, slot?: string): void;
   /** The room's clock, the same on every phone. */ now(): number;
+  /** Which of several things someone is looking at, for a game with `see`. */ look?: number | null; setLook?(n: number | null): void;
 };
 export type Book = Record<'name' | 'line' | 'how1' | 'how2' | 'how3', Phrase> & Record<string, Phrase>;
 /** One game, for the shelf, the rules in pictures, and playing. Its rules are in src/rules/games. */
@@ -21,6 +22,8 @@ export type Game = {
   /** Why it can't be started yet, as the name of one of its phrases: no quiz, too few photos. */ not?(S: RoomState): string | null;
   /** Drawn here at once, or fetched when needed (sports, which wait for the drawing engine). */ Screen?: ComponentType<GameProps>; load?(): Promise<{ default: ComponentType<GameProps> }>;
   /** The card table behind it, rather than the soft light. */ table?: boolean;
+  /** What this person sees of `S.g`, if that isn't the same for everyone (two tables). `title`: a phrase for the bar at the top, instead of the game's name. */ see?(g: GameState, me: string, look: number | null): GameState;
+  /** Does everyone wait for this person now? Then the last five seconds tick for them. For anyone who hasn't answered, if left out. */ due?(g: GameState, me: string): boolean;
   /** What the screen is kept by. A new value starts it afresh. Each round and step, if left out. */ keep?(g: GameState): string;
   /** In sides: what someone can offer to be, before it starts. Needs the phrases `role` and `role.is`. */ role?: 'giver' | 'cap';
   /** Shown over the whole screen, without the bar at the top. */ whole?: boolean;

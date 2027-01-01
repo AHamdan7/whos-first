@@ -15,6 +15,8 @@ export const en = {
   'm.slow': 'Too slow', 'm.caught': 'Caught!', 'm.bluff': 'Bluff!', 'm.fair': 'It was fair', 'm.last': 'Last card!',
   'help': 'What the cards do', 'h.num': 'Play it on the same colour, or the same number', 'h.skip': 'The next person misses a turn', 'h.rev': 'Play goes the other way', 'h.+2': 'The next person takes 2 and misses a turn', 'h.any': 'Play it any time, and choose the colour', 'h.+4': 'Choose the colour, and the next person takes 4. Fair only if you have none of the colour on the table', 'h.last': 'When you have two cards left, press “Last card!” before you play. Forget, and anyone can catch you: 2 more cards.',
   'tip': 'Tap a card to show it to your team', 'nobody': 'Nobody played a card', 'plus': '+{n}', 'pts': 'from the cards left',
+  't.n': 'Table {n}', 't.fin': 'The final', 'two': '9 or more: two tables, then a final', 'two.b': 'The best two at each table meet in the final.', 'now.two': 'Two tables, then a final', 'now.split': 'You’re at table {n}', 'now.fin': 'You’re in the final!', 'now.see': 'Now the final', 'now.still': 'Table {n} is still playing', 'now.cut': 'Time’s up. {name} won',
+  'other': 'Table {n}: {name}, {cards}', 'other.won': 'Table {n}: {name} won', 'limit': 'Table {n} is done. {time} left here', 'left': '{time} at most', 'which': 'Which table to watch', 'watchT': 'Watch table {n}', 'goes': 'Going to the final', 'third': 'You came 3rd at your table', 'fin.b': 'Four people, five cards each.', 'fin.won': 'The best of both tables',
 } satisfies Record<string, Phrase>;
 export const ar: Record<keyof typeof en, Phrase> = {
   'name': 'صراع الألوان', 'line': 'تخلّص من أوراقك قبل الجميع',
@@ -31,4 +33,6 @@ export const ar: Record<keyof typeof en, Phrase> = {
   'm.slow': 'انتهى الوقت', 'm.caught': 'أمسكتك!', 'm.bluff': 'خدعة!', 'm.fair': 'كانت صحيحة', 'm.last': 'آخر ورقة!',
   'help': 'ماذا تفعل الأوراق', 'h.num': 'العبها على اللون نفسه أو الرقم نفسه', 'h.skip': 'التالي يخسر دوره', 'h.rev': 'ينعكس اتجاه اللعب', 'h.+2': 'التالي يسحب ورقتين ويخسر دوره', 'h.any': 'العبها متى شئت واختر اللون', 'h.+4': 'اختر اللون، والتالي يسحب 4. لا تصح إلا إذا لم يكن لديك شيء من اللون الموجود', 'h.last': 'عندما تبقى معك ورقتان اضغط «آخر ورقة!» قبل أن تلعب. وإن نسيت فقد يمسك بك أحد: ورقتان إضافيتان.',
   'tip': 'اضغط ورقة لتقترحها على فريقك', 'nobody': 'لم يلعب أحد', 'plus': '+{n}', 'pts': 'من الأوراق الباقية',
+  't.n': 'الطاولة {n}', 't.fin': 'النهائي', 'two': '9 أو أكثر: طاولتان ثم نهائي', 'two.b': 'أفضل اثنين على كل طاولة يلتقون في النهائي.', 'now.two': 'طاولتان ثم نهائي', 'now.split': 'أنت على الطاولة {n}', 'now.fin': 'وصلت إلى النهائي!', 'now.see': 'الآن النهائي', 'now.still': 'الطاولة {n} ما زالت تلعب', 'now.cut': 'انتهى الوقت. الفوز: {name}',
+  'other': 'الطاولة {n}: {name}، {cards}', 'other.won': 'الطاولة {n}: الفوز لـ {name}', 'limit': 'انتهت الطاولة {n}. بقي هنا {time}', 'left': 'بقي {time} على الأكثر', 'which': 'أي طاولة تشاهد', 'watchT': 'شاهد الطاولة {n}', 'goes': 'إلى النهائي', 'third': 'المركز الثالث على طاولتك', 'fin.b': 'أربعة لاعبين، وخمس أوراق لكل واحد.', 'fin.won': 'الأفضل على الطاولتين',
 };

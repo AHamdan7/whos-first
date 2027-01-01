@@ -22,7 +22,7 @@ export class Room {
   get tok() { return `${this.epoch}.${this.count}.${this.stepNo}`; }
   get env() {
     const sit = this.G?.sit ?? [];          // `on`: those playing whose phones are awake. `all`: everyone in the room, watching or not
-    return { rnd: this.rnd, now: this.now(), on: this.on.filter(id => !sit.includes(id)), all: this.players.map(p => p.id), hostId: this.hostId, used: this.used, left: this.timer(), added: this.added,
+    return { rnd: this.rnd, now: this.now(), on: this.on.filter(id => !sit.includes(id)), all: this.players.map(p => p.id), hostId: this.hostId, used: this.used, left: this.timer(), added: this.added, pace: PACE[this.pace] ?? 1,
       stat: (id, k, n) => { const s = this.stats[id] ??= {}; s[k] = (s[k] ?? 0) + n; } };
   }
   touch() { this.seq++; this.onchange?.(); }
@@ -224,7 +224,7 @@ export class Room {
     if (this.paused) { if (this.left) this.left += ms; } else if (this.endAt) this.endAt = Math.max(this.now(), this.endAt) + ms;
     this.dur = Math.max(this.dur, this.paused ? this.left : this.endAt - this.now()); this.tv++; this.touch();
   }
-  skip() { if (this.phase === 'game') { this.paused = false; this.advance(); } }
+  skip() { if (this.phase === 'game') { if (this.paused) this.pause(); this.advance(); } }
   finishGame() {
     const { G, logic } = this;
     if (!G) return; if (G.step === 'who' || G.step === 'intro') return this.cancel();
@@ -268,8 +268,8 @@ export class Room {
   pub() {
     const s = { epoch: this.epoch, host: this.hostId, owner: this.owner, next: this.next, seq: this.seq, phase: this.phase, lock: this.lock, pace: this.pace, nightId: this.nightId, started: this.started,
       players: this.players.map(({ id, name, av, ph, on, pts, team }) => ({ id, name, av, ...(ph ? { ph } : {}), on, pts, ...(this.teamsOn && team ? { team } : {}) })), teams: this.teamsOn && this.places.length ? this.places : null, wish: this.wish, night: this.night, last: this.last, stats: this.stats, titles: this.titles, fam: this.fam, played: this.played, first: this.first, quiz: this.about(this.fq, this.have), votes: this.about(this.vq, this.vhave), test: this.test };
-    if (this.G) s.g = { ...(this.G.step === 'who' ? { yes: this.G.yes, no: this.G.no, min: this.G.min, max: this.G.max, again: !!this.G.again } : this.G.step === 'intro' ? { cats: this.G.cats, capped: this.G.who === 'cap' } : this.logic.view(this.G, this.env)), id: this.G.id, round: this.G.round, of: this.G.of, step: this.G.step,
-      tok: this.tok, tv: this.tv, left: this.timer(), end: this.paused ? 0 : this.endAt, dur: this.dur, timed: !!this.dur, paused: this.paused, got: this.got, sit: this.G.sit, late: !!this.logic.late && this.step !== 'who', ...(this.G.full ? { full: this.G.full } : {}), ...(this.G.fun ? { fun: 1 } : {}), ...(this.G.seats ? { seats: this.G.seats } : {}), ...(this.logic.secret ? { pv: this.notes() } : {}) };
+    if (this.G) s.g = { ...(this.G.step === 'who' ? { yes: this.G.yes, no: this.G.no, min: this.G.min, max: this.G.max, again: !!this.G.again, note: this.logic.note?.(this.cfg, this.G.yes.length) ?? undefined } : this.G.step === 'intro' ? { cats: this.G.cats, capped: this.G.who === 'cap' } : this.logic.view(this.G, this.env)), id: this.G.id, round: this.G.round, of: this.G.of, step: this.G.step,
+      tok: this.tok, tv: this.tv, left: this.timer(), end: this.paused ? 0 : this.endAt, dur: this.dur, timed: !!this.dur, paused: this.paused, got: this.got, sit: this.G.sit, late: !!this.logic.late && this.step !== 'who' && !this.G.shut, ...(this.G.full ? { full: this.G.full } : {}), ...(this.G.fun ? { fun: 1 } : {}), ...(this.G.seats ? { seats: this.G.seats } : {}), ...(this.logic.secret ? { pv: this.notes() } : {}) };
     const b = this.photos(); if (b.length) s.baby = { pics: b.map(x => x.p).sort() };
     return s;
   }

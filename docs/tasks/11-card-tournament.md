@@ -1,6 +1,6 @@
 # 11 Card table: two tables and a final
 
-**State:** To do · **Needs:** 10 · **You own:** `app/src/rules/tables.js`, `app/src/rules/games/cards.js`, `app/src/games/cards/Tables*`
+**State:** Done, 1 January 2027 · **Needs:** 10 · **You own:** `app/src/rules/tables.js`, `app/src/rules/games/cards.js`, `app/src/games/cards/Tables*`
 
 ## Goal
 With 9 to 15 players, Colour Clash runs at two tables at once and ends in a final, so nobody waits for 14 others.
@@ -22,13 +22,19 @@ With 9 to 15 players, Colour Clash runs at two tables at once and ends in a fina
 4. In the shelf: no setting. It happens by itself, and "Who's in" says "9 or more: two tables, then a final".
 
 ## Done when
-- [ ] Rules tests: 300 whole tournaments with 9 to 15 computer players. Every card stays at its own table, every game ends, points are right
-- [ ] 15 simulated phones play one to the end; each phone only ever gets its own hand
-- [ ] The master's phone drops out in the middle: both tables carry on
-- [ ] Measure and write down how long a tournament takes with 15, against one table of 15
+- [x] Rules tests: 300 whole tournaments with 9 to 15 computer players. Every card stays at its own table, every game ends, points are right
+- [x] 15 simulated phones play one to the end; each phone only ever gets its own hand
+- [x] The master's phone drops out in the middle: both tables carry on
+- [x] Measure and write down how long a tournament takes with 15, against one table of 15
 
 ## What was built
-*Filled in by whoever does this task.*
+- **Rules.** `rules/cards1.js` is the one-table game, unchanged in how it plays. `rules/tables.js` turns any game for one table into two tables and a final: `twoTables(one, most)`. `rules/games/cards.js` chooses: 1 to 8 people, or teams, one table; 9 to 15, two. Tables are `G.t0`, `G.t1` and `G.t2` (the final), each a whole small game.
+- **The clock.** The room's step is an hour long and the tables keep their own times on it. So pausing, "more time" and another phone taking over are right at both tables without any code for it. A move carries its table's own step number, `no`.
+- **Screens.** `Tables.tsx`: who sits where, your table with one line about the other, your table is done, the four finalists, the final with a lit edge and two lights. `see.ts` turns what the room sends into one table's `g`. Someone who is out or watching chooses which table to look at; when that one ends they're moved to the other.
+- **New for every game:** `see`, `due`, `note` (see CONTRACTS). Bonus: the last five seconds now tick only for the person whose turn it is.
+- **Points:** the final 100, 80, 70, 60; the rest by place at their table, 50 down to 20. Only first, second and third are ever named.
+- **How long (60 simulated games each, people taking 4 seconds a turn):** 15 people at two tables: usually 10 minutes, the longest 22, with 28 seconds between your turns. At one table of 15: usually 8 minutes, the longest 22, but 60 seconds between your turns. At 7 seconds a turn: 15 minutes (longest 28) and 49 seconds, against 13 (longest 35) and 102. 9 people: 9 to 13 minutes.
+- **Checked:** 300 whole tournaments by rule tests. 15 simulated phones play one to the end, the master's phone dies in the middle and both tables are exactly as they were 8 seconds later (`npm run sim -- tables`). Pictures of every moment, two sizes, light and dark, both languages (`npm run shots -- tables`). Not tried on real phones.
 
 ## Notes from earlier tasks
 *None yet.*
