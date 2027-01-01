@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useMe } from '../net/me';
-import { BottomBar, Card, Empty, Face, LoungePicker, Row, Say, Screen, Seg, Sheet, space } from '../ui';
+import { BottomBar, Card, Empty, Face, Hear, LoungePicker, Row, Say, Screen, Seg, Sheet, space } from '../ui';
 import { setLang, useT } from '../words';
 import * as words from './home.words';
 import { MeForm } from './MeForm';
@@ -19,6 +19,7 @@ export default function Profile() {
     <Screen glow title={t('you')} bar={<BottomBar at="me" go={tabs(nav)} />}>
       <Card rows><Row start={<Face p={my.name ? my : { ...my, name: '?' }} size={56} />} title={my.name || t('you.none')} sub={t('change')} more onPress={() => setEdit(true)} /></Card>
       <View style={{ gap: space.small }}><Say kind="h2">{t('lang')}</Say><Seg label={t('lang')} of={[{ k: 'en', label: t('lang.en') }, { k: 'ar', label: t('lang.ar') }]} at={L} onPick={setLang} /></View>
+      <Hear />
       <LoungePicker />
       <Say kind="meta" tone="mut" center>{t('copy', { v: '2.0', date: [date, copy.commit].filter(Boolean).join(' · ') })}</Say>
       <Sheet open={edit} onClose={() => setEdit(false)} title={t('change')}><MeForm act={t('save')} onDone={() => setEdit(false)} /></Sheet>

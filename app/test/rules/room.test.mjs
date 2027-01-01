@@ -255,7 +255,7 @@ test('the pictures in Odd One Out draw in all four moods', () => {
   for (let i = 0; i < AVATARS; i++) for (let m = 0; m < 4; m++) { const s = foodSvg(i, m); assert.ok(s.startsWith('<svg') && !/undefined|NaN|null/.test(s), FOOD_NAMES[i][0] + ' ' + m); }
 });
 test('everyone has a picture of their own, and a photo if they gave one', () => {
-  const r = new Room({ hostId: 'h' }), ph = '0123456789abcdef'; r.join({ id: 'h', name: 'A', av: 203, ph }); r.join({ id: 'b', name: 'B', av: 203 }); r.join({ id: 'c', name: 'C', av: 9 }); const av = r.players.map(p => p.av);
+  const r = new Room({ hostId: 'h', rnd: () => .5 }), ph = '0123456789abcdef'; r.join({ id: 'h', name: 'A', av: 203, ph }); r.join({ id: 'b', name: 'B', av: 203 }); r.join({ id: 'c', name: 'C', av: 9 }); const av = r.players.map(p => p.av);
   assert.equal(av[0], 203); assert.equal(new Set(av).size, 3); assert.ok(av.every(n => n >= 200 && n < 240)); assert.equal(r.pub().players[0].ph, ph); assert.equal(r.pub().players[1].ph, undefined);
   r.join({ id: 'h', name: 'A', av: 210, ph: 'http://elsewhere' }); assert.equal(r.players[0].av, 210); assert.equal(r.players[0].ph, undefined, 'only the name of a picture is taken');
   for (let i = 0; i < 12; i++) r.join({ id: 'x' + i, name: 'N', av: 200 }); assert.equal(new Set(r.players.map(p => p.av)).size, 15);

@@ -1,6 +1,6 @@
 # 09 Sound, touch and movement
 
-**State:** To do · **Needs:** 02 · **You own:** `app/src/ui/feel.ts`, `app/src/ui/moves/`, `app/assets/sounds/`, `app/tools/sounds/`
+**State:** Done, 1 January 2027 · **Needs:** 02 · **You own:** `app/src/ui/feel.ts`, `app/src/ui/moves/`, `app/assets/sounds/`, `app/tools/sounds/`
 
 ## Goal
 The small sounds, taps you can feel, and movements that make the difference between a web page and a game.
@@ -20,13 +20,18 @@ The small sounds, taps you can feel, and movements that make the difference betw
 6. Add a page to the gallery to play each one (task 03's; if it isn't there yet, a page of its own). Task 06 and every game use these, so this task comes before 06. If `src/ui/theme/motion.ts` isn't there yet, keep times in one place and let 03 take them over.
 
 ## Done when
-- [ ] Each sound checked by its shape and loudness: no clicks at the ends, all at a matching level
-- [ ] 60 cards flying at once in the browser slowed 4 times still moves smoothly (median under 20 ms a frame)
-- [ ] Sound off means silent, everywhere
-- [ ] On the owner's list of things to check by ear at the end: say so in task 28's notes, since Claude can't hear
+- [x] Each sound checked by its shape and loudness: no clicks at the ends, all at a matching level
+- [x] 60 cards flying at once in the browser slowed 4 times still moves smoothly (median under 20 ms a frame)
+- [x] Sound off means silent, everywhere
+- [x] On the owner's list of things to check by ear at the end: say so in task 28's notes, since Claude can't hear
 
 ## What was built
-*Filled in by whoever does this task.*
+- `tools/sounds/make.mjs` makes 24 files (383 KB) in `assets/sounds` from sums. `src/ui/sounds.ts` lists them.
+- `feel(name)`, `prepare(names?)` (a room does it by itself) and `rolling()`, which gives back how to stop it. On a phone: expo-audio and haptics, mixed with the call, silent switch respected. In a browser: its own audio, from the first touch.
+- Two settings, `sound` and `buzz`, in `Hear` (profile and the room's menu).
+- `src/ui/moves`: `Fly`, `Flip`, `Count`, `Arrive`, `Nudge`, `Burst`, all made of `Keys` (a few moments, once). Reanimated on a phone, the browser's own animation on the web, so Reanimated is never downloaded there.
+- In the app the page follows the finger when you swipe back (`Edge.tsx`). Not seen on a real phone.
+- Everything is at the bottom of the gallery. `npm run shots -- moves` tries it all. Claude can't hear: the sounds need the owner's ear (in 28).
 
 ## Notes from earlier tasks
 - From 02 (1 January 2027): `src/ui/feel.ts` has the type with every name in CONTRACTS, and does nothing. Home can't import Reanimated (see 03's notes on the 300 KB limit), so nothing in `moves` may be used there unless it has a `.web.tsx` without it.

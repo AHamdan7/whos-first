@@ -76,3 +76,4 @@ A phone that missed a few messages jumps to the right state rather than playing 
 - From 01: the table, wood, card fronts and card backs are the person's own choice (`useLounge()`, LOOK.md). Arrows and edge light use `arrow` and `lit`, which allow for a pale table. The current colour's light on the table must also show on the cloth of the same colour (red on Wine, blue on Blue), so give it a pale edge.
 - From 03 (1 January 2027): `CardFront`, `CardBack` and `Sign` are in `src/ui/CardArt.tsx`, drawn from the owner's page; `RoomPicture what="table"` is the table, straight down, sharp at 3 times. Put the whole table in `<Way scene>`, or seats and cards turn round in Arabic.
 - From 03 (1 January 2027): the card's `v` is `'rev'`, `'skip'`, `'+2'` or a digit. The wild card and plus four aren't drawn yet.
+- From 09 (1 January 2027): `Fly` takes places measured from the top left of what it is in, and `delay`: deal a round with one `Fly` a card. Sixty at once stay smooth.

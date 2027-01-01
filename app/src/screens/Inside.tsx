@@ -3,7 +3,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { useSession } from '../net';
 import { known, me } from '../net/me';
 import { holdBack } from '../ui/back';
-import { Mark, Say, Screen, space, toast, useTheme } from '../ui';
+import { Mark, prepare, Say, Screen, space, toast, useTheme } from '../ui';
 import { useT } from '../words';
 import { JoinCode } from './JoinCode';
 import { JoinDoor } from './JoinDoor';
@@ -28,7 +28,7 @@ export default function Inside() {
   const seat = s.looking && !!s.S?.players.some(p => p.id === me().id), typed = how?.how === 'code', inn = s.joined && !!s.S;
   useEffect(() => { if (s.looking && s.key && known() && (seat || typed || keen)) { setKeen(false); s.sit(me()); } }, [s.looking, s.key, seat, typed, keen]);
   useEffect(() => { if (!inn) return; holdBack.ask = () => open('leave'); return () => { holdBack.ask = null; }; }, [inn]);
-  useEffect(() => { if (!inn) return; const w = setTimeout(() => import('../stage/load').then(m => m.loadStage()).catch(() => {}), 3000); return () => clearTimeout(w); }, [inn]);      // the drawing engine, fetched quietly for the sports
+  useEffect(() => { if (!inn) return; prepare(); const w = setTimeout(() => import('../stage/load').then(m => m.loadStage()).catch(() => {}), 3000); return () => clearTimeout(w); }, [inn]);      // the drawing engine, fetched quietly for the sports
   useEffect(() => { if (inn && s.isMaster && how?.how !== 'start' && how?.how !== 'alone' && how?.how !== 'back') toast(t('crowned.you'), 'crown'); }, [s.isMaster]);
   const out = () => { holdBack.ask = null; home(); };
 

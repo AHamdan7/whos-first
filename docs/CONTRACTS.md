@@ -108,9 +108,9 @@ type GameProps = {
 Import them from `src/ui`. **See them all** at `play/?gallery`, or "See every piece" in the app. Tests fail if a screen has a colour or text size of its own (a game's go in its `look.ts`), if a phrase is missing in a language, or if a `now.` phrase can pass 40 letters.
 
 ## 4. Sound and touch (`src/ui/feel.ts`, built in task 09)
-`feel('tap' | 'pick' | 'deal' | 'flip' | 'good' | 'bad' | 'turn' | 'tick' | 'win' | 'hit' | 'roll' | 'whoosh' | 'cup' | 'net')`: plays the sound and the matching tap you can feel, or nothing if turned off. Until task 09 is done it does nothing, so call it anyway.
+`feel('tap' | 'pick' | 'deal' | 'flip' | 'good' | 'bad' | 'turn' | 'tick' | 'win' | 'hit' | 'roll' | 'whoosh' | 'cup' | 'net')`: plays the sound and the matching tap you can feel, or nothing if turned off. `prepare()` gets sounds ready (a room does it), `rolling()` gives back how to stop it. Only for what this person does, or what concerns them.
 
-Movements shared by games are in `src/ui/moves`: `Fly` (from one place on the screen to another), `Flip`, `Count`, `Arrive`, `Nudge`, `Burst`.
+Movements shared by games are in `src/ui/moves`: `Fly` (`from`, `to`, `delay`), `Flip` (`up`, `front`, `back`), `Count` (`n`, `from`), `Arrive`, `Nudge` (`go`), `Burst` (`go`), and `Keys` (`frames`, `ms`) for anything else. Never in Home.
 
 ## 5. Sports (`src/rules/shots.js` and `src/stage`, built in task 19)
 One set of rules runs every sport. Each sport is a **course** and a **scene**.

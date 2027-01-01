@@ -24,7 +24,7 @@ The Expo access key from task 02 is saved in the cloud environment called **Laya
 | 06 | [Game shelf, "I'm in", how to play](tasks/06-shelf-and-in.md) | 05, 09 | To do |
 | 07 | [Profiles, photos and rankings](tasks/07-profiles.md) | 05 | To do |
 | 08 | [New portraits](tasks/08-portraits.md) | 01, 02 | To do |
-| 09 | [Sound, touch and movement](tasks/09-sound-and-movement.md) | 02 | Doing |
+| 09 | [Sound, touch and movement](tasks/09-sound-and-movement.md) | 02 | Done |
 | | **C. The games** (any order once 06 is done) | | |
 | 10 | [Card table: the table](tasks/10-card-table.md) | 06 | To do |
 | 11 | [Card table: two tables and a final](tasks/11-card-tournament.md) | 10 | To do |

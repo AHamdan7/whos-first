@@ -3,7 +3,7 @@ export const en = {
   'title': 'Every piece', 'about': 'Change these and everything below changes at once.', 'lounges': 'Four lounges',
  
   'text': 'Text', 'hero': 'Game night', 'ask': 'Which of these cities is the furthest north?', 'h1': 'A screen’s name', 'h2': 'A heading', 'h3': 'A row’s title', 'body': 'Ordinary words, for anything that takes a sentence or two to say.', 'meta': 'The smallest words in the app',
-  'now': 'What to do now', 'bar': 'Top bar', 'btn': 'Buttons', 'main': 'The main one', 'quiet': 'A quiet one', 'danger': 'Close the room', 'big': 'For a hurry', 'off': 'Not yet', 'why': 'It needs two people', 'slow': 'Takes two seconds', 'small': 'A short one',
+  'hear': 'Sounds', 'moves': 'Movement', 'sixty': 'Sixty cards at once', 'now': 'What to do now', 'bar': 'Top bar', 'btn': 'Buttons', 'main': 'The main one', 'quiet': 'A quiet one', 'danger': 'Close the room', 'big': 'For a hurry', 'off': 'Not yet', 'why': 'It needs two people', 'slow': 'Takes two seconds', 'small': 'A short one',
   'rows': 'Cards and rows', 'row1': 'Language and light', 'row2': 'Sounds', 'row2s': 'And the taps you can feel', 'row3': 'Bigger words', 'row4': 'Saved photo',
   'pick': 'Choosing', 'seg1': 'Short', 'seg2': 'Normal', 'seg3': 'Long', 'c1': 'Cards', 'c2': 'Sports', 'c3': 'Quiz', 'c4': 'Drawing', 'c5': 'Words',
   'field': 'Writing', 'name': 'Your name', 'nameh': 'This is what the others will see', 'badl': 'Your city', 'bad': 'Two letters or more, please', 'code': 'Room code', 'ph': 'Write here',
@@ -19,7 +19,7 @@ export const ar: Record<keyof typeof en, (typeof en)[keyof typeof en] | { one: s
   'title': 'كل القطع', 'about': 'غيّر هذه فيتغيّر كل ما تحتها فوراً.', 'lounges': 'أربعة مجالس',
  
   'text': 'الكلمات', 'hero': 'ليلة ألعاب', 'ask': 'أي هذه المدن تقع في أقصى الشمال؟', 'h1': 'اسم الشاشة', 'h2': 'عنوان', 'h3': 'عنوان سطر', 'body': 'كلام عادي، لكل ما يحتاج جملة أو جملتين.', 'meta': 'أصغر الكلمات في التطبيق',
-  'now': 'ما المطلوب الآن', 'bar': 'الشريط العلوي', 'btn': 'الأزرار', 'main': 'الزر الأساسي', 'quiet': 'زر هادئ', 'danger': 'إغلاق الغرفة', 'big': 'للسرعة', 'off': 'ليس بعد', 'why': 'يحتاج إلى شخصين', 'slow': 'يستغرق ثانيتين', 'small': 'زر قصير',
+  'hear': 'الأصوات', 'moves': 'الحركة', 'sixty': 'ستون ورقة معاً', 'now': 'ما المطلوب الآن', 'bar': 'الشريط العلوي', 'btn': 'الأزرار', 'main': 'الزر الأساسي', 'quiet': 'زر هادئ', 'danger': 'إغلاق الغرفة', 'big': 'للسرعة', 'off': 'ليس بعد', 'why': 'يحتاج إلى شخصين', 'slow': 'يستغرق ثانيتين', 'small': 'زر قصير',
   'rows': 'البطاقات والأسطر', 'row1': 'اللغة والإضاءة', 'row2': 'الأصوات', 'row2s': 'والنقرات التي تحس بها', 'row3': 'كلمات أكبر', 'row4': 'الصورة المحفوظة',
   'pick': 'الاختيار', 'seg1': 'قصيرة', 'seg2': 'عادية', 'seg3': 'طويلة', 'c1': 'ورق', 'c2': 'رياضة', 'c3': 'أسئلة', 'c4': 'رسم', 'c5': 'كلمات',
   'field': 'الكتابة', 'name': 'اسمك', 'nameh': 'هذا ما سيراه الآخرون', 'badl': 'مدينتك', 'bad': 'حرفان على الأقل من فضلك', 'code': 'رمز الغرفة', 'ph': 'اكتب هنا',

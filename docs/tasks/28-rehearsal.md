@@ -36,3 +36,4 @@ Fix what came up, in order of how many people it hit. Anything that confused two
 ## Notes from earlier tasks
 *None yet.*
 - From 04 (1 January 2027): the first time real phones meet over the real public relays. Ask the owner to try two phones on different networks before inviting anyone.
+- From 09 (1 January 2027): The owner checks the sounds by ear: loud enough on a call, and none annoying. All of them can be played at the bottom of `play/?gallery`.

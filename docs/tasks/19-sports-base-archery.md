@@ -59,3 +59,4 @@ Everyone plays **at once**, each on their own phone, on the same course. About t
 - From 02 (1 January 2027): **Use `everyPicture(turn)` from `src/stage/everyPicture.ts` for anything that moves picture by picture**, never `requestAnimationFrame` by itself. It rests while the app is out of sight; without it an iPhone kept the ball rolling in the background, 9,538 times a second. `test/shots/away.mjs` checks it: point it at Archery when the test lane goes.
 - From 02 (1 January 2027): on the owner's iPhone the test lane ran at 120 pictures a second in Expo Go and 60 in Safari. The first time, Safari needed 2.4 s for the engine: show something worth looking at meanwhile, and start fetching it before the person taps.
 - From 05 (1 January 2027): `TryLane` is now opened from the bottom of the gallery, and `test/shots/away.mjs` uses it.
+- From 09 (1 January 2027): `rolling()` gives back a function that stops the sound.

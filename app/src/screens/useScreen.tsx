@@ -68,5 +68,5 @@ export function Screens({ children }: { children: ReactNode }) {
   }, [nav]);
 
   const here = pile.at(-1)!, value = useMemo(() => ({ ...nav, at: here.at, ask: here.ask, canBack: pile.length > 1 }), [nav, pile]);
-  return <Ctx.Provider value={value}><Edge on={value.canBack && here.at !== 'inside'} back={nav.back}>{children}</Edge></Ctx.Provider>;
+  return <Ctx.Provider value={value}><Edge at={here.at + pile.length} on={value.canBack && here.at !== 'inside'} back={nav.back}>{children}</Edge></Ctx.Provider>;
 }

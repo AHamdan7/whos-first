@@ -6,7 +6,7 @@ import { BACKS, FRONTS, LOUNGES, TABLES, TONES, WOODS } from './theme/colours.js
 export type Lounge = { table: keyof typeof TABLES; wood: keyof typeof WOODS; tone: keyof typeof TONES; front: keyof typeof FRONTS; back: keyof typeof BACKS };
 export type Light = 'auto' | 'dark' | 'light';
 export type Lang = 'en' | 'ar';
-type Prefs = { lounge: Lounge; light: Light; lang: Lang | null };       // lang null: whatever the phone speaks
+type Prefs = { lounge: Lounge; light: Light; lang: Lang | null; sound: boolean; /** Taps you can feel. */ buzz: boolean };       // lang null: whatever the phone speaks
 
 const PARTS = { table: TABLES, wood: WOODS, tone: TONES, front: FRONTS, back: BACKS };
 export const LOUNGE_PARTS = Object.keys(PARTS) as (keyof Lounge)[];
@@ -20,7 +20,7 @@ export const mend = (saved: unknown): Lounge => {
 };
 const load = (): Prefs => {
   const light = store.get<Light>('light'), lang = store.get<Lang>('lang');
-  return { lounge: mend(store.get('lounge')), light: light === 'dark' || light === 'light' ? light : 'auto', lang: lang === 'en' || lang === 'ar' ? lang : null };
+  return { lounge: mend(store.get('lounge')), light: light === 'dark' || light === 'light' ? light : 'auto', lang: lang === 'en' || lang === 'ar' ? lang : null, sound: store.get('sound') !== false, buzz: store.get('buzz') !== false };
 };
 
 let now = load(); const ears = new Set<() => void>();

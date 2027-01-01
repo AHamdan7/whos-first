@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useSession } from '../net';
 import { me } from '../net/me';
 import { teamList } from '../rules/teams.js';
-import { Btn, Card, Chip, Chips, Face, Icon, LoungePicker, Row, Say, Seg, Sheet, space, Stepper, toast, Toggle } from '../ui';
+import { Btn, Card, Chip, Chips, Face, Hear, Icon, LoungePicker, Row, Say, Seg, Sheet, space, Stepper, toast, Toggle } from '../ui';
 import { setLang, useT } from '../words';
 import { Invite } from './LobbyInvite';
 import { LobbyTeams } from './LobbyTeams';
@@ -46,6 +46,7 @@ function Menu({ open }: { open(at: Open): void }) {
         <Toggle title={t('test')} sub={t('test.s')} on={room.test} onChange={v => set(() => { room.test = v; })} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.small, paddingStart: 18, paddingEnd: 10, paddingVertical: 10 }}><View style={{ flexGrow: 1, flexBasis: 130 }}><Say kind="h3">{t('bots')}</Say><Say kind="meta" tone="mut">{t('bots.s')}</Say></View><Stepper n={s.bots.length} max={Math.min(9, 15 - S.players.length + s.bots.length)} less={`${t('fewer')}, ${t('bots')}`} plus={`${t('another')}, ${t('bots')}`} onChange={n => s.pretend(n)} /></View>
       </Card>}
+      <Hear />
       <Card rows><Row start={<Icon name="moon" />} title={t('lounge')} sub={t('lounge.s')} more onPress={() => open('lounge')} /></Card>
       <Seg label={t('lang')} of={[{ k: 'en', label: t('lang.en') }, { k: 'ar', label: t('lang.ar') }]} at={L} onPick={setLang} />
       <Btn kind="danger" icon="leave" onPress={() => open('leave')}>{t(room && !demo ? 'end' : 'lv.go')}</Btn>

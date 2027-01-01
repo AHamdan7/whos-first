@@ -8,6 +8,7 @@ import { Look } from '../ui/theme';
 import { LOUNGES } from '../ui/theme/colours.js';
 import { setLang, useT, type Lang } from '../words';
 import * as words from './gallery.words';
+import { GalleryMoves } from './GalleryMoves';
 import { useScreen } from './useScreen';
 
 const TryLane = lazy(() => import('./TryLane'));       // a try of the drawing engine, until task 19
@@ -32,7 +33,7 @@ export default function Gallery() {
         <Say kind="h3">{t('lounges')}</Say>
         <Chips>{four.map(l => <Chip key={l.k} on={name === l.k} onPress={() => set(l.parts)}>{t(`ready.${l.k}`)}</Chip>)}</Chips>
       </Card>
-      <Words /><Nows /><Buttons /><Lists /><Writing /><People /><Extras /><Drawings />
+      <Words /><Nows /><Buttons /><Lists /><Writing /><People /><Extras /><Drawings /><GalleryMoves />
       <Btn kind="quiet" onPress={() => show(true)}>Roll a ball</Btn>
     </Screen>
   );

@@ -30,6 +30,8 @@ export const en = {
   'lang': 'Language', 'lang.en': 'English', 'lang.ar': 'العربية',
   'light': 'Light', 'light.auto': 'Like my phone', 'light.dark': 'Dark', 'light.light': 'Light',
 
+  'sound': 'Sounds', 'sound.s': 'Quiet enough for a call', 'buzz': 'Taps you can feel',
+
   'lounge': 'Your lounge', 'lounge.only': 'This only changes your phone.', 'lounge.own': 'Your own mix',
   'lounge.ready': 'Lounge', 'lounge.table': 'Table', 'lounge.wood': 'Wood', 'lounge.tone': 'Colour', 'lounge.front': 'Card fronts', 'lounge.back': 'Card backs',
   'ready.layali': 'Layali', 'ready.classic': 'Classic', 'ready.midnight': 'Midnight', 'ready.velvet': 'Velvet', 'ready.coast': 'Coast', 'ready.fig': 'Fig', 'ready.ember': 'Ember', 'ready.desert': 'Desert', 'ready.smoke': 'Smoke',

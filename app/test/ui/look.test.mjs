@@ -6,7 +6,7 @@ import { LOUNGES, ratio, TABLES, TONES } from '../../src/ui/theme/colours.js';
 import { CARD, colours, ON_PEOPLE, PEOPLE, seen, SIGNS } from '../../src/ui/theme/palette.ts';
 
 const MAY = [/^src\/ui\/theme\//, /^src\/ui\/portraits\.ts$/, /(^|\/)look\.ts$/, /^src\/rules\//];       // rules/ came from version 1 and draws nothing here
-const ODD = [[/#[0-9a-f]{3,8}\b(?![\w-])/i, 'a colour'], [/\b(rgba?|hsla?)\(/i, 'a colour'], [/(?<![\w-])(color|colour|fill|stroke|background\w*|border\w*Color)[=:]\s*['"](?!none|transparent)[a-z]+['"]/i, 'a colour'], [/\b(fontSize|lineHeight|letterSpacing|fontFamily|fontWeight)\s*:\s*['"\d]/, 'a text size or font']];
+const ODD = [[/#[0-9a-f]{3,8}\b(?![\w-])/i, 'a colour'], [/\b(rgba?|hsla?)\(/i, 'a colour'], [/(?<![\w-])(color|colour|fill|stroke|background\w*|border\w*Color)[=:]\s*['"](?!none|transparent|both)[a-z]+['"]/i, 'a colour'], [/\b(fontSize|lineHeight|letterSpacing|fontFamily|fontWeight)\s*:\s*['"\d]/, 'a text size or font']];
 const ALLOW = [/fontFamily: undefined/];
 /** What's wrong with a file, if anything. */
 export const wrong = (name, text) => MAY.some(r => r.test(name)) ? [] : text.replace(/^\s*(\/\/|\*|\/\*\*).*$/gm, '').split('\n').flatMap((l, i) => ODD.filter(([r]) => r.test(l) && !ALLOW.some(a => a.test(l))).map(([, what]) => `${name}:${i + 1} has ${what} of its own: ${l.trim().slice(0, 90)}`));
