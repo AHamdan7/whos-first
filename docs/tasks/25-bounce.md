@@ -1,6 +1,6 @@
 # 25 Bounce
 
-**State:** To do · **Needs:** 19 · **You own:** `app/src/games/bounce/`, `app/src/rules/games/bounce.js` (one line: `export default sport(course)`), `app/src/rules/courses/bounce.js`
+**State:** Done, 1 January 2027 · **Needs:** 19 · **You own:** `app/src/games/bounce/`, `app/src/rules/games/bounce.js` (one line: `export default sport(course)`), `app/src/rules/courses/bounce.js`
 
 ## Goal
 One thumb, one ball, one more go. Tap to keep a ball going up through turning rings, passing only where the ring matches it.
@@ -22,14 +22,26 @@ One thumb, one ball, one more go. Tap to keep a ball going up through turning ri
 - The owner described this from a picture, and has said this is the right idea. If they send a recording of the one they know, compare and adjust.
 
 ## Done when
-- [ ] Passes `npm run shots`. You want another go every time
-- [ ] A program that plays well gets past height 60 on 500 seeds, so none is impossible
-- [ ] Simulated beginners reach 3 to 8, good players 20 to 40
-- [ ] Every tap is felt within one frame
-- [ ] Playable with the colours turned to grey
+- [x] Passes `npm run shots`. You want another go every time
+- [x] A program that plays well gets past height 60 on 500 seeds, so none is impossible
+- [x] Simulated beginners reach 3 to 8, good players 20 to 40
+- [x] Every tap is felt within one frame
+- [x] Playable with the colours turned to grey
 
 ## What was built
-*Filled in by whoever does this task.*
+- **The course** comes from the seed by height and has no end: rings, two bars, squares, two rings turning opposite ways, a windmill, and small rings. Two bars, and two rings, are each other's mirror image, so both open at the same moment. The first two things are rings with the ball's colour on two sides, and turn slowly.
+- **One go** is `hop.ts`: height and speed in steps of 1/120 s, and exact sums for how close the ball is to a part that isn't its colour. 2 points may be touched. A test compares the sums with what the picture really draws, for every kind.
+- **500 courses, all climbed past 60** by a program that tries many taps at once (`climbs` in `test/help/bounce.mjs`). The usual check does 100; after changing the course or the ball, run `ALL=1 node --test test/rules/bounce.test.mjs`.
+- **Made-up people**: beginners reach 3, usual players 8, good players 23 in two minutes. How unsteady a real thumb is, is a guess: see task 28.
+- **Colours**: ivory (ink by day), amber, red and blue, at least 30 apart in Lab for everyone and for the three kinds of colour blindness. Plain, dots, lines and waves on the rings and the ball. Looked at in grey.
+- **Where you are** is enough to know everything else: stars and gems are behind you once you've been higher. So the replay is only heights, about 700 letters for six seconds.
+- **A tap** counts when the finger touches, not when it leaves, and a second thumb works too. On a computer the space bar is a tap. The ball is back at the start in 0.7 s; a tap after a third of a second starts at once.
+- **The others' faces** stand at the line of their best go, and your own best is a gold line.
+- Instead of "Easier aim" there's "Slower turning", three quarters of the speed, from your next go.
+- A pause, or time running out, in the middle of a go: it counts as far as it got.
+- **Found on the way:** a kept picture (`pen.still`) disappeared when its own middle was past the right or bottom edge of the screen, in every sport. Fixed in `Pen.ts`.
+- Bonuses: roofs, clouds, the moon and a planet as you climb, three new sounds, sparks when the ball breaks.
+- Drawing takes 0.4 ms a picture, and under 2 ms slowed four times.
 
 ## Notes from earlier tasks
 - From 02 (1 January 2027): fill in `src/rules/games/bounce.js`. Take `soon: true` out when it works: until then the room can't start it and the shelf doesn't show it.

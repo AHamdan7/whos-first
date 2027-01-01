@@ -16,7 +16,7 @@ import * as words from './words';
 
 export type Course = { id: string; secs: number | ((cfg: any) => number); shots: number | null; max: number | ((cfg: any) => number); lower?: boolean; /** While they play, if the score alone doesn't say how well someone is doing: how good it is, how it's written, and how far they are. `at`: where they last said they were, or true when they've finished. */ so?(sc: number, n: number, at: number[] | true | undefined, g: GameProps['g']): { worth: number; show: string; at: number[] } | null; /** Where I am, from my shots. */ place?(l: number[], cfg: any): number[]; add(l: number[], cfg: any): number; show(sc: number): string | number; done?(l: number[], cfg: any): boolean };
 /** What a sport adds under the scene. `hud` is what its scene last said. */
-export type Under = ComponentType<{ hud: Hud; list: number[]; g: GameProps['g']; total: number }>;
+export type Under = ComponentType<{ hud: Hud; list: number[]; g: GameProps['g']; total: number; S: GameProps['S']; me: string }>;
 type Props = GameProps & { course: Course; /** The part that draws, which is fetched only when it's needed. */ kit: All; World: new (p: Play) => World; words: { en: Record<string, Phrase>; ar: Record<string, Phrase> }; Under?: Under; /** And above it, like a score sheet. */ Over?: Under; /** The sounds it uses, so the first isn't late. */ sounds?: Parameters<typeof prepare>[0]; /** What the best shot was worth, in words. */ best?(v: number, t: (k: string, a?: Record<string, string | number>) => string): string };
 type Kept = { k: string; list: number[]; n: number; best: number; path?: Path; sent?: boolean; mark?: number[] };
 const web = Platform.OS === 'web';
@@ -38,7 +38,7 @@ export function Sport(props: Props) {
   const end = (cut: boolean) => { const q = kept.current; if (q.sent) return; q.sent = true; clearTimeout(later.current); store.set('shots', q); act({ end: course.add(q.list, g.cfg), n: q.n, best: q.best, ...cut && { cut: 1 }, ...at.current && { at: at.current } }, 'sc'); draw(); };
   live.current = Object.assign(live.current ?? {}, {
     course, seed: g.seed, cfg: g.cfg, list: k.list, locked: !playing || now() > ends || now() < g.start, done: over || !playing, dark, rtl, easy, calm, look, now, start: g.start, feel, rolling, hud: (h: Hud) => setHud(was => Object.keys(h).every(x => h[x] === was[x]) ? was : { ...was, ...h }),
-    at: (a: number[]) => { at.current = a; soon(); }, others: S.players.flatMap(p => p.id !== me && g.p[p.id]?.at && !g.p[p.id].done ? [{ id: p.id, at: g.p[p.id].at }] : []), mark: k.mark, keep: (m?: number[]) => { kept.current.mark = live.current.mark = m; },
+    at: (a: number[]) => { at.current = a; soon(); }, others: S.players.flatMap(p => p.id !== me && g.p[p.id]?.at && !g.p[p.id].done ? [{ id: p.id, at: g.p[p.id].at }] : []), mark: k.mark, keep: (m?: number[]) => { kept.current.mark = live.current.mark = m; if (m) store.set('shots', kept.current); },
     shot: (v: number, path?: Path, rank = v) => { const q = kept.current; if (isOver(q.list)) return; q.list = [...q.list, v]; q.n++; if (rank > q.best) { q.best = rank; q.path = path; } live.current.list = q.list; store.set('shots', q); if (isOver(q.list)) { live.current.done = true; end(false); } else soon(); draw(); },
   } satisfies Play);
   const world = useMemo(() => new World(live.current), [key]), best = g.step === 'best' && kit.isPath(g.path) ? g.path as Path : null, again = useMemo(() => { if (!best) return null; const w = new World({ ...live.current, seed: g.seed, done: true, locked: true, list: [], shot() {}, at() {}, hud() {} }); w.watch(best); return w; }, [!!best]);
@@ -63,23 +63,24 @@ export function Sport(props: Props) {
   const measure = () => mid.current?.measureInWindow((x: number, y: number, w: number, h: number) => setRoom(r => r && r.x === x && r.y === y && r.w === w && r.h === h ? r : w && h ? { x, y, w, h } : r)); useEffect(measure, [width, height]);
 
   // --- the finger ---
+  const gentle = (k: string) => props.words.en[k] ? say(k) : t(k as 'easy'), ease = gentle('easy');
   const pt = (e: GestureResponderEvent) => [e.nativeEvent.pageX, e.nativeEvent.pageY, e.nativeEvent.timestamp || Date.now()] as const, can = playing && g.step === 'play' && !over && !up;
-  const line = bad ? <Now over state="watch" hush>{t('now.cant')}</Now> : g.step === 'best' ? <Now over state="watch" hush>{t(g.best?.id === me ? 'now.best.me' : 'now.best')}</Now> : watch ? <Now over state="watch">{t('now.watch')}</Now> : wait ? <Now over state="wait">{t(over ? 'now.done' : 'now.up')}</Now> : lead > 0 ? <Now over state="wait">{t('now.soon')}</Now> : <Now over state={hud.idle ? 'watch' : 'do'} hush={hud.idle || k.n > 0}>{say(hud.now ?? 'now.play', hud.args)}</Now>;
+  const line = bad ? <Now over state="watch" hush>{t('now.cant')}</Now> : g.step === 'best' ? <Now over state="watch" hush>{gentle(g.best?.id === me ? 'now.best.me' : 'now.best')}</Now> : watch ? <Now over state="watch">{t('now.watch')}</Now> : wait ? <Now over state="wait">{t(over ? 'now.done' : 'now.up')}</Now> : lead > 0 ? <Now over state="wait">{t('now.soon')}</Now> : <Now over state={hud.idle ? 'watch' : 'do'} hush={hud.idle || k.n > 0}>{say(hud.now ?? 'now.play', hud.args)}</Now>;
   return (
     <>
       {line}
       {!list && !again && <LiveScores of={lines} me={me} />}
-      {!list && !again && props.Over && <props.Over hud={hud} list={k.list} g={g} total={total} />}
+      {!list && !again && props.Over && <props.Over hud={hud} list={k.list} g={g} total={total} S={S} me={me} />}
       <View style={{ flex: 1, minHeight: 0 }}>
         <View ref={mid} onLayout={measure} testID="scene" accessible accessibilityLabel={say('name')} accessibilityHint={say('how1')} style={[{ position: 'absolute', top: 0, bottom: 0, left: -space.near, right: -space.near }, web && { touchAction: 'none', userSelect: 'none', cursor: can ? 'crosshair' : undefined } as object]}
-          onStartShouldSetResponder={() => can} onMoveShouldSetResponder={() => can} onResponderTerminationRequest={() => false} onResponderGrant={e => world.down(...pt(e))} onResponderMove={e => world.move(...pt(e))} onResponderRelease={e => { world.move(...pt(e)); world.up(pt(e)[2]); }} onResponderTerminate={() => world.cancel()} />
+          onStartShouldSetResponder={() => can} onMoveShouldSetResponder={() => can} onResponderTerminationRequest={() => false} onResponderStart={() => world.tap()} onResponderGrant={e => world.down(...pt(e))} onResponderMove={e => world.move(...pt(e))} onResponderRelease={e => { world.move(...pt(e)); world.up(pt(e)[2]); }} onResponderTerminate={() => world.cancel()} />
         {list && <Standings of={lines} me={playing ? me : undefined} shots={course.shots} />}
         {lead > 0 && can && <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}><Keys again={lead} frames={[{ scale: 1.6, opacity: 0 }, { at: .25, scale: 1 }, { at: .8 }, { opacity: 0, scale: .8 }]} ms={1000}><Big high={150}>{String(Math.min(3, lead))}</Big></Keys></View>}
       </View>
       {again && who && !bad ? <Keys frames={[{ y: 20, opacity: 0 }, {}]} ms={400} style={{ alignSelf: 'center', maxWidth: '100%' }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: space.gap, backgroundColor: c.surf + 'F0', borderRadius: 40, borderWidth: 1, borderColor: c.ring, paddingVertical: 8, paddingStart: 8, paddingEnd: 22 }}><Face p={who} size={52} /><View style={{ flexShrink: 1 }}><Say kind="h3" lines={1}>{who.name}</Say><Say tone="mut" num>{props.best ? props.best(g.best.v, say) : show(g.best.v)}</Say></View></View></Keys>
         : !list && g.step === 'play' && <View style={{ gap: space.small }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}><Press label={t('easy')} role="switch" state={{ checked: easy }} onPress={() => { const on = !easy; setEasy(on); store.set('easy', on); toast(t(on ? 'easy.on' : 'easy.off')); }} look={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: size.tap, paddingHorizontal: 14, borderRadius: size.tap / 2, backgroundColor: c.surf + 'D9', borderWidth: 1, borderColor: easy ? c.ring : c.line }}>{easy && <Icon name="tick" size={16} tone="acc" />}<Say kind="meta" bold most={1.2}>{t('easy')}</Say></Press></View>
-          {props.Under && <props.Under hud={hud} list={k.list} g={g} total={total} />}
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}><Press label={ease} role="switch" state={{ checked: easy }} onPress={() => { const on = !easy; setEasy(on); store.set('easy', on); toast(gentle(on ? 'easy.on' : 'easy.off')); }} look={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: size.tap, paddingHorizontal: 14, borderRadius: size.tap / 2, backgroundColor: c.surf + 'D9', borderWidth: 1, borderColor: easy ? c.ring : c.line }}>{easy && <Icon name="tick" size={16} tone="acc" />}<Say kind="meta" bold most={1.2}>{ease}</Say></Press></View>
+          {props.Under && <props.Under hud={hud} list={k.list} g={g} total={total} S={S} me={me} />}
         </View>}
     </>
   );

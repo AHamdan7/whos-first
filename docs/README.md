@@ -41,7 +41,7 @@ The Expo access key from task 02 is saved in the cloud environment called **Laya
 | 22 | [Basketball](tasks/22-basketball.md) | 19 | Done |
 | 23 | [Ramp Roll (skee ball)](tasks/23-ramp-roll.md) | 19 | Done |
 | 24 | [Cup Toss (cup pong)](tasks/24-cup-toss.md) | 19 | Done |
-| 25 | [Bounce](tasks/25-bounce.md) | 19 | To do |
+| 25 | [Bounce](tasks/25-bounce.md) | 19 | Done |
 | | **D. Ready for the night** | | |
 | 26 | [Moving over from version 1](tasks/26-moving-over.md) | 07, 13 | To do |
 | 27 | [Full check](tasks/27-full-check.md) | everything above | To do |

@@ -21,6 +21,10 @@ Seven sports share everything here. A sport is **a course** (numbers, no drawing
 - `watch(path)` shows a shot again. If a shot can be worked out from a few numbers, send only those (Archery sends six). If not, set `this.rec = new Recorder()`, give `things()`, and play it back with `this.reel.at(name, ms)`. Both must look the same.
 - `p.easy` is this person's "easier aim": a longer guide and a steadier hand. `p.calm`: less swaying of things that only decorate.
 
+- `tap()` is called for every finger that comes down, a second one too. `down` is only for the first.
+- The words `easy`, `easy.on`, `easy.off`, `now.best` and `now.best.me` in a game's own phrase book take the place of the usual ones (Bounce has "Slower turning", and a best *go*).
+- Something of the page that must move with the scene, like a face: see `Faces` in Bounce. The scene gives out a function with `p.hud({ where })`, and in a browser it's moved by hand, without Reanimated.
+
 ## Looks
 - Colours that belong to the sport are in its `look.ts`, one set for dark and one for light. The thing you play with takes `p.look.table`; floors and frames take `p.look.wood`. Dark: one warm lamp over what matters, a weak warm light behind, edges nearly black. Light: afternoon sun from the left, pale walls, short soft shadows, nothing pure white.
 - `pen.soft()` under everything that stands on the ground does nearly all the work. `pen.ball()` is a lit ball. Further away: smaller, and mixed a little with the haze (`blend`).

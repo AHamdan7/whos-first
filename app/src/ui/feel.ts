@@ -4,12 +4,12 @@ import { Platform } from 'react-native';
 import { prefs } from './prefs';
 import { LEVEL, SOUNDS } from './sounds';
 
-export type Feel = 'tap' | 'pick' | 'deal' | 'flip' | 'good' | 'bad' | 'turn' | 'tick' | 'win' | 'hit' | 'roll' | 'whoosh' | 'cup' | 'net' | 'bell' | 'pins' | 'bounce' | 'putt' | 'splash';
+export type Feel = 'tap' | 'pick' | 'deal' | 'flip' | 'good' | 'bad' | 'turn' | 'tick' | 'win' | 'hit' | 'roll' | 'whoosh' | 'cup' | 'net' | 'bell' | 'pins' | 'bounce' | 'putt' | 'splash' | 'hop' | 'star' | 'break';
 
 // On a phone. In a browser this is feel.web.ts.
 const { impactAsync: hit, ImpactFeedbackStyle: I, notificationAsync: note, NotificationFeedbackType: N } = Haptics;
 const TOUCH: Record<Feel, (() => Promise<void>) | null> = {
-  tap: () => Haptics.selectionAsync(), pick: () => Haptics.selectionAsync(), tick: () => Haptics.selectionAsync(), deal: () => hit(I.Light), flip: () => hit(I.Light), good: () => note(N.Success), bad: () => note(N.Warning), turn: () => hit(I.Medium), win: () => note(N.Success), hit: () => hit(I.Medium), cup: () => hit(I.Light), net: () => hit(I.Light), bell: () => hit(I.Heavy), pins: () => hit(I.Heavy), bounce: () => hit(I.Light), putt: () => hit(I.Light), splash: () => hit(I.Medium), whoosh: null, roll: null,
+  tap: () => Haptics.selectionAsync(), pick: () => Haptics.selectionAsync(), tick: () => Haptics.selectionAsync(), deal: () => hit(I.Light), flip: () => hit(I.Light), good: () => note(N.Success), bad: () => note(N.Warning), turn: () => hit(I.Medium), win: () => note(N.Success), hit: () => hit(I.Medium), cup: () => hit(I.Light), net: () => hit(I.Light), bell: () => hit(I.Heavy), pins: () => hit(I.Heavy), bounce: () => hit(I.Light), putt: () => hit(I.Light), splash: () => hit(I.Medium), hop: () => Haptics.selectionAsync(), star: () => hit(I.Light), break: () => hit(I.Heavy), whoosh: null, roll: null,
 };
 const made = new Map<Feel, AudioPlayer[]>(), next = new Map<Feel, number>(); let mode: Promise<unknown> | null = null;
 // Never stops or lowers the call, and the silent switch is respected.

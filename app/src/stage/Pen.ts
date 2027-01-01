@@ -9,7 +9,7 @@ const clear = (c: string) => c.slice(0, 7) + '00';
 export class Pen {
   c!: SkCanvas; private rec: ReturnType<typeof Skia.PictureRecorder> | null = null; private f = fine(PaintStyle.Fill); private s = fine(PaintStyle.Stroke); private g = fine(PaintStyle.Fill);
   private shades = new Map<string, SkShader>(); private kept = new Map<string, SkPicture>(); private b = Skia.PathBuilder.Make(); private cut: SkPath[] = [];
-  /** Starts a picture. */ begin() { this.rec = Skia.PictureRecorder(); this.c = this.rec.beginRecording(); }
+  /** Starts a picture. It says how far it may reach on every side: left alone, a kept picture reaches only right and down from its own 0, 0, and is thrown out when that's off the screen. */ begin() { this.rec = Skia.PictureRecorder(); this.c = this.rec.beginRecording(Skia.XYWHRect(-1e4, -1e4, 2e4, 2e4)); }
   end(): SkPicture { const p = this.rec!.finishRecordingAsPicture(); this.rec!.dispose(); this.rec = null; this.cut.forEach(x => x.dispose()); this.cut.length = 0; return p; }
   /** Gives everything back. */
   free() { this.kept.forEach(p => p.dispose()); this.shades.forEach(p => p.dispose()); this.kept.clear(); this.shades.clear(); this.f.dispose(); this.s.dispose(); this.g.dispose(); this.b.dispose(); }
@@ -61,7 +61,7 @@ export class Pen {
   inside(p: number[], draw: () => void) { if (p.length < 6) return; this.c.save(); this.c.clipPath(this.shape(p, true), ClipOp.Intersect, true); draw(); this.c.restore(); }
   /** Something that doesn't change: recorded once, and laid down again for every picture. A new name when it does change. */
   still(name: string, draw: () => void) {
-    let p = this.kept.get(name); if (!p) { const { c, rec, cut } = this; this.cut = []; this.begin(); draw(); p = this.end(); this.c = c; this.rec = rec; this.cut = cut; this.kept.set(name, p); if (this.kept.size > 24) { const [k, x] = this.kept.entries().next().value!; x.dispose(); this.kept.delete(k); } }
+    let p = this.kept.get(name); if (!p) { const { c, rec, cut } = this; this.cut = []; this.begin(); draw(); p = this.end(); this.c = c; this.rec = rec; this.cut = cut; this.kept.set(name, p); if (this.kept.size > 52) { const [k, x] = this.kept.entries().next().value!; x.dispose(); this.kept.delete(k); } }
     this.c.drawPicture(p);
   }
 }

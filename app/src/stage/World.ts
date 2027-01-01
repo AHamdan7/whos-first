@@ -28,6 +28,7 @@ export abstract class World {
   abstract draw(pen: Pen): void;
   /** Everything that must be known to show this shot again, as whole numbers. */ things(): Record<string, number[]> { return {}; }
   down(_x: number, _y: number, _t: number) {} move(_x: number, _y: number, _t: number) {} up(_t: number) {} cancel() {}
+  /** Every finger that comes down, a second one too. */ tap() {}
   /** Shows a shot again, from the start. */
   watch(path: Path) { this.reel = new Reel(path); this.t = 0; }
   /** Is a shot on its way? Then the end of time waits for it. */ get busy() { return false; }

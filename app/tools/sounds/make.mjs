@@ -42,8 +42,14 @@ const all = {
   putt: () => add(struck(.09, 1240, [[1, 1, .012], [1.7, .5, .008], [2.9, .25, .005]], .0005), struck(.07, 320, [[1, 1, .012]], .001), 0, .5),
   // Something small falling into water: a slap, and two drops after it that rise in pitch.
   splash: () => { const o = add(blank(.42), brushed(.3, x => 1900 - 1100 * x, .7, puff(.006, .06))); for (const [at, hz, g] of [[.05, 420, .5], [.17, 620, .34], [.26, 760, .2]]) { const d = blank(.12); for (let i = 0; i < d.length; i++) { const t = i / SR; d[i] = Math.sin(TAU * hz * t * (1 + t * 5)) * Math.exp(-t / .028) * Math.min(1, t / .003); } add(o, d, at, g); } return o; },
+  // A tap that sends a small ball up: soft and short, because it comes three times a second.
+  hop: () => { const o = blank(.075); for (let i = 0; i < o.length; i++) { const t = i / SR; o[i] = Math.sin(TAU * (330 + 1900 * t) * t) * Math.min(1, t / .003) * Math.exp(-t / .02); } return o; },
+  // A star: two plucked notes, the second higher.
+  star: () => add(add(blank(.2), struck(.2, 988, [[1, 1, .045], [2.01, .35, .025]], .001)), struck(.14, 1480, [[1, 1, .045], [2.01, .3, .02]], .001), .055, .9),
+  // A glass ball on a stone floor.
+  break: () => { const o = add(blank(.2), brushed(.05, 3200, .9, puff(.001, .012)), 0, .8); for (let i = 0; i < 9; i++) add(o, struck(.07, 1900 + rnd() * 2900, [[1, 1, .012], [1.6, .4, .008]], .0005), rnd() * .11, .34); return o; },
 };
-const HOW_MANY = { deal: 4, flip: 3, hit: 4, cup: 3 }, LOUD = { bell: .15, tap: .1, tick: .12, pick: .15, roll: .13, win: .2 };
+const HOW_MANY = { deal: 4, flip: 3, hit: 4, cup: 3 }, LOUD = { hop: .085, star: .12, break: .13, bell: .15, tap: .1, tick: .12, pick: .15, roll: .13, win: .2 };
 /** The loudest 30 ms. That's what an ear calls loud, more than the highest peak. */
 export const loudness = x => { const n = Math.round(.03 * SR); let best = 0, sum = 0; for (let i = 0; i < x.length; i++) { sum += x[i] * x[i]; if (i >= n) sum -= x[i - n] * x[i - n]; if (i >= n - 1) best = Math.max(best, sum / n); } return Math.sqrt(best || sum / x.length); };
 let total = 0;
