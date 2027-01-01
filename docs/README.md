@@ -15,7 +15,7 @@ Also once in task 02: pasting an Expo access key into a secure form, so the app 
 | # | Task | Needs | State |
 |---|---|---|---|
 | | **A. The look** | | |
-| 01 | [Name, logo and look](tasks/01-look.md) | nothing | To do |
+| 01 | [Name, logo and look](tasks/01-look.md) | nothing | Doing |
 | | **B. The base** | | |
 | 02 | [Empty app in Expo Go and on the web](tasks/02-skeleton.md) | nothing | To do |
 | 03 | [Shared design pieces](tasks/03-design-pieces.md) | 01, 02 | To do |

@@ -1,6 +1,6 @@
 # 01 Name, logo and look
 
-**State:** To do · **Needs:** nothing · **You own:** `docs/look/` · **The owner is needed at the end**
+**State:** Doing (1 January 2027) · **Needs:** nothing · **You own:** `docs/look/` · **The owner is needed at the end**
 
 ## Goal
 The owner picks a name, a logo and a look from real pictures, before any screen is built. This is one of only two stops, so it must settle everything about how the app feels.
