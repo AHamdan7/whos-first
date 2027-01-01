@@ -19,7 +19,7 @@ The Expo access key from task 02 is saved in the cloud environment called **Laya
 | | **B. The base** | | |
 | 02 | [Empty app in Expo Go and on the web](tasks/02-skeleton.md) | nothing | Done |
 | 03 | [Shared design pieces](tasks/03-design-pieces.md) | 01, 02 | Done |
-| 04 | [Room and connection](tasks/04-room.md) | 02 | To do |
+| 04 | [Room and connection](tasks/04-room.md) | 02 | Doing |
 | 05 | [Getting in, and the lobby](tasks/05-getting-in.md) | 03, 04 | To do |
 | 06 | [Game shelf, "I'm in", how to play](tasks/06-shelf-and-in.md) | 05, 09 | To do |
 | 07 | [Profiles, photos and rankings](tasks/07-profiles.md) | 05 | To do |

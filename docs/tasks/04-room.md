@@ -1,6 +1,6 @@
 # 04 Room and connection
 
-**State:** To do · **Needs:** 02 · **You own:** `app/src/net/`, `app/src/rules/room.js`, `app/test/sim/`
+**State:** Doing · **Needs:** 02 · **You own:** `app/src/net/`, `app/src/rules/room.js`, `app/test/sim/`
 
 ## Goal
 Phones in the app and on the website find each other, stay together through bad signal, and recover when the master's phone goes away. Everything CONTRACTS section 6 promises.
