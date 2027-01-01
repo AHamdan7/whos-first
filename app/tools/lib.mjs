@@ -1,0 +1,55 @@
+// What the other commands share.
+import { execFileSync, spawn } from 'node:child_process';
+import { copyFileSync, createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { createGzip, gzipSync } from 'node:zlib';
+
+export const APP = path.resolve(import.meta.dirname, '..'), REPO = path.resolve(APP, '..');
+export const BASE = '/whos-first/play', LIVE = 'https://ahamdan7.github.io' + BASE + '/';
+export const git = (...a) => execFileSync('git', a, { cwd: REPO, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+export const say = (...a) => console.log(...a);
+export const stop = why => { console.error('\nStopped: ' + why); process.exit(1); };
+
+/** Runs a command quietly, and shows what it said only if it fails. */
+export const run = (cmd, args, { cwd = APP, env = {} } = {}) => new Promise((ok, no) => {
+  const p = spawn(cmd, args, { cwd, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] }); let out = '', err = '';
+  p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { err += d; });
+  p.on('error', no); p.on('close', code => code ? no(Object.assign(new Error(`${cmd} ${args.join(' ')} failed\n${out}${err}`), { out, err })) : ok(out));
+});
+
+const TYPES = { html: 'text/html', js: 'text/javascript', wasm: 'application/wasm', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp', ttf: 'font/ttf', ico: 'image/x-icon', webmanifest: 'application/manifest+json' };
+/** Serves a built website the way GitHub Pages does: under the same address, squeezed, and "not found" for anything missing. */
+export const serve = (dir, port = 0) => new Promise(ok => {
+  const srv = http.createServer((q, r) => {
+    const at = decodeURIComponent(new URL(q.url, 'http://x').pathname);
+    if (at === BASE) return r.writeHead(301, { location: BASE + '/' }).end();
+    const f = at.startsWith(BASE + '/') ? path.join(dir, path.normalize(at.slice(BASE.length)).replace(/\/$/, '/index.html')) : '';
+    if (!f || !existsSync(f) || !statSync(f).isFile()) return r.writeHead(404).end('not found');
+    const ext = path.extname(f).slice(1), squeeze = !['png', 'webp'].includes(ext);
+    r.writeHead(200, { 'content-type': TYPES[ext] ?? 'application/octet-stream', 'cache-control': 'max-age=600', ...(squeeze ? { 'content-encoding': 'gzip' } : {}) });
+    squeeze ? createReadStream(f).pipe(createGzip()).pipe(r) : createReadStream(f).pipe(r);
+  }).listen(port, '127.0.0.1', () => ok({ url: `http://127.0.0.1:${srv.address().port}${BASE}/`, close: () => srv.close() }));
+});
+
+export const FIRST_KB = 300;
+/** Builds the website into `dir`, with the drawing engine's own file beside it. */
+export async function buildWeb(dir) {
+  copyFileSync(path.join(APP, 'node_modules/canvaskit-wasm/bin/full/canvaskit.wasm'), path.join(APP, 'public/canvaskit.wasm'));
+  await run('npx', ['expo', 'export', '--platform', 'web', '--output-dir', dir], { env: { CI: '1', EXPO_NO_TELEMETRY: '1', EXPO_OFFLINE: '1' } });
+  // What has to arrive before anything shows. Old phones feel every bit of it, so it may not grow without somebody noticing.
+  const first = [...readFileSync(path.join(dir, 'index.html'), 'utf8').matchAll(/<script src="([^"]+)"/g)].map(m => path.join(dir, m[1].slice(BASE.length)));
+  const kb = Math.round(first.reduce((n, f) => n + gzipSync(readFileSync(f)).length, 0) / 1024);
+  if (kb > FIRST_KB) throw new Error(`The first download is ${kb} KB and may be ${FIRST_KB}. Something heavy is imported by a screen that shows at the start (Reanimated, Gesture Handler or Skia?). Fetch it when it's needed: lazy(() => import(…))`);
+  return kb;
+}
+
+/** Publishing only ever sends out work that is saved and shared, so what's live can always be found again. */
+export function needSaved() {
+  if (git('rev-parse', '--abbrev-ref', 'HEAD') !== 'main') stop('publish from main');
+  if (git('status', '--porcelain')) stop('some work isn’t committed yet:\n' + git('status', '--short'));
+  git('fetch', '-q', 'origin', 'main');
+  const [mine, theirs] = git('rev-list', '--left-right', '--count', 'HEAD...origin/main').split(/\s+/).map(Number);
+  if (mine) stop('main has work that isn’t pushed yet'); if (theirs) stop('another chat has pushed work. Run git pull --rebase and npm run check first');
+}
+export const copyName = () => git('log', '-1', '--format=%h', '--', 'app');

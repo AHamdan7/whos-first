@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Open Layali in Expo Go</title>
+    <link rel="icon" type="image/svg+xml" href="./logo.svg" />
+    <style>
+      :root { --bg: #0f0e0c; --ink: #f6f3ee; --mut: #b8b0a2; --cta: #f7ead2; --ctai: #1b150a; }
+      @media (prefers-color-scheme: light) { :root { --bg: #f3eee4; --ink: #1d1912; --mut: #635948; --cta: #27418a; --ctai: #fff; } }
+      body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 20px; padding: 24px; box-sizing: border-box; background: var(--bg); color: var(--ink); font: 400 16px/23px system-ui, sans-serif; text-align: center; }
+      img { width: 88px; border-radius: 20px; } h1 { font-size: 28px; line-height: 32px; margin: 0; letter-spacing: -.02em; } p { margin: 0; max-width: 320px; color: var(--mut); }
+      [hidden] { display: none !important; }
+      a { display: block; box-sizing: border-box; width: min(320px, 84vw); padding: 16px; border-radius: 28px; background: var(--cta); color: var(--ctai); font-weight: 600; font-size: 17px; line-height: 24px; text-decoration: none; }
+    </style>
+  </head>
+  <body>
+    <img src="./icon-180.png" alt="" />
+    <h1>Layali, test copy</h1>
+    <p id="say">This link is missing its last part. Ask for it again.</p>
+    <a id="open" hidden>Open in Expo Go</a>
+    <script>
+      // The part after # says which copy: <project>/<update>. Only those two codes are ever used, so this can't lead anywhere else.
+      const id = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', m = location.hash.match(new RegExp('^#(' + id + ')/(' + id + ')$'));
+      if (m) {
+        const a = document.getElementById('open'); a.href = `exp://u.expo.dev/${m[1]}/group/${m[2]}`; a.hidden = false;
+        document.getElementById('say').textContent = 'You need the free Expo Go app on this phone. Then tap the button.';
+      }
+      addEventListener('hashchange', () => location.reload());
+    </script>
+  </body>
+</html>

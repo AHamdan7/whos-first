@@ -1,0 +1,17 @@
+// Everything here is [English, Arabic].
+export const FORECAST = [
+  [['Which resolution would you break first?', 'ما أول قرار ستتخلى عنه في السنة الجديدة؟'], [['🏋️', 'Exercise', 'الرياضة'], ['📵', 'Less phone', 'هاتف أقل'], ['🍰', 'Less sugar', 'سكر أقل'], ['⏰', 'Sleeping early', 'النوم باكراً']]],
+  [["You're late. What do you say?", 'تأخرت عن الموعد، ماذا تقول؟'], [['🖐️', 'Five minutes!', 'خمس دقائق وأصل!'], ['🛋️', "On my way (still at home)", 'أنا في الطريق (وأنت في البيت)'], ['🚗', 'Traffic!', 'زحمة سير!'], ['😇', "I'm never late", 'أنا لا أتأخر أبداً']]],
+  [['What would you miss most for a week?', 'أي شيء ستشتاق إليه أكثر لو اختفى أسبوعاً؟'], [['📱', 'My phone', 'هاتفي'], ['☕', 'Coffee or tea', 'القهوة أو الشاي'], ['🍞', 'Bread', 'الخبز'], ['🛏️', 'My own bed', 'سريري']]],
+  [["The guests won't leave. What do you do?", 'الضيوف لا يريدون المغادرة، ماذا تفعل؟'], [['🥱', 'Yawn loudly', 'أتثاءب بصوت عالٍ'], ['🧹', 'Start cleaning', 'أبدأ بتنظيف البيت'], ['☕', 'Offer more coffee', 'أقدّم قهوة مرة أخرى'], ['👚', 'Come back in pyjamas', 'أعود بالبيجاما']]],
+  [['2027 will be our family’s year of…', 'سنة 2027 ستكون لعائلتنا سنة…'], [['😂', 'Laughter', 'الضحك'], ['✈️', 'Travel and visits', 'السفر واللقاء'], ['🍽️', 'Huge meals', 'الموائد الكبيرة'], ['😴', 'Rest', 'الراحة']]],
+  [['The last slice is on the plate. You…', 'بقيت القطعة الأخيرة في الصحن، ماذا تفعل؟'], [['🏃', 'Take it, fast', 'آخذها بسرعة'], ['🔪', 'Cut it in half', 'أقسمها نصفين'], ['🙊', 'Offer it and hope', 'أعرضها على غيري وأتمنى'], ['🌙', 'Come back at midnight', 'أعود لها في منتصف الليل']]],
+  [['What do you do in a group photo?', 'ماذا تفعل في الصورة الجماعية؟'], [['😑', 'Blink', 'أغمض عينيّ'], ['📸', 'Say “one more!”', 'أقول: صورة أخرى!'], ['🙈', 'Hide at the back', 'أختبئ في الخلف'], ['😎', 'Look perfect', 'أبدو بأفضل حال']]],
+  [['The family group chat has 87 new messages. You…', 'في مجموعة العائلة 87 رسالة جديدة، ماذا تفعل؟'], [['📖', 'Read them all', 'أقرؤها كلها'], ['❤️', 'Send one heart', 'أرسل قلباً واحداً'], ['🔕', 'Mute it', 'أكتم الإشعارات'], ['☎️', 'Ring someone to ask', 'أتصل بأحدهم لأسأل']]],
+  [['Your superpower for one day?', 'ما قوتك الخارقة ليوم واحد؟'], [['🕊️', 'Flying', 'الطيران'], ['👻', 'Being invisible', 'الاختفاء'], ['🧠', 'Reading minds', 'قراءة الأفكار'], ['🧽', 'Dishes wash themselves', 'الصحون تغسل نفسها']]],
+  [['What wakes you up best?', 'ما أفضل شيء يوقظك من النوم؟'], [['⏰', 'The third alarm', 'المنبّه الثالث'], ['🥐', 'The smell of breakfast', 'رائحة الفطور'], ['📣', 'Someone shouting', 'أحدهم يصرخ'], ['🐦', 'I wake up by myself', 'أستيقظ وحدي']]],
+  [['How do you leave a family visit?', 'كيف تغادر زيارة العائلة؟'], [['🚪', 'One hour at the door', 'ساعة كاملة عند الباب'], ['🥷', 'Vanish quietly', 'أختفي بهدوء'], ['🥡', 'With a box of food', 'ومعي علبة طعام'], ['🛌', "I don't, I sleep over", 'لا أغادر، أنام عندهم']]],
+  [['You win a big prize. First you…', 'ربحت جائزة كبيرة، ما أول شيء تفعله؟'], [['🤫', 'Tell nobody', 'لا أخبر أحداً'], ['📞', 'Ring everybody', 'أتصل بالجميع'], ['🍖', 'Host a feast', 'أقيم وليمة'], ['✈️', 'Book a flight', 'أحجز رحلة']]],
+  [['Which job at a barbecue is yours?', 'ما مهمتك في حفلة الشواء؟'], [['🔥', 'The fire', 'النار'], ['🥗', 'The salad', 'السلطة'], ['🗣️', 'Giving advice', 'تقديم النصائح'], ['😋', 'Tasting', 'التذوّق']]],
+  [['What do you always lose?', 'ما الشيء الذي تضيّعه دائماً؟'], [['🔑', 'Keys', 'المفاتيح'], ['🕶️', 'Glasses', 'النظارة'], ['🧦', 'One sock', 'فردة جورب'], ['⌛', 'Track of time', 'الإحساس بالوقت']]],
+];
