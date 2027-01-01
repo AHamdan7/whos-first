@@ -34,3 +34,6 @@ Joining was the easiest part but could be a lot clearer. The lobby mixed invitin
 
 ## Notes from earlier tasks
 - From 01: the name is **Layali**; use it in the invite message and on Home. Home has the room picture at the top (LOOK.md, `room`). Waiting-room layout as in the Waiting room screen of `docs/look/page/`.
+- From 02 (1 January 2027): `First.tsx`, `pretend.ts`, and the `lane` place are only a proof. Delete them, with `test/shots/first.mjs`, when Home is there. Keep `test/shots` checks for refresh, "back" and `go.html`.
+- From 02 (1 January 2027): `useScreen()` gives `at`, `go(place)`, `back()`, `canBack`. In a browser each `go` is a step in the browser's own history, so the phone's back button works. Everything after `#` is left alone.
+- From 02 (1 January 2027): `public/index.html` shows the logo before the app arrives, in the starting colours.

@@ -8,7 +8,7 @@ Each task file stands on its own. Whoever does it reads two short shared pages (
 1. **After task 01:** pick the name, logo and look.
 2. **After task 28:** try the finished app, with three or four relatives for 15 minutes.
 
-Also once in task 02: pasting an Expo access key into a secure form, so the app can reach your Expo Go.
+The Expo access key from task 02 is saved in the cloud environment called **Layali**. **Start every new chat for this project with Layali chosen in the environment menu**: then the app's packages are ready, and it can be sent to your Expo Go.
 
 ## The tasks
 
@@ -17,7 +17,7 @@ Also once in task 02: pasting an Expo access key into a secure form, so the app 
 | | **A. The look** | | |
 | 01 | [Name, logo and look](tasks/01-look.md) | nothing | Done |
 | | **B. The base** | | |
-| 02 | [Empty app in Expo Go and on the web](tasks/02-skeleton.md) | nothing | Doing |
+| 02 | [Empty app in Expo Go and on the web](tasks/02-skeleton.md) | nothing | Done |
 | 03 | [Shared design pieces](tasks/03-design-pieces.md) | 01, 02 | To do |
 | 04 | [Room and connection](tasks/04-room.md) | 02 | To do |
 | 05 | [Getting in, and the lobby](tasks/05-getting-in.md) | 03, 04 | To do |

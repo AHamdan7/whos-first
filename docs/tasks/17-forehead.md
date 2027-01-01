@@ -41,4 +41,4 @@ After the turn: the words, right and passed, and the points. 1 a word for the gu
 *Filled in by whoever does this task.*
 
 ## Notes from earlier tasks
-*None yet.*
+- From 02 (1 January 2027): fill in `src/rules/games/forehead.js`. Take `soon: true` out when it works: until then the room can't start it and the shelf doesn't show it.

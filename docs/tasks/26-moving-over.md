@@ -29,4 +29,4 @@ Don't switch over yet. Task 29 does, after the rehearsal.
 *Filled in by whoever does this task.*
 
 ## Notes from earlier tasks
-*None yet.*
+- From 02 (1 January 2027): `publish:web` keeps the last build's numbered files for one more round, and checks every live file before it says it's done. `play/build.json` says which copy is live.

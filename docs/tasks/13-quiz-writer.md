@@ -28,4 +28,4 @@ A relative opens a link, writes a quiz or a set of votes on their phone or compu
 *Filled in by whoever does this task.*
 
 ## Notes from earlier tasks
-*None yet.*
+- From 02 (1 January 2027): `pack`, `unpack` and `picIds` are in `src/rules/quizfile.js`, squeezed by fflate. Tested: links open both ways between version 1 and 2. `toFile` and `fromFile` were not brought.

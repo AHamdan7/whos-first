@@ -31,7 +31,7 @@ export const mygame = {
 ```
 - `G.pts[id]` is points in this game. The room turns them into the night's points: the best gets `cap`, the rest in proportion.
 - `G.sit` lists people who are in the room but watching. `env.on` is the people **playing** with a live phone (task 06 makes this so).
-- Every game has its own file, `src/rules/games/<id>.js`, and is already in the list in `src/rules/games.js`: old games with their rules, new ones as a placeholder the shelf doesn't show. Fill in your file; the list needn't change.
+- Every game has its own file, `src/rules/games/<id>.js`, and is already in the list in `src/rules/games.js`: old games with their rules, new ones as a placeholder saying `soon: true`, which the room can't start and the shelf doesn't show. Fill in your file and take `soon` out; the list needn't change.
 - Questions and words are in `src/rules/content/`, one file a list, so two tasks never edit the same one.
 
 | Game | min–max | mins | cap | | Game | min–max | mins | cap |
@@ -143,10 +143,11 @@ type SceneProps = {
 ## 7. Commands (in `app/`)
 | | |
 |---|---|
-| `npm run check` | Types, rules tests, theme and words tests |
+| `npm run check` | Types, every `*.test.mjs` in `test/` and `src/`, and a look for anything private. 2 seconds |
+| `npm run build` | The website in `app/dist`, to try here |
 | `npm run sim -- <part>` | Simulated phones against a private relay on this machine. Parts run side by side |
-| `npm run shots -- <game>` | Every step as pictures: 320 and 390, light and dark, both languages, player and watcher |
-| `npm run publish:go` | To Expo Go. Prints the link for the owner |
+| `npm run shots -- <name>` | Every step as pictures: 320 and 390, light and dark, both languages, player and watcher. Sets are in `test/shots`. `--no-build` uses the last build |
+| `npm run publish:go` | To Expo Go. Prints the link, and the address of a page with a button for it: give the owner that one |
 | `npm run publish:web` | Builds into `play/`, refuses if private data is found, pushes, waits until it's live |
 
 ## 8. Who owns what

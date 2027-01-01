@@ -32,4 +32,4 @@ One thumb, one ball, one more go. Tap to keep a ball going up through turning ri
 *Filled in by whoever does this task.*
 
 ## Notes from earlier tasks
-*None yet.*
+- From 02 (1 January 2027): fill in `src/rules/games/bounce.js`. Take `soon: true` out when it works: until then the room can't start it and the shelf doesn't show it.

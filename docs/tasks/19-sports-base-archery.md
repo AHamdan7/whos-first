@@ -53,4 +53,6 @@ Everyone plays **at once**, each on their own phone, on the same course. About t
 *Filled in by whoever does this task.*
 
 ## Notes from earlier tasks
-*None yet.*
+- From 02 (1 January 2027): `await loadStage()` and only then `import()` anything that uses Skia. `src/stage/Lane.tsx` and `src/screens/TryLane.tsx` are a small working example with planck; delete them when Archery is there.
+- From 02 (1 January 2027): Count time in steps of the world, not by the clock: a slow phone should skip pictures, never part of the throw. The first try ended the roll after 5 seconds by the clock, and on a slow machine the ball never arrived.
+- From 02 (1 January 2027): On the web the engine (3.2 MB) and its code (310 KB) arrive in about 0.6 s on a good connection. Claude's computer draws without a graphics chip, so 20 to 50 pictures a second there says nothing about a phone.

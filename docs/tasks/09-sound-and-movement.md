@@ -29,4 +29,4 @@ The small sounds, taps you can feel, and movements that make the difference betw
 *Filled in by whoever does this task.*
 
 ## Notes from earlier tasks
-*None yet.*
+- From 02 (1 January 2027): `src/ui/feel.ts` has the type with every name in CONTRACTS, and does nothing. Home can't import Reanimated (see 03's notes on the 300 KB limit), so nothing in `moves` may be used there unless it has a `.web.tsx` without it.

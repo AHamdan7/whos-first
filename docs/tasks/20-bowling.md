@@ -30,3 +30,4 @@ Ten-pin bowling from behind the ball: a polished lane, a heavy ball, and pins th
 
 ## Notes from earlier tasks
 - From 01: the ball and back wall take the person's table colour, the lane their wood (LOOK.md, `bowl`). Each phone shows its own; replays of others' shots use your colours too.
+- From 02 (1 January 2027): fill in `src/rules/games/bowling.js`. Take `soon: true` out when it works: until then the room can't start it and the shelf doesn't show it.

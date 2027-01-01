@@ -5,7 +5,7 @@ Three things live here. Work happens on version 2 unless the owner says otherwis
 | Folder | What | State |
 |---|---|---|
 | `app/` | **Version 2**: an Expo app that is also a website | Being built, one task at a time |
-| `play/` | Version 2's built website. Written by a command, never by hand | Appears with task 02 |
+| `play/` | Version 2's built website. Written by a command, never by hand | Live at `/whos-first/play/` |
 | `lamma/` | Version 1, live at `/whos-first/lamma/` | Frozen. Only urgent fixes |
 | root files | An older "Who's First?" helper | Leave alone |
 | `docs/` | The plan for version 2 | Start at `docs/README.md` |

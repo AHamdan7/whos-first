@@ -6,16 +6,16 @@ import path from 'node:path';
 import { APP, copyName, LIVE, needSaved, run, say, stop } from './lib.mjs';
 import { lookInFolder } from './private.mjs';
 
-const OUT = path.join(APP, 'dist-go'), env = { CI: '1', EXPO_NO_TELEMETRY: '1', EAS_NO_VCS: '', EXPO_TOKEN: process.env.EXPO_TOKEN || 'added-on-the-way-out' };
+const EAS = 'eas-cli@28.5.0', OUT = path.join(APP, 'dist-go'), env = { CI: '1', EXPO_NO_TELEMETRY: '1', EAS_NO_VCS: '', EXPO_TOKEN: process.env.EXPO_TOKEN || 'added-on-the-way-out' };
 needSaved();
 const config = JSON.parse(await run('npx', ['expo', 'config', '--json', '--type', 'public'], { env })), project = config.extra?.eas?.projectId, commit = copyName();
 if (!project) stop('app.config.ts has no project number yet. Make one with: npx eas-cli init');
 say(`Building copy ${commit} for iPhone and Android`);
 rmSync(OUT, { recursive: true, force: true });
-await run('npx', ['expo', 'export', '--platform', 'ios', '--platform', 'android', '--output-dir', OUT, '--clear'], { env });
+await Promise.all([run('npx', ['expo', 'export', '--platform', 'ios', '--platform', 'android', '--output-dir', OUT, '--clear'], { env }), run('npx', ['--yes', EAS, '--version'], { env })]);       // fetches Expo's sender meanwhile
 const bad = lookInFolder(OUT); if (bad.length) stop('the build has private things in it. Nothing was sent.\n  ' + bad.join('\n  '));
 say('Sending it to Expo');
-const out = await run('npx', ['--yes', 'eas-cli@28.5.0', 'update', '--channel', 'expo-go', '--platform', 'all', '--input-dir', OUT, '--skip-bundler', '--message', `Copy ${commit}`, '--non-interactive', '--json'], { env });
+const out = await run('npx', ['--yes', EAS, 'update', '--channel', 'expo-go', '--platform', 'all', '--input-dir', OUT, '--skip-bundler', '--message', `Copy ${commit}`, '--non-interactive', '--json'], { env });
 const sent = JSON.parse(out.slice(out.indexOf('['))), group = sent[0].group;
 rmSync(OUT, { recursive: true, force: true });
 // ask for it the way a phone does

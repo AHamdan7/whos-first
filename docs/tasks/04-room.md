@@ -43,4 +43,6 @@ From `lamma/js`: `net.js` (`Link`: three relays at once, repeats dropped, messag
 *Filled in by whoever does this task.*
 
 ## Notes from earlier tasks
-*None yet.*
+- From 02 (1 January 2027): `src/net/invite.ts` already finds `#123456.<43 letters>` in an address or a pasted message, with tests. `src/rules/room.js` is version 1's, unchanged.
+- From 02 (1 January 2027): `npm run sim` isn't in `package.json` yet: add that one line. Don't call its files `.test.mjs`, or `npm run check` will run them. `tools/lib.mjs` has `serve()` (the website as GitHub serves it) and `tools/browser.mjs` has `phone()` (a pretend phone that collects errors).
+- From 02 (1 January 2027): mqtt and noble must not make the first download pass 300 KB (it's 205). If they do, fetch the connection when someone taps Start or Join.

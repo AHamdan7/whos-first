@@ -21,4 +21,4 @@ Expo Go on the owner's iPhone says "Project is incompatible with this version of
 *Filled in by whoever does this task.*
 
 ## Notes from earlier tasks
-*None yet.*
+- From 02 (1 January 2027): The version to check against is `apps/expo-go/package.json` on GitHub, branch `sdk-59`. The sender's version is in `tools/publish-go.mjs` (`EAS`). `runtimeVersion` follows the SDK by itself.

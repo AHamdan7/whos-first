@@ -1,6 +1,6 @@
 # 02 Empty app in Expo Go and on the web
 
-**State:** Doing (1 January 2027) · **Needs:** nothing · **You own:** `app/` set-up files, `play/` · **The owner is needed once:** to paste an Expo access key into a secure form
+**State:** Done (1 January 2027), except that the owner hasn’t yet said it opens on their phone · **Needs:** nothing · **You own:** `app/` set-up files, `play/` · **The owner is needed once:** to paste an Expo access key into a secure form
 
 ## Goal
 A nearly empty app that opens on the owner's iPhone in Expo Go and as a website, with version 1's rules inside it and their tests passing. And two commands that publish it.
@@ -32,18 +32,24 @@ Tested on 1 January 2027; the working files are in `docs/reference/spike`:
 
 ## Done when
 - [ ] The owner opens the link in Expo Go and the ball rolls. Ask them to tell you, but carry on meanwhile
-- [ ] `https://ahamdan7.github.io/whos-first/play/` opens on a simulated phone: first screen in under 1 second, no errors, and still opens from a refresh
-- [ ] Version 1 at `/whos-first/lamma/` still works, and `lamma/` has no changes
-- [ ] All of version 1's rules tests pass in the new place
-- [ ] A fresh copy of the repository installs, checks and builds
-- [ ] `npm run check` takes under a minute
+- [x] `https://ahamdan7.github.io/whos-first/play/` opens on a simulated phone: first screen in under 1 second, no errors, and still opens from a refresh
+- [x] Version 1 at `/whos-first/lamma/` still works, and `lamma/` has no changes
+- [x] All of version 1's rules tests pass in the new place
+- [x] A fresh copy of the repository installs, checks and builds
+- [x] `npm run check` takes under a minute
 
 ## Watch out
 - If Expo Go on the phone says the project needs a newer version, do task S1 first.
 - The website must not wait for Skia before showing something.
 
 ## What was built
-*Filled in by whoever does this task.*
+- **Live:** https://ahamdan7.github.io/whos-first/play/ and, in Expo Go, the link each `publish:go` prints. First screen 0.3 s on a fast phone, 0.65 s on a slow one (20 Mb/s, simulated).
+- `app/App.tsx` → `src/screens/First.tsx` (temporary) and `TryLane.tsx` with `src/stage/Lane.tsx` (temporary). `src/screens/useScreen.tsx` is the pile of places with every kind of "back".
+- **Rules:** one file per game in `src/rules/games/`, one per list in `src/rules/content/`. Checked line by line against version 1: nothing lost. 14 games play; 9 new ones say `soon: true`, which keeps them out of `GAMES`.
+- **Brought forward for task 03:** the owner's colours (`src/ui/theme/colours.js`), a small `useTheme()`, Figtree, and the logo (`src/ui/Logo.tsx`).
+- **Commands:** `check` (2 s), `build`, `shots`, `publish:web`, `publish:go`, all in `app/tools/`. A page with an "Open in Expo Go" button: `play/go.html#<project>/<update>`.
+- **Different from the plan:** no `FOR_EXPO_GO` switch, because nothing else is built from it; iPhone and Android go out together under one link; planck is held at 1.4.2, because newer ones ask for Node 24; `src/games/index.ts` is left to task 06.
+- **Not tested:** a real phone. And the download of the app's main file from Expo's `assets.eascdn.net`, which Claude's computer may not reach. Expo does list the right files.
 
 ## Notes from earlier tasks
 - From 01: the app is called **Layali** (ليالي in Arabic). Use it for the app name and the web page title. The slug and addresses stay neutral; nothing called `lamma` in version 1 is renamed. The icon is `docs/look/icon.png`, with `icon-light.png` for phones set to light; the web page's small icon is `docs/look/logo.svg`.
