@@ -6,8 +6,8 @@ import type { KeysProps } from './Keys';
 
 const css = (f: Frame, flips: boolean) => { const a = full(f); return `${flips ? 'perspective(900px) ' : ''}translate(${a.x}px,${a.y}px) scale(${a.scale}) rotate(${a.turn}deg)${flips ? ` rotateY(${a.flip}deg)` : ''}`; };
 /** See Keys.tsx. The browser plays it by itself, so sixty of them cost no more than one. */
-export function Keys({ frames, ms, delay = 0, curve = 'out', times = 1, again, onDone, style, children, ...rest }: KeysProps) {
-  const calm = useCalm(), box = useRef<any>(null), done = useRef(onDone), key = JSON.stringify(frames) + again; done.current = onDone;
+export function Keys({ frames, ms, delay = 0, curve = 'out', times = 1, again, steady, onDone, style, children, ...rest }: KeysProps) {
+  const calm = useCalm() && !steady, box = useRef<any>(null), done = useRef(onDone), key = JSON.stringify(frames) + again; done.current = onDone;
   const flips = frames.some(f => f.flip), last = frames.at(-1)!, first = calm ? { ...last, opacity: full(frames[0]).opacity } : frames[0];
   useLayoutEffect(() => {
     const el = box.current as HTMLElement | null; if (!el?.animate) { done.current?.(); return; }

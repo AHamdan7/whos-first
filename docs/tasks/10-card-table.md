@@ -1,6 +1,6 @@
 # 10 Card table: the table
 
-**State:** To do · **Needs:** 06 · **You own:** `app/src/games/cards/`, `app/src/rules/games/cards.js`, `app/src/ui/table/` · This is the one the owner cares about most
+**State:** Done, 1 January 2027 · **Needs:** 06 · **You own:** `app/src/games/cards/`, `app/src/rules/games/cards.js`, `app/src/ui/table/` · This is the one the owner cares about most
 
 ## Goal
 Colour Clash at a real table: you at the bottom with your hand, the others around it in a ring, cards travelling between people. It should look and feel better than the app the owner pointed to (Plato's Ocho), with our own design.
@@ -61,16 +61,24 @@ A phone that missed a few messages jumps to the right state rather than playing 
 **The table itself:** a picture for each look (felt, wood, whatever was chosen), light and dark, under 80 KB each.
 
 ## Done when
-- [ ] 2, 3, 4, 5, 6, 7 and 8 players: nothing overlaps or is cut off at 320 by 568, 360 by 740, 390 by 844 and 430 by 932
-- [ ] Hands of 1, 7, 12 and 20 cards can all be played with a thumb
-- [ ] Every line in the movement table can be seen in a recording, including for a watcher
-- [ ] Every rule still works from the screen: each special card, challenge (both ways), last card, catch, first-card colour, deck reshuffled, running out of time
-- [ ] No other person's cards reach any phone
-- [ ] Smooth with 8 players when slowed 4 times (median under 20 ms a frame)
-- [ ] Put a picture of the finished table beside the owner's example and say honestly which looks better. If ours doesn't, keep going
+- [x] 2, 3, 4, 5, 6, 7 and 8 players: nothing overlaps or is cut off at 320 by 568, 360 by 740, 390 by 844 and 430 by 932
+- [x] Hands of 1, 7, 12 and 20 cards can all be played with a thumb
+- [x] Every line in the movement table can be seen in a recording, including for a watcher
+- [x] Every rule still works from the screen: each special card, challenge (both ways), last card, catch, first-card colour, deck reshuffled, running out of time
+- [x] No other person's cards reach any phone
+- [x] Smooth with 8 players when slowed 4 times (median under 20 ms a frame)
+- [x] Put a picture of the finished table beside the owner's example and say honestly which looks better. If ours doesn't, keep going
 
 ## What was built
-*Filled in by whoever does this task.*
+- **Where:** the screen is `app/src/games/cards/` (`flow.ts` turns "what just happened" into cards that travel; `Screen.tsx` draws it), the table pieces are `app/src/ui/table/`.
+- **Layout** is worked out, not typed in: `place()` makes everything as large as it can be with nothing overlapping. `test/ui/table.test.mjs` proves it on eight sizes with 2 to 8 people.
+- **Rules changed:** `hands` at `over`, never more than 8 hands, `late()` gives back `false` when full, and `stock` (cards left to take) for the deck's thickness.
+- **Added:** "What the cards do" on the table, marks that land on people ("Bluff! +4", "Too slow"), faces on the cards your team suggests, and a card that leaves your hand at once (it comes back if the master never answers).
+- **Measured:** 8 people on a processor slowed 4 times: 16.7 ms a frame in the middle, while dealing and while playing. A whole game on four real pages: each was sent only its own cards, and someone watching none (`npm run sim -- cards-web`).
+- **Beside the owner's example:** ours looks better: a real table, clearer turns, and words that say what to do. Theirs had a larger card in the middle, so ours grew where there's room. With 7 or 8 people at 320 wide it's crowded but readable.
+- **Also:** a lost move is sent again after 0.4 s, not 1 s. With one message in five lost, the slowest move went from 3.3 s to 0.7 s.
+- **Different from the plan:** pictures of the table are 165 to 200 KB, not 80, to stay sharp at 3 times. A phone fetches one, while people say "I'm in".
+- **Not checked:** real phones, and sounds by ear.
 
 ## Notes from earlier tasks
 - From 01: the table, wood, card fronts and card backs are the person's own choice (`useLounge()`, LOOK.md). Arrows and edge light use `arrow` and `lit`, which allow for a pale table. The current colour's light on the table must also show on the cloth of the same colour (red on Wine, blue on Blue), so give it a pale edge.

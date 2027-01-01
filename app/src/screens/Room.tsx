@@ -4,7 +4,8 @@ import { factsOf, gameOf, nameOf } from '../games';
 import type { Game, GameProps } from '../games/types';
 import { useSession } from '../net';
 import { loadStage } from '../stage/load';
-import { Btn, feel, Now, RoomPicture, Say, Screen, size, space, TopBar, useTheme } from '../ui';
+import { Btn, feel, Now, Say, Screen, size, space, TopBar, useTheme, TableSoon } from '../ui';
+import { TableFloor } from '../ui/table/Floor';
 import { useT } from '../words';
 import * as words from './play.words';
 import { Floating, ReactBtn } from './Reactions';
@@ -18,14 +19,14 @@ export function Room({ open }: { open(at: Open): void }) {
   const s = useSession(), g = s.S!.g!, game = gameOf(nameOf(s.S!)), menu = () => open('menu'), extra = s.S!.players.length > 1 ? <ReactBtn /> : undefined;
   useTicks();
   if (!game) return <Broken />;
-  return <>{g.step === 'who' ? <Ready game={game} menu={menu} extra={extra} /> : g.step === 'intro' ? <Sides game={game} menu={menu} extra={extra} /> : <Playing key={game.id} game={game} menu={menu} extra={extra} />}<Floating /></>;
+  return <>{g.step === 'who' ? <Ready game={game} menu={menu} extra={extra} /> : g.step === 'intro' ? <Sides game={game} menu={menu} extra={extra} /> : <Playing key={game.id} game={game} menu={menu} extra={extra} />}{game.table && (g.step === 'who' || g.step === 'intro') && <TableSoon />}<Floating /></>;
 }
 
 function Playing({ game, menu, extra }: { game: Game; menu(): void; extra?: ReactNode }) {
   const s = useSession(), S = s.S!, g = S.g!, { t } = useT(words), { t: n } = useT(game.words), { dark } = useTheme(), Play = useMemo(() => game.Screen ?? late(game), [game]), me = s.me;
   const props: GameProps = { S: S as GameProps['S'], g, dark, me, role: s.role, mine: s.mine, boss: s.isMaster, act: (a, slot) => s.act(a, slot), now: s.now }, key = `${g.tok.split('.')[1]}.${game.keep ? game.keep(g) : g.round + g.step}`;
   return (
-    <Screen tone="room" glow={!game.table} behind={game.table ? <RoomPicture what="table" /> : undefined}>
+    <Screen tone="room" glow={!game.table} behind={game.table ? <TableFloor /> : undefined}>
       <View style={{ gap: space.small, zIndex: 10 }}><TopBar game={n('name')} round={g.round} of={g.of} clock={g.timed ? { end: g.end, dur: g.dur, paused: g.paused, left: g.left } : null} now={s.now} onMenu={menu} extra={extra} /><RoomLine /></View>
       <View style={{ flex: 1, gap: space.gap }}>
         {g.paused ? <Paused /> : <Guard key={key} t={t}><Suspense fallback={<Coming />}><Play {...props} /></Suspense></Guard>}

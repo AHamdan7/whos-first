@@ -26,7 +26,7 @@ The Expo access key from task 02 is saved in the cloud environment called **Laya
 | 08 | [New portraits](tasks/08-portraits.md) | 01, 02 | Done |
 | 09 | [Sound, touch and movement](tasks/09-sound-and-movement.md) | 02 | Done |
 | | **C. The games** (any order once 06 is done) | | |
-| 10 | [Card table: the table](tasks/10-card-table.md) | 06 | To do |
+| 10 | [Card table: the table](tasks/10-card-table.md) | 06 | Done |
 | 11 | [Card table: two tables and a final](tasks/11-card-tournament.md) | 10 | To do |
 | 12 | [Quizzes and votes](tasks/12-quizzes.md) | 06 | To do |
 | 13 | [Quiz writer](tasks/13-quiz-writer.md) | 12 | To do |

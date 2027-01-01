@@ -35,3 +35,4 @@ Rules, finished and tested: `letters` and `words` in `src/rules/games/`. Version
 ## Notes from earlier tasks
 *None yet.*
 - From 06 (1 January 2027): The sides, and who gives the clues (`role: 'giver'`), are chosen in `src/screens/Sides.tsx`: only the phrases `role` and `role.is` are yours.
+- From 10 (1 January 2027): `Glide` in `src/ui/moves` is the easiest way to move something: give it a new `to`.

@@ -94,6 +94,7 @@ If a chat ends half way, do the same with State "Half done" and say exactly what
 - **`onPressIn` alone misses quick taps in a browser.** Give the same `Pressable` an `onPress`, even an empty one.
 - **Digits in two groups change places in Arabic** (`482 915` becomes `915 482`), and so do a plus and its number. `Say kind="code"` and `t()` fence them off; anything else needs `\u2066…\u2069` round it.
 - **Words inside an `Svg` move in Arabic.** Put the drawing in `<Way scene>`.
+- **`pointerEvents: 'box-none'`** works in a browser only from a style sheet. Use `through` from `src/ui`, or an empty layer swallows taps.
 - **No live blur** over moving things: it heats the phone.
 - **Expo Go shows an old copy** if the channel's link is already open. Give the owner the exact link of each update (`…/group/<id>`).
 - **GitHub Pages** ignores folders starting with `_` unless `.nojekyll` exists. It does; keep it.

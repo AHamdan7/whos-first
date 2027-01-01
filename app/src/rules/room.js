@@ -142,7 +142,8 @@ export class Room {
   enter(id) {
     const { G, logic } = this, p = this.players.find(p => p.id === id);
     if (!p || !G || this.step === 'who' || !logic.late || !G.sit.includes(id) || this.name === 'family' && this.writer().includes(id) || this.players.length - G.sit.length >= (logic.max ?? MAX)) return false;
-    G.sit = G.sit.filter(x => x !== id); if (G.full) G.full = G.full.filter(x => x !== id); logic.late(G, p, this.env); this.touch(); return true;
+    if (logic.late(G, p, this.env) === false) return false;
+    G.sit = G.sit.filter(x => x !== id); if (G.full) G.full = G.full.filter(x => x !== id); this.touch(); return true;
   }
   /** Stops before it has begun, as if it had never been asked. */
   cancel() { this.G = null; this.step = ''; this.endAt = 0; this.paused = false; this.phase = this.was; this.tv++; this.touch(); }

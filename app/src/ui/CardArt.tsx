@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import Svg, { G, Path, Rect, Text } from 'react-native-svg';
 import { MOON, SEATS } from './logo-shapes';
 import type { Lounge } from './prefs';
@@ -23,9 +24,30 @@ function Glyph({ v, x, y, s, fill, start }: { v: string; x: number; y: number; s
     ? <G transform={`translate(${start ? x - 1 : x - s * .55} ${y - s * .86}) scale(${s * 1.1 / 24})`}><Path d={MARKS[v]} fill="none" stroke={fill} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" /></G>
     : <Text x={x} y={y} fontSize={s} fontFamily={font[700]} fill={fill} textAnchor={start ? 'start' : 'middle'}>{v}</Text>;
 }
-/** The front of a card, 74 by 108. `sign` is 0 to 3, `v` a digit, '+2', 'rev' or 'skip'. In the person's own style, unless `front` says another. */
-export function CardFront({ sign: n, v, width = 74, front }: { sign: 0 | 1 | 2 | 3; v: string; width?: number; front?: Lounge['front'] }) {
-  const { lounge } = useTheme(), F = front ?? lounge.front, s = SIGNS[n], bold = F === 'bold', night = F === 'night', ink = bold ? s.on : night ? s.night : s.ivory;
+const star = (x: number, y: number, r: number) => Array.from({ length: 16 }, (_, i) => { const q = i % 2 ? r * .765 : r, a = i * Math.PI / 8; return `${i ? 'L' : 'M'}${(x + q * Math.cos(a)).toFixed(1)} ${(y + q * Math.sin(a)).toFixed(1)}`; }).join('') + 'Z';
+// Any colour: all four signs, and the chosen one alone stays bright once it's on the table.
+const QUARTERS = ['M9 3H36V53H3V9A6 6 0 0 1 9 3Z', 'M38 3H65A6 6 0 0 1 71 9V53H38Z', 'M3 55H36V105H9A6 6 0 0 1 3 99Z', 'M38 55H71V99A6 6 0 0 1 65 105H38Z'], ONE = star(37, 54, 9);
+function Wild({ four, lead, width, F }: { four: boolean; lead?: number; width: number; F: Lounge['front'] }) {
+  const bold = F === 'bold', night = F === 'night', ink = night ? CARD.nightInk : CARD.ink, dim = (i: number) => lead === undefined || lead > 3 || lead === i ? 1 : bold ? .28 : .16;
+  const corner = four ? <Text x={bold ? 7 : 6.5} y={22} fontSize={17} fontFamily={font[700]} fill={bold ? SIGNS[0].on : ink}>+4</Text> : null;
+  return (
+    <Way scene><Svg width={width} height={width * 108 / 74} viewBox="0 0 74 108" aria-hidden>
+      <Rect width={74} height={108} rx={8} fill={night ? CARD.night : CARD.ivory} />
+      {bold ? QUARTERS.map((d, i) => <G key={i} opacity={dim(i)}><Path d={d} fill={SIGNS[i].fill} /><Path d={SIGN_PATHS[i]} fill={SIGNS[i].on} opacity={.9} transform={`translate(${i % 2 ? 46 : 11} ${i < 2 ? 27 : 64}) scale(.72)`} /></G>)
+        : <><Rect x={.75} y={.75} width={72.5} height={106.5} rx={7.3} fill="none" stroke={night ? CARD.nightEdge : CARD.ivoryEdge} strokeWidth={1.2} />{SIGNS.map((s, i) => <Path key={i} d={SIGN_PATHS[i]} fill={night ? s.night : s.ivory} opacity={dim(i)} transform={`translate(${i % 2 ? 41 : 11} ${i < 2 ? 27 : 59}) scale(.92)`} />)}</>}
+      {bold && <Rect x={19} y={38} width={36} height={32} rx={16} fill={CARD.ivory} />}
+      {four ? <Text x={36} y={bold ? 61 : 60} fontSize={bold ? 20 : 18} fontFamily={font[700]} fill={ink} textAnchor="middle">+4</Text> : bold ? <Path d={ONE} fill={CARD.ink} /> : <Path d={ONE} fill={ink} transform="translate(11.1 16.2) scale(.7)" />}
+      {corner && <>{corner}<G transform="rotate(180 37 54)">{corner}</G></>}
+    </Svg></Way>
+  );
+}
+
+/** The front of a card, 74 by 108. `sign` is 0 to 3, `v` a digit, '+2', 'rev' or 'skip'; or `sign` 4 with 'any' or '+4', and `lead` for the colour that was chosen. In the person's own style, unless `front` says another. */
+export const CardFront = memo(function CardFront({ sign, v, width = 74, front, lead }: { sign: 0 | 1 | 2 | 3 | 4; v: string; width?: number; front?: Lounge['front']; lead?: number }) {
+  const { lounge } = useTheme(), F = front ?? lounge.front; return sign === 4 ? <Wild four={v === '+4'} lead={lead} width={width} F={F} /> : <Plain n={sign} v={v} width={width} F={F} />;
+});
+function Plain({ n, v, width, F }: { n: 0 | 1 | 2 | 3; v: string; width: number; F: Lounge['front'] }) {
+  const s = SIGNS[n], bold = F === 'bold', night = F === 'night', ink = bold ? s.on : night ? s.night : s.ivory;
   const corner = bold
     ? <><Glyph v={v} x={8.5} y={23} s={17} fill={ink} start /><Path d={SIGN_PATHS[n]} fill={ink} transform="translate(7.5 27) scale(.52)" /></>
     : <><Glyph v={v} x={7.5} y={23} s={19} fill={ink} start /><Path d={SIGN_PATHS[n]} fill={ink} transform="translate(6.5 27) scale(.56)" /></>;
@@ -40,11 +62,10 @@ export function CardFront({ sign: n, v, width = 74, front }: { sign: 0 | 1 | 2 |
   );
 }
 
-const star = (x: number, y: number, r: number) => Array.from({ length: 16 }, (_, i) => { const q = i % 2 ? r * .765 : r, a = i * Math.PI / 8; return `${i ? 'L' : 'M'}${(x + q * Math.cos(a)).toFixed(1)} ${(y + q * Math.sin(a)).toFixed(1)}`; }).join('') + 'Z';
 const STARS = [22, 54, 86].flatMap(y => [21, 53].map(x => star(x, y, 11))).join(''), DOTS = star(37, 38, 5) + star(37, 70, 5), TWO = star(18, 20, 3.4) + star(56, 88, 3.4);
 const ARCS = [12, 19, 26, 33, 40].map(r => `M${37 - r * .72} 100A${r * .72} ${r} 0 0 1 ${37 + r * .72} 100M${37 - r * .72} 8A${r * .72} ${r} 0 0 0 ${37 + r * .72} 8`).join('');
 /** The back of a card, in the person's table colour and pattern. */
-export function CardBack({ width = 74, back }: { width?: number; back?: Lounge['back'] }) {
+export const CardBack = memo(function CardBack({ width = 74, back }: { width?: number; back?: Lounge['back'] }) {
   const { color: c, lounge } = useTheme(), B = back ?? lounge.back;
   return (
     <Svg width={width} height={width * 108 / 74} viewBox="0 0 74 108" aria-hidden>
@@ -56,4 +77,4 @@ export function CardBack({ width = 74, back }: { width?: number; back?: Lounge['
       {B === 'seats' && SEATS.map(d => <Path key={d} d={d} fill={c.trim} transform="translate(17 34) scale(.4)" />)}
     </Svg>
   );
-}
+});

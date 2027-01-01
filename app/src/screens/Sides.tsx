@@ -19,7 +19,7 @@ export function Sides({ game, menu, extra }: { game: Game; menu(): void; extra?:
         <Card key={i} style={{ borderColor: i === mine ? c.ring : c.line, borderWidth: i === mine ? 2 : 1 }}>
           <Say kind="h2">{one(x.n, L)}</Say>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.gap }}>{x.who.map(id => S.players.find(p => p.id === id)).filter(p => !!p).map(p => <View key={p.id} style={{ width: 58, alignItems: 'center', gap: 4 }}><Face p={p} size={46} ring={p.id === s.me ? 'ring' : undefined} away={!p.on} badge={game.role && x[game.role] === p.id ? 'crown' : undefined} /><Say kind="meta" center lines={1} most={1.1}>{p.name}</Say></View>)}</View>
-          {game.role && x.who.length > 1 && (i === mine && x[game.role] !== s.me ? <Chips><Chip icon="crown" onPress={() => s.act({ role: game.role })}>{n('role')}</Chip></Chips> : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Icon name="crown" size={16} tone="mut" /><Say tone="mut" style={{ flex: 1 }}>{n('role.is', { name: S.players.find(p => p.id === x[game.role!])?.name ?? '' })}</Say></View>)}
+          {game.role && (game.role !== 'cap' || g.cap) && x.who.length > 1 && (i === mine && x[game.role] !== s.me ? <Chips><Chip icon="crown" onPress={() => s.act({ role: game.role })}>{n('role')}</Chip></Chips> : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Icon name="crown" size={16} tone="mut" /><Say tone="mut" style={{ flex: 1 }}>{n('role.is', { name: S.players.find(p => p.id === x[game.role!])?.name ?? '' })}</Say></View>)}
         </Card>))}</View>
     </Screen>
   );

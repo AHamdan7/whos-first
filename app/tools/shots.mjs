@@ -28,7 +28,7 @@ for (const name of sets) {
           ok(`${what}: nothing to tap under 44`, await one.p.evaluate(() => [...document.querySelectorAll('button,a,[role=button],[role=link],[role=radio],[role=switch],[role=checkbox],[role=tab]')].every(e => { const r = e.getBoundingClientRect(); return !r.width || r.width >= 44 && r.height >= 44; })));
         } };
       } });
-    } catch (e) { ok(`${/test\/shots\/[\w.]+:\d+/.exec(e.stack ?? '')?.[0] ?? ''} ${e.message.split('\n').slice(0, 4).join(' ').slice(0, 260)}`, false); }
+    } catch (e) { ok(`${/test\/shots\/[\w.]+:\d+/.exec(e.stack ?? '')?.[0] ?? ''} ${e.message.split('\n').filter(l => !/^\s*-? *(attempting|waiting|scrolling|done|retrying)/.test(l)).slice(0, 7).join(' ').slice(0, 700)}`, false); }
     for (const o of all) { ok('no errors: ' + o.errors.join(' | ').slice(0, 500), !o.errors.length); await o.close(); }
   }));
 }

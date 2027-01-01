@@ -9,6 +9,7 @@ import { arc, type Frame } from './frames';
 import { Keys } from './Keys';
 
 export { arc, type Frame } from './frames';
+export { Glide, type GlideProps } from './Glide';
 export { Keys } from './Keys';
 // Movements that several games use. Play each one in the gallery. Not for Home: see the note on the first download in CONTEXT.
 
@@ -27,6 +28,12 @@ export function Flip({ up, front, back, ms = time.card, delay = 0, onDone }: { u
       <Keys frames={turned.current ? [{ flip: up ? 0 : -180 }, { flip: up ? 180 : 0 }] : [{ flip: up ? 180 : 0 }, { flip: up ? 180 : 0 }]} ms={t} delay={turned.current ? delay : 0} curve="both" style={[hide, { position: 'absolute', top: 0, left: 0 }]}>{back}</Keys>
     </View>
   );
+}
+
+/** A card that arrives face down and turns over, once. */
+export function TurnOver({ front, back, ms = time.card, delay = 0, onDone }: { front: ReactNode; back: ReactNode; ms?: number; delay?: number; onDone?(): void }) {
+  const hide = { backfaceVisibility: 'hidden' } as const;
+  return <View><Keys frames={[{ flip: 180 }, { flip: 360 }]} ms={ms} delay={delay} curve="both" style={hide} onDone={onDone}>{front}</Keys><Keys frames={[{ flip: 0 }, { flip: 180 }]} ms={ms} delay={delay} curve="both" style={[hide, { position: 'absolute', top: 0, left: 0 }]}>{back}</Keys></View>;
 }
 
 /** A number climbing to its new value. `from` is where it starts the first time; without it, it starts there already. */

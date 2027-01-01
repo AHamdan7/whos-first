@@ -24,7 +24,7 @@ export const mygame = {
   peek(G, id, env) {},         // NEW, optional: the same for a watcher, if watchers may see something private too
   played(G, id) {},            // optional: does what they did this round count as having played? Yes if missing
   tick(G, env) {},             // optional, several times a second: true if something changed, or { go }
-  late(G, player, env) {},     // optional: where someone goes who joins mid-game. Without it they watch
+  late(G, player, env) {},     // optional: where someone goes who joins mid-game. Without it, or if it gives back false (full), they watch
   stats(G, env) {},            // optional: env.stat(id, 'fast', 1) feeds the end-of-night titles
   bot(G, id, env) {},          // what a pretend player does: needed for practice and tests
 };
@@ -106,7 +106,11 @@ Import them from `src/ui`. **See them all** at `play/?gallery`, or "See every pi
 ## 4. Sound and touch (`src/ui/feel.ts`, built in task 09)
 `feel('tap' | 'pick' | 'deal' | 'flip' | 'good' | 'bad' | 'turn' | 'tick' | 'win' | 'hit' | 'roll' | 'whoosh' | 'cup' | 'net')`: plays the sound and the matching tap you can feel, or nothing if turned off. `prepare()` gets sounds ready (a room does it), `rolling()` gives back how to stop it. Only for what this person does, or what concerns them.
 
-Movements shared by games are in `src/ui/moves`: `Fly` (`from`, `to`, `delay`), `Flip` (`up`, `front`, `back`), `Count` (`n`, `from`), `Arrive`, `Nudge` (`go`), `Burst` (`go`), and `Keys` (`frames`, `ms`) for anything else. Never in Home.
+Movements shared by games are in `src/ui/moves`: `Fly` (`from`, `to`, `delay`), `Flip` (`up`, `front`, `back`), `Count` (`n`, `from`), `Arrive`, `Nudge` (`go`), `Burst` (`go`), `Glide` (`to`, `from`, `ms`, `delay`: lies at `to`, and travels there whenever it changes), `TurnOver` (`front`, `back`, `delay`: arrives face down and turns over once), and `Keys` (`frames`, `ms`, `times`, `steady`) for anything else. Never in Home.
+
+**The card table** is in `src/ui/table`: `place(w, h, n, watch)` says where everything goes (`seats`, `deck`, `pile`, `fan(i, many)`, `cards(many, off)`), as large as fits with nothing overlapping. `Seat`, `Hand`, `Middle`, `EdgeLight`, `Turns`, `Tile`, `Lying`, `Landing`, `Mark` are drawn from it. A game with `table: true` gets the picture of the table behind it. Import them from `ui/table`, never from `ui/index`.
+
+**A layer over other things** takes `through` from `src/ui` in its `style`, so what's behind can still be tapped. `pointerEvents: 'box-none'` written straight into a style does nothing in a browser.
 
 ## 5. Sports (`src/rules/shots.js` and `src/stage`, built in task 19)
 One set of rules runs every sport. Each sport is a **course** and a **scene**.
@@ -185,4 +189,5 @@ So that chats working at the same time don't edit the same file.
 | `src/net/store.ts` | 03 made it, 04 owns it |
 | `src/ui/portraits.ts` | 03 makes it with a few, 08 fills it |
 | `src/ui/feel.ts`, `src/ui/moves/` | 09 |
+| `src/ui/table/` | 10 |
 | `src/stage/`, `src/rules/shots.js` | 19 |

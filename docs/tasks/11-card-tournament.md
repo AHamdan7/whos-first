@@ -32,3 +32,7 @@ With 9 to 15 players, Colour Clash runs at two tables at once and ends in a fina
 
 ## Notes from earlier tasks
 *None yet.*
+- From 10 (1 January 2027): `cards.js` exports `HANDS` (8) and `max: HANDS`. `seats` passes `most: HANDS` to `seatUp`, and `late()` gives back `false` when full: do the same when both tables are full.
+- From 10 (1 January 2027): The screen reads `g` and `mine` of ONE table. `view()` gives `hands` only at `over`, and `stock`. Give it the person's own table as `g` and it needs no change: `Table` in `Screen.tsx` takes `g`, `mine`, `me`.
+- From 10 (1 January 2027): `flow.ts` compares the last state with the new one by `tok` and `last`. Each table needs its own `tok`, or cards of one table would fly on the other.
+- From 10 (1 January 2027): `test/shots/cardtable.mjs` has helpers in the page (`deal`, `go`, `give`, `lay`, `move`) that set up any moment of a game.

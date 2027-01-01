@@ -7,11 +7,11 @@ const least = l => l.reduce((a, b) => b.who.length < a.who.length ? b : a);
 const join = (a, b) => ({ n: `${a.n} + ${b.n}`, who: [...a.who, ...b.who] });
 
 // solo: with four people or fewer, everyone can have a seat of their own. Otherwise every seat needs at least two.
-export function seatUp({ players, places, teamsOn }, { solo = false, want = 0, mix = false, each = false, bots = null, pc = false } = {}, rnd = Math.random) {
+export function seatUp({ players, places, teamsOn }, { solo = false, want = 0, mix = false, each = false, bots = null, pc = false, most = 99 } = {}, rnd = Math.random) {
   const on = players.filter(p => p.on), done = l => shuffle(l, rnd).map(({ n, who }) => { return lead({ n, who: shuffle(who, rnd) }); }), lead = x => ({ ...x, cap: x.who[0], giver: x.who[0] });
   // each: everyone for themselves, and the computer fills extra seats. Anyone on their own always gets somebody to play against.
   if (each || pc && on.length < 2) {
-    const n = on.length < 2 ? Math.max(1, bots ?? 3) : bots ?? 0;
+    const n = Math.max(0, Math.min(most - on.length, on.length < 2 ? Math.max(1, bots ?? 3) : bots ?? 0));
     return shuffle([...on.map(p => ({ n: p.name, who: [p.id] })), ...Array.from({ length: n }, (_, i) => ({ n: [`Robot ${i + 1}`, `روبوت ${i + 1}`], who: [] }))], rnd).map(lead);
   }
   if (teamsOn && places.length && !mix) {

@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { through } from './through';
 import { useT } from '../words';
 import { Icon } from './Icon';
 import { Mark } from './Logo';
@@ -17,7 +18,7 @@ export function BottomBar({ at, go }: { at: Tab; go(to: Tab): void }) {
     </Press>); };
   const lift = { boxShadow: `0px 10px 24px -12px ${c.shade}80` };
   return (
-    <View style={{ position: 'absolute', start: space.mid, end: space.mid, bottom: Math.max(bottom, 12) + 4, alignItems: 'center', pointerEvents: 'box-none' }}>
+    <View style={[{ position: 'absolute', start: space.mid, end: space.mid, bottom: Math.max(bottom, 12) + 4, alignItems: 'center' }, through]}>
       <View accessibilityRole="tablist" style={[{ width: '100%', maxWidth: size.page - 32, height: size.bar, borderRadius: size.bar / 2, flexDirection: 'row', alignItems: 'center', backgroundColor: c.surf, borderWidth: 1, borderColor: c.line }, lift]}>
         {side('rankings')}
         <Press again role="tab" state={{ selected: at === 'play' }} label={t('nav.play')} onPress={() => { if (at !== 'play') go('play'); }} style={{ marginTop: -22 }}

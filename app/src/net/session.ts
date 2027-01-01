@@ -38,7 +38,7 @@ export class Session {
   private store: Store; private relays: string[]; private net: Relays | null = null; private at: { base: string; key: Uint8Array } | null = null;
   private ears = new Set<() => void>(); private beat: any; private tab = uid(); private sole = false; private v = 0;
   private counted = -1; private half = new Half(); private spare = new Spare();
-  private box = new Map<number, { msg: any; at: number; slot?: string; keep?: boolean }>(); private n = 0; private sent: Record<string, number> = {};
+  private box = new Map<number, { msg: any; at: number; slot?: string; keep?: boolean; gap: number }>(); private n = 0; private sent: Record<string, number> = {};
   private lastHeard = 0; private alive = 0; private began = 0; private lostAt = 0; private doubt = 0; private gap = 0; private away = false;
   private notes = new Map<number, any>(); private note: { game: string; v: any } | null = null; private said: Record<string, number> = {};
   private behind = 0; private ink: { key: string; ops: any[] } = { key: '', ops: [] }; private inkNo = 0;
@@ -294,7 +294,7 @@ export class Session {
     if (this.room) { this.unsaved = true; return void this.room.act(this.me, tok, a); }
     const n = ++this.n, msg = { k: 'act', id: this.me, n, tok, a };
     if (slot) for (const [k, v] of this.box) if (v.slot === slot) this.box.delete(k);
-    this.box.set(n, { msg, at: mono(), slot }); this.send('h', msg);
+    this.box.set(n, { msg, at: mono(), slot, gap: 400 }); this.send('h', msg);
   }
   kick(id: string) { this.send('p/' + id, { k: 'no', why: 'out' }); this.room?.remove(id); }
 
@@ -329,7 +329,7 @@ export class Session {
   private fetchQuiz(room = this.room) { for (const fun of [0, 1]) { const z = this.store.get<any>(fun ? 'fvotes' : 'fquiz'); if (room && this.mode === 'host' && z && (z.t ?? 0) >= (room[fun ? 'vq' : 'fq']?.t ?? 0)) room.setQuiz(z, z.by, fun); } }
   giveQuiz(z: any, fun = false) {
     if (this.room) { this.store.set(fun ? 'fvotes' : 'fquiz', { ...z, by: this.me }); return this.room.setQuiz(z, this.me, fun); }
-    const n = ++this.n, msg = { k: fun ? 'votes' : 'quiz', id: this.me, n, quiz: z }; this.box.set(n, { msg, at: mono(), keep: true }); this.send('h', msg); return true;
+    const n = ++this.n, msg = { k: fun ? 'votes' : 'quiz', id: this.me, n, quiz: z }; this.box.set(n, { msg, at: mono(), keep: true, gap: 1000 }); this.send('h', msg); return true;
   }
   addBaby(x: { p: string; pk: string } | null) { const old = this.store.get<any>('baby'); this.store.set('baby', x && { ...x, code: this.code }); if (old && old.p !== x?.p) pics.drop(old.p); this.act({ baby: x }, 'baby'); this.changed(); }
   // My baby photo didn't reach the master, or the master changed: offer it again.
@@ -367,7 +367,7 @@ export class Session {
     if (this.away && !this.room) return;            // a browser may let a hidden page run on. The master's keeps the game going; anyone else said "back soon"
     if (this.finding) { if (t - this.began > KNOCKS) return this.noRoom(); if (this.net!.up && this.every('knock', 1000)) this.net!.send(doorOf(this.code), knock(this.me2!.pub)); return; }
     if (this.room) return this.hostPulse(t);
-    for (const b of this.box.values()) if (t - b.at > 1000) { b.at = t; this.send('h', b.msg); }
+    for (const b of this.box.values()) if (t - b.at > b.gap) { b.at = t; b.gap = Math.min(1000, b.gap + 300); this.send('h', b.msg); }      // soon the first time, then once a second
     if (this.joined && this.S) { if (this.every('hi', 4000)) this.hi(); if (this.every('last', 60000)) this.remember(); } else if (this.every('hi', this.looking && this.S ? 6000 : 1000)) this.hello();
     if (this.every('ping', this.clock.list.length < 5 ? 250 : 20000)) this.ping();
     if (this.catching && t - this.began > 2000) { this.catching = false; this.changed(); }

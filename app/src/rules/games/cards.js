@@ -15,12 +15,13 @@ export const worth = v => typeof v === 'number' ? v : v === 'any' || v === 'four
 const sum = h => h.reduce((n, x) => n + worth(x.v), 0);
 // Colour 4 is "any". While a penalty is waiting nothing fits, unless the house rule of piling them up is on.
 export const fitsCard = (g, x) => g.pend ? !!g.pile && x.v === g.top.v : x.c === 4 || x.c === g.col || x.v === g.top.v;
+export const HANDS = 8;                       // at one table, people and computer players together
 export const GOAL = 500, CATCH = 1500;       // a moment to say "last card" before anyone may catch you
 const pc = s => !s.who.length;               // an empty seat is played by the computer
 export const cards = {
-  min: 1, max: 8, mins: 10,
+  min: 1, max: HANDS, mins: 10,
   cap: 100, first: 'deal', paced: ['turn'],
-  seats: cfg => cfg.mode === 'teams' ? { solo: true, pc: true } : { each: true, bots: Number.isInteger(cfg.bots) ? int(cfg.bots, 0, 3, 0) : null },
+  seats: cfg => cfg.mode === 'teams' ? { solo: true, pc: true } : { each: true, most: HANDS, bots: Number.isInteger(cfg.bots) ? int(cfg.bots, 0, 3, 0) : null },
   init: cfg => ({ goal: cfg.rounds === 'goal', of: cfg.rounds === 'goal' ? 1 : int(cfg.rounds, 1, 3, 1), solo: cfg.mode !== 'teams', who: cfg.mode === 'teams' && cfg.who === 'cap' ? 'cap' : 'any', pile: !!cfg.pile, size: int(cfg.hand, 5, 7, 7), lead: -1 }),
   enter(G, step, env) {
     const n = G.seats.length;
@@ -127,17 +128,17 @@ export const cards = {
     const plain = ok.filter(x => x.c < 4), near = G.hands[this.nextUp(G)].length < 3 && plain.filter(x => typeof x.v !== 'number'), x = near?.length ? any(near, r) : plain.length ? any(plain, r) : ok.find(x => x.v === 'any') ?? ok[0];
     return { play: x.i, c: best, ...(r() < .85 ? { call: 1 } : {}) };
   },
-  // Someone new gets a hand of their own, or takes over from the computer. In teams they join the smallest one.
+  // Someone new gets a hand of their own, or takes over from the computer. When all eight are taken they go on watching. In teams they join the smallest one.
   late(G, { id, name }, env) {
     if (!G.solo) return lateSeat(G.seats, id);
     if (!G.seats || seatOf(G.seats, id) >= 0) return;
     const me = { n: name, who: [id], cap: id, giver: id }, free = G.seats.find(pc);
-    if (free) return void Object.assign(free, me);
+    if (free) return void Object.assign(free, me); if (G.seats.length >= HANDS) return false;
     G.seats.push(me); if (!G.hands) return;
     G.hands.push([]); for (const k of ['score', 'base', 'wins']) G[k].push(0);
     if (G.step !== 'over') this.take(G, G.seats.length - 1, G.size, env);
   },
-  view: G => ({ top: G.top, col: G.col, turn: G.turn, dir: G.dir, after: cards.nextUp(G), pend: G.pend, pile: G.pile, count: G.hands.map(h => h.length), last: G.last, drew: G.drew !== null, cap: G.who === 'cap', won: G.won, dare: G.dare && { s: G.dare.s, c: G.dare.c }, open: G.open?.s ?? null, called: G.seats.map((_, s) => !!G.called[s]), goal: G.goal, solo: G.solo, ...(G.step === 'over' ? { plus: G.plus, score: G.score } : {}) }),
+  view: G => ({ top: G.top, col: G.col, turn: G.turn, dir: G.dir, after: cards.nextUp(G), pend: G.pend, pile: G.pile, count: G.hands.map(h => h.length), last: G.last, drew: G.drew !== null, stock: G.deck.length, cap: G.who === 'cap', won: G.won, dare: G.dare && { s: G.dare.s, c: G.dare.c }, open: G.open?.s ?? null, called: G.seats.map((_, s) => !!G.called[s]), goal: G.goal, solo: G.solo, ...(G.step === 'over' ? { plus: G.plus, score: G.score, hands: G.hands } : {}) }),
   secret(G, id) { const s = seatOf(G.seats, id); return s < 0 || !G.hands ? null : { hand: [...G.hands[s]].sort((a, b) => a.c - b.c || String(a.v).localeCompare(String(b.v))), drew: s === G.turn ? G.drew : null, sug: Object.fromEntries(Object.entries(G.sug).filter(([p]) => G.seats[s].who.includes(p))) }; },
   bot(G, id, env) {
     const s = seatOf(G.seats, id); if (G.step !== 'turn' || s < 0) return null;

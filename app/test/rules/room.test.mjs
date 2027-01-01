@@ -393,6 +393,11 @@ test('colour clash: on your own against the computer, and people who come and go
   assert.equal(room.step, 'over', 'the computer keeps the game going'); room.advance(); assert.equal(room.phase, 'board'); assert.equal(room.night[0].x, 1, 'practice is never kept'); if (!room.last.win.length) assert.equal(room.last.pc, 1);
   const b = setup(2).room; b.start('cards', { bots: 1 }); at(b, 'turn'); assert.equal(b.G.seats.length, 3); b.join({ id: 'new', name: 'Late' }); assert.equal(b.mine('new'), null); b.act('new', b.tok, { join: 1 }); assert.equal(b.G.seats.length, 3, 'takes over from the computer'); assert.equal(b.mine('new').hand.length, b.G.hands[seatOf(b.G.seats, 'new')].length); b.join({ id: 'new2', name: 'Later' }); b.act('new2', b.tok, { join: 1 }); assert.equal(b.G.seats.length, 4); assert.equal(b.mine('new2').hand.length, 7); b.remove('p1'); assert.equal(b.G.seats.length, 4, 'the computer plays on for someone who left');
 });
+test('colour clash: never more than eight hands, and nobody’s cards are shown before the end', () => {
+  for (const [n, bots, want] of [[2, 3, 5], [6, 3, 8], [7, 3, 8], [8, 3, 8], [8, 0, 8]]) { const { room } = setup(n, n + bots); room.start('cards', { bots }); assert.equal(room.G.seats.length, want, `${n} people and ${bots} computer players`); }
+  const { room } = setup(8); room.start('cards', { bots: 0 }); at(room, 'turn'); const G = room.G; room.join({ id: 'new', name: 'Late' }); room.act('new', room.tok, { join: 1 }); assert.equal(G.seats.length, 8); assert.ok(G.sit.includes('new'), 'goes on watching'); assert.equal(room.mine('new'), null);
+  assert.ok(!('hands' in room.pub().g)); assert.equal(room.pub().g.stock, G.deck.length); room.act(G.seats[G.turn].who[0], room.tok, G.col === 4 ? { col: 1 } : { draw: 1 }); G.hands[3] = []; G.won = 3; room.go('over'); assert.deepEqual(room.pub().g.hands, G.hands); assert.equal(room.pub().g.hands.length, 8);
+});
 test('colour clash: no card is ever lost or doubled, whatever happens', () => {
   for (let i = 1; i <= 40; i++) {
     const n = 2 + i % 12, { c, room } = setup(n, i * 7); room.start('cards', { bots: i % 4, pile: i % 2, mode: i % 5 ? 'solo' : 'teams', rounds: 1 }); at(room, 'turn'); const G = room.G, size = G.seats.length > 10 ? 216 : 108; let turns = 0;

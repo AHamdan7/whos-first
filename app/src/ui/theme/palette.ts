@@ -33,7 +33,7 @@ export const SIGNS = [
   { k: 'square', fill: '#3A4CB0', on: '#FFFFFF', ivory: '#3A4CB0', night: '#8C9DF5' },
 ] as const;
 /** What cards are made of. They look the same in every lounge, like real ones. */
-export const CARD = { ivory: '#FBF6EC', ivoryEdge: 'rgba(70,45,10,.22)', night: '#1C1C21', nightEdge: 'rgba(255,255,255,.3)', nightOn: '#17171B', backEdge: '#F4ECDC' };
+export const CARD = { ink: '#2A2118', nightInk: '#F4EFE4', ivory: '#FBF6EC', ivoryEdge: 'rgba(70,45,10,.22)', night: '#1C1C21', nightEdge: 'rgba(255,255,255,.3)', nightOn: '#17171B', backEdge: '#F4ECDC' };
 /** Behind someone's first letter, when they have no picture. White is readable on all of them. */
 export const PEOPLE = ['#3D5A50', '#7C4A3A', '#46557A', '#8A4B66', '#2E6A6A', '#6B4F8A', '#7A5A24', '#8C3F3F'];
 export const ON_PEOPLE = '#FFFFFF';

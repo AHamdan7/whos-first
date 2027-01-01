@@ -30,3 +30,4 @@ Fix everything serious, then repeat the part that found it. List what's left, ho
 ## Notes from earlier tasks
 *None yet.*
 - From 08 (1 January 2027): If the owner wants a portrait changed: edit it in `tools/portraits/`, then `node tools/portraits/make.mjs`.
+- From 10 (1 January 2027): Cards: play one whole game by hand on two real phones, one of them watching. Check the sounds together with the cards landing.
