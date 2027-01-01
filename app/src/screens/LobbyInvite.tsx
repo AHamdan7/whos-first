@@ -7,7 +7,7 @@ import * as words from './room.words';
 
 /** Everything for getting people in: WhatsApp, the square, a copy, and the digits to read out. */
 export function Invite({ code, link, small }: { code: string; link: string; /** In the lobby, before anyone has come. */ small?: boolean }) {
-  const { t } = useT(words), text = t('inv.msg', { link, code: `${code.slice(0, 3)} ${code.slice(3)}` }), can = Platform.OS !== 'web' || !!(navigator as { share?: unknown }).share;
+  const { t } = useT(words), text = t('inv.msg', { link, code: `\u2066${code.slice(0, 3)}\u00A0${code.slice(3)}\u2069` }), can = Platform.OS !== 'web' || !!(navigator as { share?: unknown }).share;
   const copy = () => Clipboard.setStringAsync(text).then(() => toast(t('inv.copied'), 'tick'));
   const send = () => Linking.openURL('https://wa.me/?text=' + encodeURIComponent(text)).catch(copy);
   return (

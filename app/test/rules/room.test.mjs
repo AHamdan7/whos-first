@@ -492,3 +492,15 @@ test('who plays: another phone carries on in the middle of asking, and the write
   const q = setup(4).room; assert.equal(q.ask('family'), false, 'no quiz yet'); q.setQuiz(SAMPLE, 'p1'); assert.ok(q.ask('family')); assert.equal(q.act('p1', q.tok, { in: 1 }), false); assert.deepEqual(q.pub().g.no, ['p1']);
 });
 test('titles: a game can bring its own', () => { const { room } = setup(3); GAMES.count.titles = { spot: ['Spot on', 'بالضبط'] }; room.stats = { p1: { spot: 4 } }; room.finish(); delete GAMES.count.titles; assert.equal(room.titles.p1[0], 'Spot on'); });
+
+const evening = (n, id, cfg = {}) => { const c = { t: 1e6 }, room = new Room({ hostId: 'p0', now: () => c.t }); for (let i = 0; i < n; i++) room.join({ id: 'p' + i, name: 'P' + i, av: 200 + i }); if (id) { room.start(id, cfg); room.advance(); } return { c, room }; };
+test('ended early, points so far are kept: words found, a round being checked, a guessed drawing, words acted', () => {
+  const w = evening(4, 'words').room, { G } = w, mine = G.key.map((k, i) => k === 0 ? i : -1).filter(i => i >= 0).slice(0, 3); for (const i of mine) G.open[i] = 0; w.finishGame(); const side = w.last.gain; assert.equal(Object.keys(side).length, 2); assert.ok(Object.values(side).every(x => x === 100)); assert.equal(w.night.length, 1);
+  const l = evening(3, 'letters').room; l.G.ans = { p1: Object.fromEntries(l.G.cats.map(c => [c, l.G.L.en || l.G.L.ar[0]])) }; while (l.step !== 'check') l.advance(); l.G.fixed = { [l.G.cats[0]]: { p1: 10 } }; l.finishGame(); assert.equal(l.players[1].pts, 100);
+  const s = evening(4, 'sketch').room; s.advance(); const who = s.players.find(p => p.id !== s.G.art).id; s.G.right.push(who); s.finishGame(); assert.ok(s.players.find(p => p.id === who).pts > 0);
+  for (const id of ['charades', 'forehead']) { const a = evening(4, id).room; a.advance(); a.G.done.push({ w: 0, by: a.players.find(p => p.id !== a.G.up).id }); a.finishGame(); assert.ok(a.players.find(p => p.id === a.last.win[0])?.pts > 0, id); }
+  const e = evening(4, 'words').room; e.finishGame(); assert.equal(e.night.length, 0, 'nothing found, nothing counted');
+});
+test('the one in the lead is sent out: somebody still wins, with full points', () => { const { room } = evening(3, 'quiz'); room.G.pts = { p1: 20, p2: 10 }; room.remove('p1'); room.finishGame(); assert.deepEqual([room.last.gain, room.last.win, room.last.pc], [{ p2: 100 }, ['p2'], undefined]); });
+test('someone looking at a message while the sides are mixed keeps a place', () => { const c = { t: 1e6 }, room = new Room({ hostId: 'p0', now: () => c.t }); for (let i = 0; i < 6; i++) room.join({ id: 'p' + i, name: 'P' + i, av: 200 + i }); room.start('words'); assert.equal(room.step, 'intro'); room.away('p3'); assert.ok(room.act('p0', room.tok, { mix: 2 })); assert.ok(seatOf(room.G.seats, 'p3') >= 0); });
+test('someone sent out stays out when another phone takes over without the spare copy', () => { const { room } = evening(3); room.remove('p2'); const r = Room.takeOver(JSON.parse(JSON.stringify(room.pub())), 'p1', {}); assert.equal(r.join({ id: 'p2', name: 'P2', av: 202 }), 'out'); });

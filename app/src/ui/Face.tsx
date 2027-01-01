@@ -18,7 +18,7 @@ type FaceProps = { p: Person; /** 24 to 96. */ size?: number; /** A ring round i
 export function Face({ p, size: d = 44, ring, away, badge, named }: FaceProps) {
   const { color: c } = useTheme(), { t } = useT(), photo = usePhoto(p.ph), mine = colourOf(p), src = photo ? { uri: photo } : portrait(p.av)?.src, letter = [...p.name.trim()][0]?.toLocaleUpperCase() ?? '·';
   const [here, setHere] = useState(false), small = Math.max(18, Math.round(d * .36));
-  useEffect(() => setHere(false), [photo, p.av]);
+  useEffect(() => setHere(false), [photo ?? p.av]);
   return (
     <View accessible={!!named} accessibilityRole={named ? 'image' : undefined} accessibilityLabel={named ? `${p.name}${away ? `, ${t('away')}` : ''}` : undefined} aria-hidden={named ? undefined : true} style={{ width: d, height: d }}>
       {ring && <View style={{ position: 'absolute', top: -4, start: -4, width: d + 8, height: d + 8, borderRadius: d, borderWidth: d < 40 ? 2 : 2.5, borderColor: ring === true ? seen(mine, c.bg) : c[ring] }} />}

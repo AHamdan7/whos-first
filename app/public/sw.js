@@ -15,7 +15,8 @@ async function fill() {
   const box = await caches.open(BOX), all = PARTS.map(f => HOME + f);
   for (const at of all) await numbered(at).catch(() => {});
   if (!await box.match(HOME)) await newest(new URL(HOME)).catch(() => {});
-  if (all.length) for (const k of await box.keys()) if (/\.(js|wav)$/.test(k.url) && NUMBERED.test(k.url) && !all.includes(k.url)) await box.delete(k);       // the last version's
+  // An older version's files go after two days: a page that's still open on it may yet need them.
+  if (all.length) for (const k of await box.keys()) if (/\.(js|wav)$/.test(k.url) && NUMBERED.test(k.url) && !all.includes(k.url)) { const r = await box.match(k), t = Date.parse(r?.headers.get('date') ?? ''); if (!(Date.now() - t < 2 * 864e5)) await box.delete(k); }
 }
 async function numbered(at) {
   const box = await caches.open(BOX), had = await box.match(at); if (had) return had;
@@ -23,6 +24,6 @@ async function numbered(at) {
 }
 async function newest(u) {
   const at = u.origin + u.pathname, box = await caches.open(BOX), had = await box.match(at), same = r => had && had.headers.get('etag') && had.headers.get('etag') === r.headers.get('etag');
-  const ask = fetch(u.href.split('#')[0], { cache: 'no-cache' }).then(async r => { if (r.ok && !same(r)) await box.put(at, r.clone()).catch(() => {}); return r; });
+  const ask = fetch(u.href.split('#')[0], { cache: 'no-cache' }).then(async r => { if (r.ok && !same(r)) await box.put(at, r.clone()).catch(() => {}); return r.ok || !had ? r : had; });      // the website is busy or being changed: what we have is better than its error
   return had ? Promise.race([ask.catch(() => had), new Promise(ok => setTimeout(ok, LONG, had))]) : ask;
 }

@@ -58,6 +58,11 @@ export function Screens({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (web) {
+      // A link opened in this same page has already put its own step in the browser's history. That step becomes the page it leads to, so "back" and "home" count right.
+      const land = (to: Place, ask?: Ask) => {
+        const p = now.current; if (p.at(-1)!.at === to) { history.back(); return setPile([...p.slice(0, -1), { at: to, ask }]); }
+        history.replaceState({ gn2: p.length }, '', plain() + mark(to, ask)); setPile([...p, { at: to, ask }]);
+      };
       // The invite belongs to the door, not to home: after leaving, a refresh shouldn't walk back in.
       const full = readInvite(location.href) || readCode(location.href) || readWrite(location.href) ? location.href : plain();       // and neither the family key nor somebody's quiz stays in the address
       history.replaceState({ gn2: 0 }, '', plain()); first.current.slice(1).forEach((_, i) => history.pushState({ gn2: i + 1 }, '', full));
@@ -68,7 +73,10 @@ export function Screens({ children }: { children: ReactNode }) {
         if (deep < now.current.length - 1 && held()) { history.pushState({ gn2: now.current.length - 1 }, ''); return holdBack.ask?.(); }
         setPile(p => p.slice(0, deep + 1));
       };
-      const followed = () => { const at = location.href, page = special(at); if (page) { if (now.current.at(-1)!.at === page.at && page.at === 'writer') return; history.replaceState(history.state, '', plain()); if (!held()) nav.go(page.at, page.ask); return; } if (held()) return; const code = readCode(at); if (readInvite(at)) nav.go('inside', { how: 'link', where: at }); else if (code) nav.go('inside', { how: 'code', code }); };        // an invite opened in a page that's already here
+      const followed = () => {
+        const at = location.href, page = special(at), code = readCode(at), to: Spot | null = page ?? (readInvite(at) ? { at: 'inside', ask: { how: 'link', where: at } } : code ? { at: 'inside', ask: { how: 'code', code } } : null);
+        if (!to) return; if (held() || page?.at === 'writer' && now.current.at(-1)!.at === 'writer') return history.back(); land(to.at, to.ask);       // in a room, or writing: a link changes nothing
+      };
       addEventListener('popstate', moved); addEventListener('hashchange', followed);
       return () => { removeEventListener('popstate', moved); removeEventListener('hashchange', followed); };
     }

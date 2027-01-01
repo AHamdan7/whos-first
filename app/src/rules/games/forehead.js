@@ -23,6 +23,7 @@ export const forehead = {
     if (n) { env.stat(G.up, 'brow', n); if (G.mode === 'call' && G.help) env.stat(G.help, 'help', 1); }
     return 12000;
   },
+  early: { go: 'sum' },
   next: G => ({ ready: 'go', go: 'sum', sum: 'round' })[G.step],
   tick(G, env) {
     if (G.step !== 'ready' && G.step !== 'go') return false; let new_ = false;

@@ -52,8 +52,8 @@ export class Cloud {
   private post(url: string, body: unknown, headers: Record<string, string> = {}) { return this.call(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }); }
   private async sign(kind: 'signUp' | 'signInWithPassword', name: string, av: number, pin: string) {
     const r = await this.post(`${this.at.auth}/accounts:${kind}?key=${this.at.apiKey}`, { ...(await login(this.fam!, name, pin)), returnSecureToken: true });
-    this.k.set('user', { uid: r.localId, name, av, refresh: r.refreshToken } satisfies User); this.pass = { uid: r.localId, token: r.idToken, until: Date.now() + (r.expiresIn - 120) * 1000 }; this.tried = false;
-    await this.saveProfile(name, av); this.changed(); void this.flush();
+    this.k.set('user', { uid: r.localId, name, av, refresh: r.refreshToken, late: true } satisfies User); this.pass = { uid: r.localId, token: r.idToken, until: Date.now() + (r.expiresIn - 120) * 1000 }; this.tried = false;
+    await this.saveProfile(name, av).catch(() => {}); this.changed(); void this.flush();        // they're signed in. If the line dropped just now, their name is saved before their next score is
   }
   signUp(name: string, av: number, pin: string) { return this.sign('signUp', name, av, pin); }
   signIn(name: string, av: number, pin: string) { return this.sign('signInWithPassword', name, av, pin); }
@@ -76,7 +76,7 @@ export class Cloud {
   /** A new picture for whoever is signed in. Never gets in the way of playing. */
   async keepPic(name: string, av: number) {
     const u = this.user; if (!u || low(u.name) !== low(name) || u.av === av && !u.late) return;
-    this.k.set('user', { ...u, av, late: true }); try { await this.saveProfile(u.name, av); } catch { /* next time */ }
+    this.k.set('user', { ...u, av, late: true }); try { await this.saveProfile(u.name, av); } catch (e) { if (whyOf(e) === 'offline') this.tried = false; /* next time */ }
   }
   private async list(what: string, fam = this.fam) {
     const out: any[] = []; let page = '';
@@ -92,15 +92,16 @@ export class Cloud {
   get games() { return joined(this.s.get<Saved[]>('cloudgames'), this.s.get<Saved[]>('games'), this.s.get<Saved[]>('queue')).sort((a, b) => a.t - b.t); }
   /** Remembers games this phone saw. `share`: also save them for the family, when it can. */
   keep(list: Saved[], share: boolean) {
-    if (!list.length) return; const old = this.s.get<Saved[]>('games') ?? [], neu = list.filter(g => !old.some(o => o.id === g.id)); if (!neu.length) return;
-    this.s.set('games', joined(old, neu)); if (share) this.queue(neu); this.changed();
+    if (!list.length) return; const old = this.s.get<Saved[]>('games') ?? [], neu = list.filter(g => !old.some(o => o.id === g.id)), own = this.s.get<string[]>('unshared') ?? [], now = share ? list.filter(g => neu.includes(g) || own.includes(g.id)) : [];
+    if (neu.length) this.s.set('games', joined(old, neu)); if (!share && neu.length) this.s.set('unshared', [...own, ...neu.map(g => g.id)].slice(-60));
+    if (now.length) { if (own.length) this.s.set('unshared', own.filter(id => !now.some(g => g.id === id))); this.queue(now); } if (neu.length || now.length) this.changed();       // also the ones from before the family's key reached the room
   }
   queue(list: Saved[]) { const q = this.s.get<Saved[]>('queue') ?? []; this.s.set('queue', joined(q, list)); void this.flush(); }
   async flush() {
     if (!this.user || !this.fam || this.busy) return;
-    if (this.user.late && !this.tried) { this.tried = true; void this.keepPic(this.user.name, this.user.av); }
     this.busy = true; const fam = this.fam; let sent = 0;
     try {
+      if (this.user.late && !this.tried) { this.tried = true; await this.keepPic(this.user.name, this.user.av); }        // first: the database takes no scores from someone it doesn't know
       for (let g: Saved | undefined; (g = (this.s.get<Saved[]>('queue') ?? [])[0]);) {          // read afresh each time: a game may finish while another is being saved
         try { await this.post(`${this.at.db}/families/${fam}/games?documentId=${g.id}`, { fields: { t: { integerValue: String(g.t) }, j: { stringValue: JSON.stringify(g) } } }, { authorization: 'Bearer ' + await this.token() }); }
         catch (e) { if (!(e instanceof CloudError) || e.status !== 409) throw e; }                // 409: someone else at the table saved it already

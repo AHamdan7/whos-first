@@ -11,6 +11,7 @@ import { git, LIVE, needSaved, REPO, say, stop } from './lib.mjs';
 
 const LINE = `<script>/* the switch */if(!/[?&]old\\b/.test(location.search)){document.documentElement.style.display='none';location.replace('../play/'+location.search+location.hash)}</script>\n`, AFTER = '<meta charset="utf-8">\n';
 const args = process.argv.slice(2), at = args.indexOf('--dir'), dir = at < 0 ? '' : args[at + 1], want = args.find(a => a === 'on' || a === 'off'), f = path.join(dir || path.join(REPO, 'lamma'), 'index.html'), live = new URL('../lamma/', process.env.LIVE_URL ?? LIVE).href;
+if (at >= 0 && !dir) stop('which folder? Nothing was changed');
 const on = s => s.includes(LINE), word = yes => yes ? 'ON: the old address opens version 2' : 'OFF: the old address opens version 1';
 const online = async () => { const r = await fetch(`${live}?old&${Date.now()}`, { cache: 'no-store' }); if (!r.ok) throw new Error(String(r.status)); return on(await r.text()); };
 if (!want) { say('The switch is ' + word(on(readFileSync(f, 'utf8')))); if (!dir) say('Live it’s ' + await online().then(word, () => 'not known: the website didn’t answer')); process.exit(0); }

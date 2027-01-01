@@ -21,6 +21,7 @@ export const words = {
     G.seats.forEach((s, i) => { const n = this.got(G, i) + (G.won === i ? 4 : 0); for (const id of s.who) if (n) add(G, id, n); });
     return 16000;
   },
+  early: { clue: 'end', guess: 'end' },
   team: G => G.seats[G.turn].who.filter(id => id !== G.seats[G.turn].giver),
   got: (G, s) => G.open.filter(o => o === s).length,
   need: (G, s) => G.key.filter((k, i) => k === s && G.open[i] === null).length,

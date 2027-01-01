@@ -42,7 +42,7 @@ export class Session {
   private ears = new Set<() => void>(); private beat: any; private tab = uid(); private sole = false; private v = 0;
   private counted = -1; private half = new Half(); private spare = new Spare();
   private box = new Map<number, { msg: any; at: number; slot?: string; keep?: boolean; gap: number }>(); private n = 0; private sent: Record<string, number> = {};
-  private lastHeard = 0; private alive = 0; private began = 0; private lostAt = 0; private doubt = 0; private gap = 0; private away = false;
+  private lastHeard = 0; private alive = 0; private since = 0; private began = 0; private lostAt = 0; private doubt = 0; private from = 0; private gap = 0; private away = false;
   private notes = new Map<number, any>(); private note: { game: string; v: any } | null = null; private said: Record<string, number> = {};
   private behind = 0; private ink: { key: string; ops: any[] } = { key: '', ops: [] }; private inkNo = 0;
   private wants = new Map<string, number>(); private steady = new Map<string, { since: number; drops: number; on: boolean }>();
@@ -68,11 +68,13 @@ export class Session {
   now = () => mono() + this.clock.off;
   /** Seconds since the master's phone was last heard. */
   get silence() { return this.room || !this.S ? 0 : (mono() - this.lastHeard) / 1000; }
+  /** How long the master has been quiet while this phone could hear, ms. When everyone lost their line at once, the master gets time to come back too. */
+  get alone() { return Math.min(this.silence * 1000, mono() - this.since); }
   /** Nothing from the master, and our own test messages don't come back either: the trouble is at this end. */
   get cut() { return !this.room && !!this.S && this.silence > 5 && mono() - this.alive > 4000; }
   get status(): Status { if (this.mode === 'demo') return 'on'; const up = this.net?.up ?? 0; return !up || this.cut ? 'off' : up < Math.min(2, this.relays.length) || (this.net?.rtt ?? 0) > 1500 || this.silence > 5 ? 'weak' : 'on'; }
   /** The master's phone has gone quiet: 1 a little, 2 long enough to offer running the room from here. In a game the others take over by themselves. */
-  get quiet(): 0 | 1 | 2 { if (this.room || !this.S || this.cut) return 0; const s = this.silence, game = this.S.phase === 'game'; return s > (game ? 20 : 45) ? 2 : s > (game ? 4 : 12) ? 1 : 0; }
+  get quiet(): 0 | 1 | 2 { if (this.room || !this.S || this.cut) return 0; const s = this.alone / 1000, game = this.S.phase === 'game'; return s > (game ? 20 : 45) ? 2 : s > (game ? 4 : 12) ? 1 : 0; }
 
   // Coming in and leaving
   private begin(mode: Mode, me: Me, ids: Ids) {
@@ -90,7 +92,7 @@ export class Session {
   }
   private stop() {
     clearInterval(this.beat); this.net?.close(); this.net = null; stayAwake(false);
-    Object.assign(this, { S: null, room: null, mode: null, code: '', key: '', at: null, joined: false, finding: false, looking: false, catching: false, trouble: null, tryout: false, clock: new Clock(), bots: [], box: new Map(), n: 0, sent: {}, lastHeard: 0, alive: 0, lostAt: 0, doubt: 0, gap: 0, away: false,
+    Object.assign(this, { S: null, room: null, mode: null, code: '', key: '', at: null, joined: false, finding: false, looking: false, catching: false, trouble: null, tryout: false, clock: new Clock(), bots: [], box: new Map(), sent: {}, lastHeard: 0, alive: 0, lostAt: 0, doubt: 0, gap: 0, away: false,
       notes: new Map(), note: null, said: {}, ink: { key: '', ops: [] }, inkNo: 0, behind: 0, wants: new Map(), steady: new Map(), dirty: false, unsaved: false, flushed: 0, again: 0, minds: new Map(), me2: null, knocks: new Map(), half: new Half(), spare: new Spare(), was: '' });
   }
   /** Opens a room, with this phone as its master. */
@@ -122,7 +124,7 @@ export class Session {
   back(me: Me) {
     const b = this.before, h = b?.host && this.store.get<any>('host'); if (!b) return false;
     if (!h) { this.join(me, b); return true; }
-    this.begin('host', { ...me, id: JSON.parse(h.dump).hostId }, h); this.clock.keep(); this.doubt = mono() + 1500;
+    this.begin('host', { ...me, id: JSON.parse(h.dump).hostId }, h); this.clock.keep(); this.wonder(mono());
     const room = Room.load(h.dump, this.opts()); room.join(this.self); this.fetchQuiz(room); this.run(room); return true;
   }
   /** Pretend players, to try a game alone. */
@@ -140,11 +142,11 @@ export class Session {
   readyVotes(room = this.room) { return !!room?.setQuiz(sampleVotes(''), null, true); }
   /** Pretend players in a real room, so a few people can try a game that needs more. While any are here nothing counts. */
   pretend(n: number) {
-    const r = this.room; if (!r) return;
+    const r = this.room; if (!r) return; if (!this.bots.length) r.trying = r.test;       // turned on by hand: it stays on after they've gone
     while (this.bots.length > n) { const b = this.bots.pop()!; r.remove(b.id); delete r.gone[b.id]; }
     const free = shuffle(NAMES).filter((x: string) => !r.players.some((p: any) => p.name === x));
     while (this.bots.length < n) { const b = { id: BOT + uid(), name: free.pop()! }; if (r.join(b) !== 'ok') break; this.bots.push(b); }
-    r.test = this.mode === 'demo' || this.bots.length > 0; r.touch();
+    r.test = this.mode === 'demo' || this.bots.length > 0 || !!r.trying; r.touch();
   }
   private opts() { return { now: this.now, used: this.store.get<any>('used') ?? {} }; }
   /** This room is over for this phone: nothing of it is kept, baby photos least of all. */
@@ -162,6 +164,8 @@ export class Session {
     else this.send('h', { k: 'bye', id: this.me });
     this.forget(); this.stop(); this.changed();
   }
+  /** Stops looking for a room. What's known about the last one stays. */
+  drop() { this.stop(); this.changed(); }
   /** The master ends the night for everybody. */
   end() { if (!this.room) return; this.send('a', { k: 'end', epoch: this.room.epoch }); this.store.set('host', null); this.forget(); this.stop(); this.trouble = 'ended'; this.changed(); }
   /** Changes my name or picture, in the room too. */
@@ -179,10 +183,12 @@ export class Session {
   }
   private return(ms: number) {
     const t = mono();
-    if (this.room) { if (ms > 2500) { this.gap += ms; this.doubt = Math.max(this.doubt, t + 1500); this.send('a', { k: 'who', id: this.me }); } return; }
+    if (this.room) { if (ms > 2500) { this.gap += ms; this.wonder(t); this.send('a', { k: 'who', id: this.me }); } return; }
     this.lastHeard = Math.max(this.lastHeard, t - 500); if (!this.S || this.away && ms > 3000) return;
     this.catching = true; this.began = t; this.clock.again(); this.hi(); this.ping(); this.changed();
   }
+  // This phone ran the room and was away. Is somebody else running it now? Nobody can act until that's clear, and nobody loses the time.
+  private wonder(t: number) { if (!this.doubt) this.from = t; this.doubt = Math.max(this.doubt, t + 1500); }
   // A line came up: say hello at once rather than at the next beat.
   private line() { if (!this.net?.up) return; if (this.finding) this.sent.knock = 0; else if (this.room) { this.dirty = true; if (this.doubt) this.send('a', { k: 'who', id: this.me }); } else { this.sent.hi = 0; this.sent.ping = 0; } }
 
@@ -267,14 +273,14 @@ export class Session {
     else if (m.k === 'ink' && Array.isArray(m.ops)) { if (this.ink.key !== m.r) this.ink = { key: m.r, ops: [] }; m.ops.forEach((o: any, k: number) => { if (o && m.i + k < 1000) this.ink.ops[m.i + k] = o; }); this.inked(); }
     else if (m.k === 'pic') { if (this.pictures().includes(m.p) && !pics.get(m.p)) pics.put(m.p, m.c, this.S!.players.some(p => p.ph === m.p)); }
     if (to !== 'p') return;
-    if (m.k === 'echo') this.alive = t;
+    if (m.k === 'echo') { if (t - Math.max(this.alive, this.lastHeard) > 5000) this.since = t; this.alive = t; }
     else if (m.k === 'ack') this.box.delete(m.n);
     else if (m.k === 'mine') { this.notes.set(m.n, m.v); if (this.notes.size > 12) this.notes.delete(this.notes.keys().next().value!); if (this.S?.g) { this.read(); this.changed(); } }
     else if (m.k === 'want' && Array.isArray(m.ids)) { for (const p of m.ids.slice(0, 2)) if (okPic(p) && pics.get(p)) this.send('h', { k: 'pic', id: this.me, p, c: pics.get(p) }, true); }
     else if (m.k === 'pong') this.clock.add(m.t0, m.th);
     else if (m.k === 'copy' || m.k === 'shard') { const r = this.half.take(m); if (r) this.send('h', { ...r, id: this.me }); }
     else if (m.k === 'need') { const s = this.half.shard; if (s && s.gen === m.gen && s.holder === m.id && this.silence * 1000 > TAKE_OVER - 500) this.send('p/' + m.id, { k: 'key', gen: s.gen, key: s.key }); }
-    else if (m.k === 'key') { const parts = this.silence * 1000 > TAKE_OVER - 500 && this.half.open(m.gen, m.key); if (parts) { if (parts.count === this.S?.g?.tok.split('.')[1]) this.carryOn(parts); else this.half.copy = null; } }      // a copy of the game before this one is no use: then the scores are kept, and this game ends
+    else if (m.k === 'key') { const parts = this.alone > TAKE_OVER - 500 && this.half.open(m.gen, m.key); if (parts) { if (parts.count === this.S?.g?.tok.split('.')[1]) this.carryOn(parts); else this.half.copy = null; } }      // a copy of the game before this one is no use: then the scores are kept, and this game ends
     else if (m.k === 'crown' && m.parts) this.carryOn(m.parts, false);
     else if (m.k === 'no') { if (m.why === 'out' || !this.joined) { this.stop(); this.forget(); this.trouble = m.why; this.changed(); } }
   }
@@ -323,7 +329,10 @@ export class Session {
     if (slot) for (const [k, v] of this.box) if (v.slot === slot) this.box.delete(k);
     this.box.set(n, { msg, at: mono(), slot, gap: 400 }); this.send('h', msg);
   }
-  kick(id: string) { this.send('p/' + id, { k: 'no', why: 'out' }); this.room?.remove(id); }
+  kick(id: string) {
+    const r = this.room, k = this.bots.findIndex(b => b.id === id); if (!r) return; if (k < 0) this.send('p/' + id, { k: 'no', why: 'out' }); r.remove(id); if (k < 0) return;
+    this.bots.splice(k, 1); delete r.gone[id]; if (!this.bots.length && this.mode !== 'demo') { r.test = !!r.trying; r.touch(); }       // the last pretend player has gone: from the next game on it counts
+  }
 
   // Who runs the room
   /** Gives the room to someone else, in the middle of a game if need be. Their phone says so to everyone, and then this one steps down. */
@@ -338,9 +347,9 @@ export class Session {
   /** Runs the room from this phone. Scores are kept; a game that was still going ends. For when nobody has the spare copy. */
   takeOver() { if (!this.S || this.room) return; this.clock.keep(); const room = Room.takeOver(this.S, this.me, this.opts()); room.next = []; this.mode = 'host'; room.join(this.self); this.run(room); this.changed(); }
   private watch() {
-    const S = this.S!, q = this.silence * 1000; if (S.phase !== 'game' || this.cut || q < TAKE_OVER || mono() - this.alive > 3000 || this.away) return;
+    const S = this.S!, q = this.alone; if (S.phase !== 'game' || this.cut || q < TAKE_OVER || mono() - this.alive > 3000 || this.away) return;
     if (this.half.copy && this.every('need', 600)) this.send('p/' + this.half.copy.keeper, { k: 'need', id: this.me, gen: this.half.copy.gen });
-    const turn = S.next.indexOf(this.me); if (turn >= 0 && q > TAKE_OVER + 5000 + turn * 4000) this.takeOver();
+    const turn = S.next.indexOf(this.me); if (turn >= 0 && q > TAKE_OVER + 9000 + turn * 4000) this.takeOver();       // without the spare copy the game is lost, so the phone with its key gets time to come back first
   }
   // The phones that have been here longest without dropping out, best first.
   private rank() {
@@ -432,7 +441,7 @@ export class Session {
     const { room } = this;
     if (this.every('tab', 1000) && this.ousted()) return;
     // Just back from being away: someone may have taken over, so ask and listen before carrying on.
-    if (this.doubt) { if (!this.net?.up && t - this.doubt < 6000) { this.doubt = Math.max(this.doubt, t + 800); return; } if (t < this.doubt) return; this.doubt = 0; const ms = this.gap; this.gap = 0; if (ms > 0) room.slept(ms); this.dirty = true; }
+    if (this.doubt) { const real = room.players.some((p: any) => p.on && p.id !== this.me && !this.bots.some(b => b.id === p.id)); if (!this.net?.up && (real || t - this.from < 6000)) { this.doubt = Math.max(this.doubt, t + 800); return; } if (t < this.doubt) return; this.doubt = 0; const ms = this.gap + t - this.from; this.gap = 0; if (ms > 0) room.slept(ms); this.dirty = true; }
     if (this.bots.length) this.play(t);
     room.tick(); if (!this.room) return;
     this.carry(); this.quizSit();

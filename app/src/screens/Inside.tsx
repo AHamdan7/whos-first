@@ -28,7 +28,7 @@ export { QuizIn } from './QuizIn';
 
 /** From the door onwards. The room itself decides what's on screen: this only asks who you are, and says what's wrong. */
 export default function Inside() {
-  const { ask, home, back } = useScreen(), { t } = useT(words), s = useSession(), [how, setHow] = useState<Ask | undefined>(ask), [ready, setReady] = useState(known), [sheet, open] = useState<Open>(null), [keen, setKeen] = useState(false), [choosing, pick] = useState(false), code = useRef('');
+  const { ask, home, back } = useScreen(), { t } = useT(words), s = useSession(), [how, setHow] = useState<Ask | undefined>(ask), [ready, setReady] = useState(known), [sheet, open] = useState<Open>(null), [keen, setKeen] = useState(false), [choosing, pick] = useState(false), code = useRef(''), tried = useRef<Ask>(undefined);
   const begin = (a = how) => {
     setHow(a); if (!a) return home();
     if (a.how === 'link') s.look(me(), a.where);
@@ -49,11 +49,11 @@ export default function Inside() {
     const why = s.trouble; s.clear(); if (why === 'twin') return begin({ how: 'back' }); setKeen(why === 'full' || why === 'out'); if (!typed) begin(how); else if (why !== 'none' && why !== 'wait') s.look(me(), code.current); }} />;
   const phase = s.S?.phase, shelf = () => pick(true);
   useEffect(() => { if (phase === 'game') { pick(false); openWriter(null); } }, [phase]);
-  useEffect(() => () => openWriter(null), []);
+  useEffect(() => () => { openWriter(null); if (s.mode && !s.joined) s.drop(); }, []);       // gone back while it was still looking
   useEffect(() => { if (trying && inn && (phase === 'lobby' || phase === 'final')) { s.leave(); out(); } }, [phase]);       // stopped before it began
   if (s.trouble) return trouble;
   if (inn) return <>{phase === 'game' ? <Room open={open} /> : writing !== null ? <WriterHere fun={writing} close={() => openWriter(null)} /> : choosing ? <Shelf close={() => pick(false)} /> : phase === 'board' ? <Results open={open} shelf={shelf} back={trying ? () => { s.leave(); out(); } : undefined} /> : phase === 'final' ? <Final open={open} /> : <Lobby open={open} shelf={shelf} />}<RoomSheets at={sheet} open={open} out={out} /></>;
-  if (typed && (!s.key || known())) return <JoinCode first={how.how === 'code' ? how.code : undefined} busy={!!s.mode} onBack={out} onCode={where => { code.current = where; s.look(me(), where); }} />;
+  if (typed && (!s.key || known())) return <JoinCode first={how.how === 'code' && tried.current !== how ? how.code : undefined} busy={!!s.mode} onBack={() => { s.drop(); out(); }} onCode={where => { code.current = where; tried.current = how; s.look(me(), where); }} />;
   if (how?.how === 'link' || typed) return <JoinDoor onBack={() => { s.leave(); out(); }} />;
   if (!ready && how?.how !== 'back' && !trying) return <Screen glow onBack={out} title={t('who')}><MeForm act={t(how?.how === 'start' ? 'open' : 'go')} onDone={() => { setReady(true); begin(); }} /></Screen>;
   return <Moment text={t(how?.how === 'back' ? 'backing' : 'opening')} onBack={() => { s.leave(); out(); }} />;

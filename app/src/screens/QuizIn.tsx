@@ -11,7 +11,7 @@ import { useScreen } from './useScreen';
 /** Someone's quiz, in a link that was sent. It says whose and how long, and never what's in it. */
 export function QuizIn() {
   const { ask, home, go } = useScreen(), { t } = useT(words), { color: c } = useTheme(), fun = ask?.how === 'quiz' && ask.fun, data = ask?.how === 'quiz' ? ask.data : '', [z, setZ] = useState<Quiz | 'bad' | null>(null), [kept, keep] = useState(false), host = !!before()?.host && stillIn();
-  useEffect(() => { let on = true; Promise.resolve().then(() => unpack(data)).then(x => playable(x) as Quiz | null).catch(() => null).then(x => { if (on) setZ(x ?? 'bad'); }); return () => { on = false; }; }, [data]);
+  useEffect(() => { let on = true; setZ(null); keep(false); Promise.resolve().then(() => unpack(data)).then(x => playable(x) as Quiz | null).catch(() => null).then(x => { if (on) setZ(x ?? 'bad'); }); return () => { on = false; }; }, [data]);
   if (!z) return <Screen glow onBack={home}><View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.mid }}><Say tone="mut">{t('in.load')}</Say><ActivityIndicator color={c.acc} /></View></Screen>;
   if (z === 'bad') return <Screen glow onBack={home} foot={<Btn onPress={home}>{t('ok')}</Btn>}><Middle><Say kind="h1" center>{t('in.bad')}</Say><Say tone="mut" center>{t('in.badb')}</Say></Middle></Screen>;
   const old = theirs(fun), takes = !kept && old && old.t !== z.t, name = z.name.trim();

@@ -16,9 +16,10 @@ export function turns(G, env) {
 
 // Words get harder and easier as they come, so nobody is stuck on three hard ones in a row.
 const ROAD = [0, 1, 0, 2, 1, 0, 1, 2];
-/** The next word from `list` ([en, ar, kind, level]), by its place in it: not used lately, never twice in one game. `G.had` is this game's. Nothing when there are none left. */
+/** The next word from `list` ([en, ar, kind, level]), by its place in it: not used lately, and not twice in one game unless they run out (one kind of word, many people). `G.had` is this game's. */
 export function nextWord(key, list, G, env, { easy, kinds, lang } = {}) {
-  const want = easy ? 0 : ROAD[G.had.length % ROAD.length], used = env.used[key] ??= [], open = list.map((_, i) => i).filter(i => !G.had.includes(i) && (!kinds?.length || kinds.includes(list[i][2])) && (lang ? list[i][lang === 'ar' ? 1 : 0] : list[i][0] && list[i][1]));
+  const want = easy ? 0 : ROAD[G.had.length % ROAD.length], used = env.used[key] ??= [], all = list.map((_, i) => i).filter(i => (!kinds?.length || kinds.includes(list[i][2])) && (lang ? list[i][lang === 'ar' ? 1 : 0] : list[i][0] && list[i][1]));
+  let open = all.filter(i => !G.had.includes(i)); if (!open.length) { G.had = G.had.slice(-(all.length >> 1)); open = all.filter(i => !G.had.includes(i)); }       // the ones from longest ago
   let left = open.filter(i => !used.includes(i)); if (!left.length) { env.used[key] = used.filter(i => !open.includes(i)); left = open; }
   const at = l => left.filter(i => list[i][3] === l), i = any([want, 1, 0, 2].map(at).find(l => l.length) ?? [], env.rnd); if (i === undefined) return null;
   G.had.push(i); env.used[key].push(i); return i;

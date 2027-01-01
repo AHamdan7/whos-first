@@ -8,18 +8,18 @@ import { random } from './random';
 type Parts = Record<string, string>;
 const uid = () => to64(random(6));
 
-/** On the master's phone. `beat` is called about once a second, and sends only what changed since the last time. */
+/** On the master's phone. The key goes again every few seconds: a page that was opened again has lost it. `beat` is called about once a second, and sends only what changed since the last time. */
 export class Spare {
   gen = ''; holder = ''; keeper = '';
-  private key = new Uint8Array(0); private was: Parts = {}; private n = 0; private ok = 0; private at = 0; private told = false;
+  private key = new Uint8Array(0); private was: Parts = {}; private n = 0; private ok = 0; private at = 0; private told = 0;
   stop() { this.gen = this.holder = this.keeper = ''; }
   /** `two`: the steadiest phones, best first. */
   beat(parts: Parts, two: string[], send: (id: string, m: object) => void) {
     const t = Date.now(); if (two.length < 2) return this.stop();
     if (!this.gen || !two.includes(this.holder) || !two.includes(this.keeper)) {
-      [this.holder, this.keeper] = two; this.gen = uid(); this.key = random(32); this.was = {}; this.n = this.ok = 0; this.told = false;
+      [this.holder, this.keeper] = two; this.gen = uid(); this.key = random(32); this.was = {}; this.n = this.ok = 0; this.told = 0;
     }
-    if (!this.told) send(this.keeper, { k: 'shard', gen: this.gen, key: to64(this.key), holder: this.holder });
+    if (t - this.told > 5000) send(this.keeper, { k: 'shard', gen: this.gen, key: to64(this.key), holder: this.holder });
     const whole = !this.n || this.ok < this.n && t - this.at > 1800, now: Parts = {}; let some = false;      // the last piece never arrived: send everything again
     if (!whole && this.ok < this.n) return;
     for (const k in parts) if (whole || this.was[k] !== parts[k]) { now[k] = parts[k]; some = true; }
@@ -28,7 +28,7 @@ export class Spare {
     this.was = { ...parts }; this.n++; this.at = t;
     send(this.holder, { k: 'copy', gen: this.gen, keeper: this.keeper, n: this.n, ...(whole ? { all: 1 } : {}), b: to64(sealJson(this.key, { now, gone })) });
   }
-  heard(id: string, m: any) { if (m.gen !== this.gen) return; if (m.key && id === this.keeper) this.told = true; else if (m.n === this.n && id === this.holder) this.ok = m.n; }
+  heard(id: string, m: any) { if (m.gen !== this.gen) return; if (m.key && id === this.keeper) this.told = Date.now(); else if (m.n === this.n && id === this.holder) this.ok = m.n; }
 }
 
 /** On everyone else's phone: the locked copy, or the key to somebody else's. */

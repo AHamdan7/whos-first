@@ -55,7 +55,7 @@ function Menu({ open }: { open(at: Open): void }) {
       {room && <View style={{ gap: space.small }}><Say bold>{t('pace')}</Say><Seg<Pace> label={t('pace')} of={(['calm', 'normal', 'quick'] as const).map(k => ({ k, label: t(`pace.${k}`) }))} at={room.pace as Pace} onPick={k => set(() => { room.pace = k; })} /></View>}
       {room && !demo && <Card rows>
         <Toggle title={t('lock')} sub={t('lock.s')} on={room.lock} onChange={v => set(() => { room.lock = v; })} />
-        <Toggle title={t('test')} sub={t('test.s')} on={room.test} onChange={v => set(() => { room.test = v; })} />
+        <Toggle title={t('test')} sub={t('test.s')} on={room.test} onChange={v => set(() => { room.test = room.trying = v; })} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.small, paddingStart: 18, paddingEnd: 10, paddingVertical: 10 }}><View style={{ flexGrow: 1, flexBasis: 130 }}><Say kind="h3">{t('bots')}</Say><Say kind="meta" tone="mut">{t('bots.s')}</Say></View><Stepper n={s.bots.length} max={Math.min(9, 15 - S.players.length + s.bots.length)} less={`${t('fewer')}, ${t('bots')}`} plus={`${t('another')}, ${t('bots')}`} onChange={n => s.pretend(n)} /></View>
       </Card>}
       <Hear />
@@ -90,7 +90,7 @@ function One({ id, open }: { id: string; open(at: Open): void }) {
       <View style={{ alignItems: 'center' }}><Face p={p} size={88} ring away={!p.on} /></View>
       {teams.length > 0 && <View style={{ gap: 4 }}><Say bold>{t('p.team')}</Say><Chips>{teams.map(x => <Chip key={x.id} on={p.team === x.id} onPress={() => s.room ? s.room.setTeam(id, x.id) : s.act({ team: x.id }, 'team')}>{x.name}</Chip>)}</Chips></View>}
       {boss ? <>{p.on && !bot && <Card rows><Row start={<Icon name="crown" />} title={t('p.crown', { name: p.name })} sub={t('p.crown.s')} onPress={() => { s.crown(id); open(null); }} /></Card>}
-        <Btn kind="danger" onPress={() => { if (bot) s.bots.splice(s.bots.findIndex(b => b.id === id), 1); s.kick(id); open(null); }}>{t('p.out', { name: p.name })}</Btn></>
+        <Btn kind="danger" onPress={() => { s.kick(id); open(null); }}>{t('p.out', { name: p.name })}</Btn></>
         : <Btn kind="quiet" icon="edit" onPress={() => open('me')}>{t('me.t')}</Btn>}
     </>
   );

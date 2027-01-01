@@ -5,6 +5,7 @@ export const en = {
   'join': 'Join a game', 'host': 'Host a night', 'alone': 'Play on your own',
   'back': 'Back to {name}’s room', 'back.any': 'Back to the room', 'back.mine': 'Back to your room', 'back.code': 'Code {code}',
   'you': 'You', 'moved': 'Welcome back! Your name and scores came with you', 'moved.name': 'Welcome back! We remember you',
+  'lost': 'This page didn’t open', 'lost.b': 'The connection may be weak. Nothing you did is lost.', 'lost.go': 'Try again', 'lost.home': 'Go home',
 };
 export const ar: Record<keyof typeof en, string> = {
   'hi.am': 'صباح الخير', 'hi.pm': 'مساء الخير', 'hi.eve': 'مساء الخير', 'hi.name': '{hi}، {name}',
@@ -12,4 +13,5 @@ export const ar: Record<keyof typeof en, string> = {
   'join': 'انضم إلى لعبة', 'host': 'استضف ليلة ألعاب', 'alone': 'العب وحدك',
   'back': 'العودة إلى غرفة {name}', 'back.any': 'العودة إلى الغرفة', 'back.mine': 'العودة إلى غرفتك', 'back.code': 'الرمز {code}',
   'you': 'أنت', 'moved': 'أهلاً بعودتك! اسمك ونقاطك انتقلت معك', 'moved.name': 'أهلاً بعودتك! ما زلنا نذكرك',
+  'lost': 'لم تُفتح هذه الصفحة', 'lost.b': 'قد يكون الاتصال ضعيفاً. لم يضِع شيء مما فعلته.', 'lost.go': 'حاول مرة أخرى', 'lost.home': 'الصفحة الرئيسية',
 };

@@ -23,14 +23,14 @@ export function Room({ open }: { open(at: Open): void }) {
 }
 
 function Playing({ game, menu, extra }: { game: Game; menu(): void; extra?: ReactNode }) {
-  const s = useSession(), S = s.S!, [look, setLook] = useState<number | null>(null), [behind, back] = useState<ReactNode>(null), g = game.see ? game.see(S.g!, s.me, look) : S.g!, { t } = useT(words), { t: n } = useT(game.words), { dark } = useTheme(), Play = useMemo(() => game.Screen ?? late(game), [game]), me = s.me;
+  const s = useSession(), S = s.S!, [look, setLook] = useState<number | null>(null), [behind, back] = useState<ReactNode>(null), g = game.see ? game.see(S.g!, s.me, look) : S.g!, { t } = useT(words), { t: n } = useT(game.words), { dark } = useTheme(), [tries, retry] = useState(0), Play = useMemo(() => game.Screen ?? late(game), [game, tries]), me = s.me;
   const props: GameProps = { S: S as GameProps['S'], g, dark, me, role: s.role, mine: s.mine, boss: s.isMaster, act: (a, slot) => s.act(a, slot), now: s.now, out: () => s.clock.err, look, setLook, back }, key = `${g.tok.split('.')[1]}.${game.keep ? game.keep(g) : g.round + g.step}`;
   useTicks(g, game.due ? game.due(g, s.me) : !g.got.includes(s.me));
   return (
     <Screen tone="room" glow={!game.table && !behind} behind={game.table ? <TableFloor /> : behind}>
       <View style={{ gap: space.small, zIndex: 10 }}><TopBar game={n(g.title ?? 'name', { n: g.n ?? 0 })} round={g.round} of={g.of} clock={g.timed && g.step !== 'best' ? { end: g.end, dur: g.dur, paused: g.paused, left: g.left } : null} now={s.now} onMenu={menu} extra={extra} /><RoomLine /></View>
       <View style={{ flex: 1, gap: space.gap }}>
-        {g.paused ? <Paused /> : <Guard key={key} t={t}><Suspense fallback={<Coming />}><Play {...props} /></Suspense></Guard>}
+        {g.paused ? <Paused /> : <Guard key={key} t={t} again={() => retry(n => n + 1)}><Suspense fallback={<Coming />}><Play {...props} /></Suspense></Guard>}
       </View>
       {s.role === 'watcher' && <Watching />}
     </Screen>
@@ -62,13 +62,13 @@ function useTicks(g: GameProps['g'], due: boolean) {
 }
 
 /** If a game breaks on one phone, that phone gets a button to put it right, and nobody else notices. */
-class Guard extends Component<{ children: ReactNode; t: (k: 'oops' | 'oops.b' | 'oops.go') => string }, { bad: boolean }> {
+class Guard extends Component<{ children: ReactNode; t: (k: 'oops' | 'oops.b' | 'oops.go') => string; /** Something that failed to arrive is fetched anew. */ again(): void }, { bad: boolean }> {
   state = { bad: false };
   static getDerivedStateFromError = () => ({ bad: true });
   componentDidCatch(e: unknown) { console.error(e); }
   render() {
     if (!this.state.bad) return this.props.children; const { t } = this.props;
-    return <><Now state="wait">{t('oops')}</Now><View style={{ flex: 1, justifyContent: 'center', gap: space.mid }}><Say tone="mut" center>{t('oops.b')}</Say><Btn icon="again" onPress={() => this.setState({ bad: false })}>{t('oops.go')}</Btn></View></>;
+    return <><Now state="wait">{t('oops')}</Now><View style={{ flex: 1, justifyContent: 'center', gap: space.mid }}><Say tone="mut" center>{t('oops.b')}</Say><Btn icon="again" onPress={() => { this.props.again(); this.setState({ bad: false }); }}>{t('oops.go')}</Btn></View></>;
   }
 }
 /** A game this copy of the app doesn't know: someone has an older one open. */

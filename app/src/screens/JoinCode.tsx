@@ -13,7 +13,7 @@ export function JoinCode({ onCode, onBack, busy, first }: { onCode(where: string
   const { t, L } = useT(words), { color: c } = useTheme(), [text, setText] = useState(''), [on, setOn] = useState(false), [scan, setScan] = useState(false), [bad, setBad] = useState(''), box = useRef<TextInputInstance>(null);
   const take = (s: string) => { setBad(''); if (readInvite(s)) return onCode(s); const d = digits(s); setText(d); if (d.length === 6 && d !== text) { box.current?.blur(); onCode(d); } };
   useEffect(() => { if (first) take(first); }, [first]);
-  const paste = async () => { let s = ''; try { s = await Clipboard.getStringAsync(); } catch { /* not allowed: say so below */ } readInvite(s) || digits(s).length === 6 && s.trim().length < 9 ? take(s) : setBad(t('paste.no')); };
+  const paste = async () => { let s = ''; try { s = await Clipboard.getStringAsync(); } catch { /* not allowed: say so below */ } readInvite(s) || s.replace(/[\s\u2066-\u2069]/g, '').length === 6 && digits(s).length === 6 ? take(s) : setBad(t('paste.no')); };
   return (
     <Screen glow onBack={onBack} title={t('code.t')}>
       <View style={{ gap: space.mid }}>

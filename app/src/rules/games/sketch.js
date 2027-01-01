@@ -39,6 +39,7 @@ export const sketch = {
     if (G.right.length) env.stat(G.art, 'sketch', 1);
     return 9000;
   },
+  early: { sketch: 'reveal' },
   next: G => ({ choose: 'sketch', sketch: 'reveal', reveal: 'round' })[G.step],
   played: (G, id) => id !== G.art || G.step === 'sketch',
   tick(G, env) { if (G.step !== 'sketch') return false; const f = env.left / (G.secs * 1000), h = f < .25 ? 2 : f < .5 ? 1 : 0, open = G.open || env.left <= STEAL; if (h <= G.h && open === G.open) return false; G.h = Math.max(h, G.h); G.open = open; return true; },

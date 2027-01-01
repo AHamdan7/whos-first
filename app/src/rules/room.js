@@ -57,7 +57,7 @@ export class Room {
   // Gone for good, rather than just out of sight: they don't keep a place in a game that hasn't begun.
   leave(id) { if (this.step === 'who') for (const l of [this.G.yes, this.G.no]) if (l.includes(id)) l.splice(l.indexOf(id), 1); this.away(id); }
   away(id) { const p = this.players.find(p => p.id === id); if (p?.on) { p.on = false; this.touch(); } }
-  remove(id) { const p = this.players.find(p => p.id === id); if (p) this.gone[id] = p.name; this.players = this.players.filter(p => p.id !== id); delete this.wish[id]; delete this.baby[id]; dropSeat(this.G?.seats, id); for (const l of [this.G?.sit, this.G?.yes, this.G?.no, this.first]) if (l?.includes(id)) l.splice(l.indexOf(id), 1); this.touch(); }
+  remove(id) { const p = this.players.find(p => p.id === id); if (p) this.gone[id] = p.name; this.players = this.players.filter(p => p.id !== id); delete this.wish[id]; delete this.baby[id]; dropSeat(this.G?.seats, id); if (this.G?.pts) delete this.G.pts[id]; for (const l of [this.G?.sit, this.G?.yes, this.G?.no, this.first]) if (l?.includes(id)) l.splice(l.indexOf(id), 1); this.touch(); }
 
   letBack(id) { delete this.gone[id]; this.touch(); }
 
@@ -131,7 +131,7 @@ export class Room {
     if (key === 'family') { const quiz = fun ? this.vq : this.fq; if (!quiz) return false; cfg = { quiz, read: cfg.read, secs: cfg.secs, gap: cfg.gap }; }
     if (key === 'baby') { const photos = this.photos().filter(x => !cfg.lack?.includes(x.p)); if (photos.length < (this.test ? 1 : 2)) return false; cfg = { ...cfg, photos }; }
     this.wish = {}; this.titles = null; this.played[id] = (this.played[id] ?? 0) + 1;
-    this.G = { id: key, round: 1, pts: {}, in: {}, sit: this.players.map(p => p.id).filter(x => !ids.includes(x)), ...(full.length ? { full } : {}) };
+    this.G = { id: key, round: 1, ...(this.test ? { test: 1 } : {}), pts: {}, in: {}, sit: this.players.map(p => p.id).filter(x => !ids.includes(x)), ...(full.length ? { full } : {}) };
     Object.assign(this.G, logic.init(cfg, this.env), fun ? { fun: 1 } : {});
     const how = logic.seats?.(cfg); this.how = how && { ...how, want: cfg.sides | 0, mix: !!cfg.mix }; if (how) this.G.seats = this.sides(this.how.mix, this.step === 'who');
     return true;
@@ -183,7 +183,7 @@ export class Room {
     // While the rules are on screen, sides can be reshuffled by the master, and anyone can offer to give the clues or be captain.
     if (this.G.step === 'intro' && this.G.seats) {
       const s = this.G.seats[seatOf(this.G.seats, id)];
-      if (a.mix && id === this.hostId) { this.G.seats = this.sides(a.mix > 1); this.touch(); return true; }
+      if (a.mix && id === this.hostId) { this.G.seats = this.sides(a.mix > 1, true); this.touch(); return true; }
       if (s && (a.role === 'giver' || a.role === 'cap')) { s[a.role] = id; this.touch(); return true; }
     }
     let r = this.G.step === 'intro' ? (a.ok ? 'in' : false) : this.logic.act(this.G, id, a, this.env);
@@ -229,6 +229,8 @@ export class Room {
   finishGame() {
     const { G, logic } = this;
     if (!G) return; if (G.step === 'who' || G.step === 'intro') return this.cancel();
+    // Ended early, points so far are kept: `early` says which step would have added them up.
+    const sum = logic.early?.[G.step]; if (sum) { G.step = sum; logic.enter(G, sum, this.env); }
     logic.stats?.(G, this.env);
     const max = Math.max(0, ...Object.values(G.pts)), gain = {};
     if (max > 0) for (const p of this.players) if (G.pts[p.id]) { gain[p.id] = Math.round(G.pts[p.id] / max * logic.cap); p.pts += gain[p.id]; }
@@ -241,7 +243,7 @@ export class Room {
     const own = G.id === 'family' && G.round >= G.of && !this.test && this[G.fun ? 'vq' : 'fq']; if (own) own.done = 1;      // played to the end: another one may take its place
     const teams = this.teamsOn ? teamList(this.places) : [], tm = {};
     for (const p of this.players) { const x = teams.find(x => x.id === p.team); if (x) tm[p.id] = [x.c, x.n]; }
-    if (max > 0) this.night.push({ id: G.id, gain, win, cap: logic.cap, t: Date.now(), in: this.players.map(p => p.id).filter(id => G.in[id] || gain[id]), ...(this.test || alone ? { x: 1 } : {}), ...(Object.keys(tm).length ? { tm } : {}) });
+    if (max > 0) this.night.push({ id: G.id, gain, win, cap: logic.cap, t: Date.now(), in: this.players.map(p => p.id).filter(id => G.in[id] || gain[id]), ...(this.test || G.test || alone ? { x: 1 } : {}), ...(Object.keys(tm).length ? { tm } : {}) });
     this.G = null; this.step = ''; this.endAt = 0; this.paused = false; this.phase = 'board'; this.tv++;
     this.touch();
   }
@@ -269,7 +271,7 @@ export class Room {
   timer() { return this.paused ? this.left : this.endAt ? Math.max(0, this.endAt - this.now()) : 0; }
   pub() {
     const s = { epoch: this.epoch, host: this.hostId, owner: this.owner, next: this.next, seq: this.seq, phase: this.phase, lock: this.lock, pace: this.pace, nightId: this.nightId, started: this.started,
-      players: this.players.map(({ id, name, av, ph, on, pts, team }) => ({ id, name, av, ...(ph ? { ph } : {}), on, pts, ...(this.teamsOn && team ? { team } : {}) })), teams: this.teamsOn && this.places.length ? this.places : null, wish: this.wish, night: this.night, last: this.last, stats: this.stats, titles: this.titles, fam: this.fam, played: this.played, first: this.first, quiz: this.about(this.fq, this.have), votes: this.about(this.vq, this.vhave), test: this.test };
+      players: this.players.map(({ id, name, av, ph, on, pts, team }) => ({ id, name, av, ...(ph ? { ph } : {}), on, pts, ...(this.teamsOn && team ? { team } : {}) })), teams: this.teamsOn && this.places.length ? this.places : null, wish: this.wish, night: this.night, last: this.last, stats: this.stats, out: this.gone, titles: this.titles, fam: this.fam, played: this.played, first: this.first, quiz: this.about(this.fq, this.have), votes: this.about(this.vq, this.vhave), test: this.test };
     if (this.G) s.g = { ...(this.G.step === 'who' ? { yes: this.G.yes, no: this.G.no, min: this.G.min, max: this.G.max, again: !!this.G.again, note: this.logic.note?.(this.cfg, this.G.yes.length) ?? undefined } : this.G.step === 'intro' ? { cats: this.G.cats, capped: this.G.who === 'cap' } : this.logic.view(this.G, this.env)), id: this.G.id, round: this.G.round, of: this.G.of, step: this.G.step,
       tok: this.tok, tv: this.tv, left: this.timer(), end: this.paused ? 0 : this.endAt, dur: this.dur, timed: !!this.dur, paused: this.paused, got: this.got, sit: this.G.sit, late: !!this.logic.late && this.step !== 'who' && !this.G.shut, ...(this.G.full ? { full: this.G.full } : {}), ...(this.G.fun ? { fun: 1 } : {}), ...(this.G.seats ? { seats: this.G.seats } : {}), ...(this.logic.secret ? { pv: this.notes() } : {}) };
     const b = this.photos(); if (b.length) s.baby = { pics: b.map(x => x.p).sort() };
@@ -302,7 +304,7 @@ export class Room {
   // The jump of 20 means the old master's phone gives way when it wakes up, even if it refreshes a few times.
   static takeOver(s, hostId, opts) {
     const r = new Room({ ...opts, hostId });
-    Object.assign(r, { epoch: s.epoch + 20, seq: s.seq + 1, nightId: s.nightId, started: s.started, lock: s.lock, pace: s.pace, night: s.night ?? [], stats: s.stats ?? {}, last: s.last, titles: s.titles, fam: s.fam ?? null, played: s.played ?? {}, first: s.first ?? [], owner: s.owner ?? hostId, test: !!s.test, teamsOn: !!s.teams, places: s.teams ?? [], tmem: Object.fromEntries(s.players.filter(p => p.team).map(p => [norm(p.name), p.team])),
+    Object.assign(r, { epoch: s.epoch + 20, seq: s.seq + 1, nightId: s.nightId, started: s.started, lock: s.lock, pace: s.pace, night: s.night ?? [], stats: s.stats ?? {}, last: s.last, titles: s.titles, fam: s.fam ?? null, played: s.played ?? {}, first: s.first ?? [], owner: s.owner ?? hostId, test: !!s.test, gone: { ...s.out }, teamsOn: !!s.teams, places: s.teams ?? [], tmem: Object.fromEntries(s.players.filter(p => p.team).map(p => [norm(p.name), p.team])),
       players: s.players.map(p => ({ ...p, on: p.on && (p.id !== s.host || p.id === hostId) })), phase: s.phase === 'game' ? (s.night?.length ? 'board' : 'lobby') : s.phase });
     for (const p of r.players) r.seen[p.id] = r.now();
     return r;

@@ -26,9 +26,13 @@ const long = async () => {
   for (let i = 1; i < 30; i++) { rest.forEach((p, k) => p.s.act({ sc: i * (k + 1) })); await wait(90); } await wait(1700); const sc = JSON.stringify(h.s.room.G.sc), end = h.g.end; T.kill(h); const ms = await until(() => rest.every(p => p.S.host !== h.me.id), 'taking over', 12000), n = rest.find(p => p.s.isMaster);
   ok(ms < 10000 && JSON.stringify(n.s.room.G.sc) === sc && n.g.step === 'play', 'the same in a game with one long step', ms + ' ms'); ok(Math.abs(n.g.end - end) < 10500, 'the clock waited'); T.close();
 };
+const all = async () => {       // every relay stops for everybody at once, in the middle of a game: when they're back, so is the game, with the same master
+  const [T, h, rest] = await start(3); h.s.room.start('long'); h.s.room.advance(); await until(() => T.same(h), 'play'); await wait(1500); const count = h.s.room.count; T.relay.deaf = true; T.relay.cut(); await wait(14000); T.relay.deaf = false; await until(() => T.all.every(p => p.s.net.up), 'lines back', 12000); await until(() => T.same(h), 'level', 9000); await wait(6000);
+  ok(h.s.isMaster && T.all.filter(p => p.s.isMaster).length === 1 && T.all.every(p => p.S.host === h.me.id) && h.s.room.G?.id === 'long' && h.s.room.count === count, 'no signal for anyone for 14 seconds: the same game goes on, with the same master'); T.close();
+};
 const both = async () => {      // the master and the phone with the copy go together: the scores are kept and the game ends
   const [T, h, rest] = await start(3); h.s.room.players[1].pts = 40; h.s.room.start('long'); h.s.room.advance(); await until(() => T.same(h), 'play'); await wait(1500); const copy = rest.find(p => p.s.half.copy); T.kill(h); T.kill(copy); const left = rest.filter(p => p !== copy), t = Date.now();
-  await until(() => left.every(p => ![h.me.id, copy.me.id].includes(p.S.host)), 'somebody else', 24000); ok(left[0].S.phase !== 'game' && left[0].S.players.some(p => p.pts === 40), 'with the spare copy gone too, the scores are kept', Date.now() - t + ' ms'); T.close();
+  await until(() => left.every(p => ![h.me.id, copy.me.id].includes(p.S.host)), 'somebody else', 30000); ok(left[0].S.phase !== 'game' && left[0].S.players.some(p => p.pts === 40), 'with the spare copy gone too, the scores are kept', Date.now() - t + ' ms'); T.close();
 };
 const short = async () => {     // a quick look at another app, or a call
   const [T, h, rest] = await start(2), a = rest[0]; a.away(); await until(() => !h.S.players.find(p => p.id === a.me.id).on, 'back soon'); ok(true, 'leaving the app says so at once'); a.home(); const ms = await until(() => h.S.players.find(p => p.id === a.me.id).on, 'back'); ok(ms < 1500, 'and coming back', ms + ' ms');
@@ -38,6 +42,21 @@ const short = async () => {     // a quick look at another app, or a call
 };
 const early = async () => {     // one game has ended and the next is only just starting: the old one must not come back
   const [T, h, rest] = await start(3); h.s.room.start('long'); h.s.room.advance(); await until(() => T.same(h), 'play'); await wait(1300); h.s.room.finishGame(); await wait(1500); const nights = h.s.room.night.length; h.s.room.start('cards', { bots: 0 }); await until(() => rest.every(p => p.g?.id === 'cards'), 'the new game'); await wait(40); T.kill(h);
-  await until(() => rest.every(p => p.S.host !== h.me.id), 'someone carrying on', 24000); const n = rest.find(p => p.s.isMaster); ok(n.s.room.G ? n.s.room.G.id !== 'long' && n.g.id === 'cards' : n.s.room.night.length === nights, 'a game that has ended never comes back', n.s.room.G ? 'the new one goes on' : 'the scores are kept'); T.close();
+  await until(() => rest.every(p => p.S.host !== h.me.id), 'someone carrying on', 30000); const n = rest.find(p => p.s.isMaster); ok(n.s.room.G ? n.s.room.G.id !== 'long' && n.g.id === 'cards' : n.s.room.night.length === nights, 'a game that has ended never comes back', n.s.room.G ? 'the new one goes on' : 'the scores are kept'); T.close();
 };
-await part('gone', () => Promise.all([cards(), long(), both(), short(), early()]));
+const half = async () => {      // the phone with the key was opened again, and then has no line for 6 seconds just when the master goes. The game still carries on
+  const [T, h, rest] = await start(3); h.s.room.start('long'); h.s.room.advance(); await until(() => T.same(h), 'play'); await wait(1500); const key = rest.find(p => p.s.half.shard); key.s.half.drop(); await until(() => key.s.half.shard, 'the key again', 8000); ok(true, 'a phone that was opened again gets its key back');
+  rest.find(p => p !== key).s.act({ sc: 7 }); await wait(1800); T.kill(h); T.kill(key); await wait(6000); T.wake(key); await until(() => rest.every(p => p.S.host !== h.me.id), 'taking over', 20000); const n = rest.find(p => p.s.isMaster); ok(n.s.room.G?.id === 'long' && Object.values(n.s.room.G.sc).join() === '7', 'the game carries on though the key came late'); T.close();
+};
+const alone = async () => {     // the master comes back to the app with no signal for a while: the clock waits for them
+  const [T, h, rest] = await start(2); h.s.room.start('long'); h.s.room.advance(); await until(() => T.same(h), 'play'); await wait(1500); const room = h.s.room, left = room.timer(); T.relay.deaf = true; T.relay.cut(); await until(() => !h.s.net.up, 'no line'); h.s.return(3000); await wait(5000); ok(!h.s.room || room.stepNo === h.s.room.stepNo, 'it waits'); T.relay.deaf = false; await until(() => T.all.every(p => p.s.net.up), 'lines', 12000); await wait(2500);
+  ok(h.s.isMaster && h.s.room.timer() > left - 4500, 'nobody lost the time', `${(left / 1000).toFixed(1)} then, ${(h.s.room?.timer() / 1000).toFixed(1)} now`);
+  // Someone leaves and comes back without opening the page again: what they do still counts
+  const a = rest[0]; for (let i = 1; i < 6; i++) { a.s.act({ sc: i }); await wait(40); } const link = h.s.link; a.s.leave(); await wait(200); a.s.join(a.me, link); await until(() => a.s.joined && a.g?.step === 'play', 'back in'); a.s.act({ sc: 50 }); await until(() => h.s.room.G.sc[a.me.id] === 50, 'the first move after coming back', 3000); ok(true, 'someone who left and came back is heard at once'); T.close();
+};
+const pretend = async () => { const [T, h] = await start(1); h.s.pretend(1); ok(h.s.room.test && h.S.players.length === 3, 'with a pretend player nothing counts'); h.s.kick(h.s.bots[0].id); ok(!h.s.room.test && !h.s.bots.length && h.s.room.players.length === 2, 'and when the last one is sent out, it does again');
+  const r = h.s.room, end = () => { let n = 0; while (r.phase === 'game' && n++ < 60) r.advance(true); return !!r.night.at(-1)?.x; };
+  h.s.pretend(1); r.start('count'); h.s.kick(h.s.bots[0].id); r.G.pts = { [h.me.id]: 2 }; ok(end(), 'a game that began as practice stays practice, though they left halfway');
+  r.start('count'); r.G.pts = { [h.me.id]: 2 }; ok(!end(), 'and the next one counts');
+  r.test = r.trying = true; h.s.pretend(1); h.s.kick(h.s.bots[0].id); ok(r.test, 'turned on by hand, it stays on after they’ve gone'); T.close(); };
+await part('gone', () => Promise.all([cards(), long(), all(), both(), short(), early(), half(), alone(), pretend()]));

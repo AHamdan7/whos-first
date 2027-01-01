@@ -31,6 +31,7 @@ export const charades = {
     if (hit.length) env.stat(G.up, 'mime', hit.length); for (const x of hit) if (x.by) env.stat(x.by, 'ear', 1);
     return 12000;
   },
+  early: { act: 'sum', late: 'sum' },
   next: G => G.step === 'ready' ? G.w === null && G.n ? 'sum' : 'act' : G.step === 'act' ? G.wait ? 'late' : 'sum' : G.step === 'late' ? 'sum' : 'round',
   // The actor's phone is gone: whatever they did counts, or their turn is given back for later.
   tick(G, env) {

@@ -41,3 +41,4 @@ test('leaving early can’t win, and being ahead isn’t having played less', ()
   const g = { seed: { h: [0, 3, 6] }, cfg: { holes: 3 } }, cfg = g.cfg; assert.equal(course.unfinished(5, 4, cfg, [1, 0, 0, 2]), 3 + 16); assert.equal(course.unfinished(0, 0, cfg), 24); assert.equal(course.unfinished(7, 7, cfg, [3, 0, 0, 0]), 7);
   const one = course.so(3, 3, [1, 0, 0, 0], g), all = course.so(6, 6, true, g); assert.ok(all.worth > one.worth); assert.equal(one.show, '\u200e+1'); assert.equal(all.show, '\u200e−1'); assert.deepEqual(one.at, [2, 3]);
 });
+test('nobody finished a hole: nobody gets points', async () => { const { Room } = await import('../../src/rules/room.js'), room = new Room({ hostId: 'a', now: () => 1e6 }); for (const id of 'abc') room.join({ id, name: id, av: 1 }); room.start('golf'); room.advance(); for (const id of 'abc') room.act(id, room.tok, { sc: 1, n: 1 }); room.finishGame(); assert.equal(room.night.length, 0); assert.deepEqual(room.last.win, []); });

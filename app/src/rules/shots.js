@@ -17,6 +17,14 @@ export function sport(course) {
   const mine = (G, id) => G.p[id] ??= { sc: 0, n: 0 };
   /** The score that counts in the end, whether or not they got there. */
   const last = (G, id) => { const p = G.p[id]; return p?.done && !p.cut ? p.sc : course.unfinished ? course.unfinished(p?.sc ?? 0, p?.n ?? 0, cfgOf(G), p?.at) : p?.sc ?? 0; };
+  /** Adds the scores up, once. */
+  const total = (G, env) => {
+    if (G.sum) return; G.sum = {}; for (const id of new Set([...Object.keys(G.p), ...env.on])) if (!G.sit.includes(id)) G.sum[id] = last(G, id);
+    const all = Object.entries(G.sum).filter(([id]) => G.p[id]?.n), best = course.lower ? Math.min(...all.map(x => x[1])) : Math.max(0, ...all.map(x => x[1]));
+    if (course.lower && best >= top(G.cfg)) return;       // nobody finished anything
+    // Where the fewest wins, points come from how far off the best someone is: none at the worst there can be.
+    for (const [id, sc] of all) { const pts = course.lower ? Math.round(100 * (1 - (sc - best) / Math.max(1, top(G.cfg) - best))) : sc; if (pts > 0) add(G, id, pts); if (sc === best && sc > 0) env.stat(id, course.id, 1); }
+  };
   return {
     min: 1, max: 15, mins: course.mins ?? 3, cap: course.cap ?? 50, first: 'play', paced: [], grace: 1500, titles: course.titles,
     /** Scores go out together, once a second, not each time somebody sends one. */
@@ -26,14 +34,9 @@ export function sport(course) {
     init(cfg, env) { const c = course.clean?.(cfg) ?? {}; return { of: 1, cfg: c, seed: course.seed(env.rnd, c), p: {}, best: null, path: null, start: 0, end: 0, more: 0, told: 0, news: 0 }; },
     enter(G, step, env) {
       if (step === 'play') { const ms = time(G.cfg); G.start = env.now + LEAD; G.end = env.now + LEAD + ms + SPARE; G.more = env.added; for (const id of env.on) mine(G, id); return LEAD + ms + SPARE; }
-      if (!G.sum) {
-        G.sum = {}; for (const id of new Set([...Object.keys(G.p), ...env.on])) if (!G.sit.includes(id)) G.sum[id] = last(G, id);
-        const all = Object.entries(G.sum).filter(([id]) => G.p[id]?.n), best = course.lower ? Math.min(...all.map(x => x[1])) : Math.max(0, ...all.map(x => x[1]));
-        // Where the fewest wins, points come from how far off the best someone is: none at the worst there can be.
-        for (const [id, sc] of all) { const pts = course.lower ? Math.round(100 * (1 - (sc - best) / Math.max(1, top(G.cfg) - best))) : sc; if (pts > 0) add(G, id, pts); if (sc === best && sc > 0) env.stat(id, course.id, 1); }
-      }
-      return G.path ? REPLAY : 2600;       // the way it went may still be on its way
+      total(G, env); return G.path ? REPLAY : 2600;       // the way it went may still be on its way
     },
+    /** Also when there was no best shot to show. */ early: { play: 'best' },
     // A best shot is worth showing, if there is one.
     next: G => G.step === 'play' && G.best?.v > 0 ? 'best' : 'round',
     tick(G, env) {

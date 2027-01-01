@@ -36,6 +36,7 @@ export const letters = {
     }
     return 'round';
   },
+  early: { check: 'tally' },
   text: (G, c, id) => (G.ans[id]?.[c] ?? '').trim(),
   played(G, id) { return G.cats.some(c => this.text(G, c, id)); },
   rows(G, c) { return Object.keys(G.ans).filter(id => this.text(G, c, id)); },

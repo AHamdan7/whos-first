@@ -31,6 +31,12 @@ export function Home() {
   );
 }
 
+/** When the rest of the app didn't arrive, or a page broke. */
+export function Lost({ again }: { again(): void }) {
+  const { t } = useT(words), { home } = useScreen();
+  return <Screen glow onBack={home} foot={<><Btn icon="again" onPress={again}>{t('lost.go')}</Btn><Btn kind="quiet" onPress={home}>{t('lost.home')}</Btn></>}><View accessibilityLiveRegion="polite" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.gap }}><Say kind="h1" center>{t('lost')}</Say><Say tone="mut" center>{t('lost.b')}</Say></View></Screen>;
+}
+
 /** The other language, by its own name, for whoever's phone guessed wrong. */
 export function Speak({ to }: { to: 'en' | 'ar' }) {
   const { color: c } = useTheme(), { t } = useT();
