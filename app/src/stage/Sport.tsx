@@ -14,11 +14,11 @@ import { inOrder, LiveScores, Standings } from './Scores';
 import type { Box, Hud, Play, World } from './World';
 import * as words from './words';
 
-export type Course = { id: string; secs: number | ((cfg: any) => number); shots: number | null; max: number; lower?: boolean; add(l: number[], cfg: any): number; show(sc: number): string | number; done?(l: number[], cfg: any): boolean };
+export type Course = { id: string; secs: number | ((cfg: any) => number); shots: number | null; max: number | ((cfg: any) => number); lower?: boolean; /** While they play, if the score alone doesn't say how well someone is doing: how good it is, how it's written, and how far they are. `at`: where they last said they were, or true when they've finished. */ so?(sc: number, n: number, at: number[] | true | undefined, g: GameProps['g']): { worth: number; show: string; at: number[] } | null; /** Where I am, from my shots. */ place?(l: number[], cfg: any): number[]; add(l: number[], cfg: any): number; show(sc: number): string | number; done?(l: number[], cfg: any): boolean };
 /** What a sport adds under the scene. `hud` is what its scene last said. */
 export type Under = ComponentType<{ hud: Hud; list: number[]; g: GameProps['g']; total: number }>;
 type Props = GameProps & { course: Course; /** The part that draws, which is fetched only when it's needed. */ kit: All; World: new (p: Play) => World; words: { en: Record<string, Phrase>; ar: Record<string, Phrase> }; Under?: Under; /** And above it, like a score sheet. */ Over?: Under; /** The sounds it uses, so the first isn't late. */ sounds?: Parameters<typeof prepare>[0]; /** What the best shot was worth, in words. */ best?(v: number, t: (k: string, a?: Record<string, string | number>) => string): string };
-type Kept = { k: string; list: number[]; n: number; best: number; path?: Path; sent?: boolean };
+type Kept = { k: string; list: number[]; n: number; best: number; path?: Path; sent?: boolean; mark?: number[] };
 const web = Platform.OS === 'web';
 /** A phone that can't draw the scene says so, and its owner watches the scores. The game goes on. */
 class Hold extends Component<{ bad(): void; children: ReactNode }> { state = { bad: false }; static getDerivedStateFromError() { return { bad: true }; } componentDidCatch() { this.props.bad(); } render() { return this.state.bad ? null : this.props.children; } }
@@ -35,10 +35,10 @@ export function Sport(props: Props) {
   const live = useRef<Play>(null!), last = useRef(0), later = useRef<ReturnType<typeof setTimeout>>(undefined), sent = useRef(0), at = useRef<number[] | undefined>(undefined), gap = 1000 + S.players.length * 100;
   const send = () => { clearTimeout(later.current); later.current = undefined; last.current = Date.now(); const { list, n } = kept.current; if (n > sent.current || at.current) { sent.current = n; act({ sc: course.add(list, g.cfg), n, ...at.current && { at: at.current } }, 'sc'); at.current = undefined; } };
   const soon = () => { later.current ??= setTimeout(send, Math.max(0, last.current + gap - Date.now())); };      // totals, and not more than one a second
-  const end = (cut: boolean) => { const q = kept.current; if (q.sent) return; q.sent = true; clearTimeout(later.current); store.set('shots', q); act({ end: course.add(q.list, g.cfg), n: q.n, best: q.best, ...cut && { cut: 1 } }, 'sc'); draw(); };
+  const end = (cut: boolean) => { const q = kept.current; if (q.sent) return; q.sent = true; clearTimeout(later.current); store.set('shots', q); act({ end: course.add(q.list, g.cfg), n: q.n, best: q.best, ...cut && { cut: 1 }, ...at.current && { at: at.current } }, 'sc'); draw(); };
   live.current = Object.assign(live.current ?? {}, {
     course, seed: g.seed, cfg: g.cfg, list: k.list, locked: !playing || now() > ends || now() < g.start, done: over || !playing, dark, rtl, easy, calm, look, now, start: g.start, feel, rolling, hud: (h: Hud) => setHud(was => Object.keys(h).every(x => h[x] === was[x]) ? was : { ...was, ...h }),
-    at: (a: number[]) => { at.current = a; soon(); },
+    at: (a: number[]) => { at.current = a; soon(); }, others: S.players.flatMap(p => p.id !== me && g.p[p.id]?.at && !g.p[p.id].done ? [{ id: p.id, at: g.p[p.id].at }] : []), mark: k.mark, keep: (m?: number[]) => { kept.current.mark = live.current.mark = m; },
     shot: (v: number, path?: Path, rank = v) => { const q = kept.current; if (isOver(q.list)) return; q.list = [...q.list, v]; q.n++; if (rank > q.best) { q.best = rank; q.path = path; } live.current.list = q.list; store.set('shots', q); if (isOver(q.list)) { live.current.done = true; end(false); } else soon(); draw(); },
   } satisfies Play);
   const world = useMemo(() => new World(live.current), [key]), best = g.step === 'best' && kit.isPath(g.path) ? g.path as Path : null, again = useMemo(() => { if (!best) return null; const w = new World({ ...live.current, seed: g.seed, done: true, locked: true, list: [], shot() {}, at() {}, hud() {} }); w.watch(best); return w; }, [!!best]);
@@ -58,7 +58,7 @@ export function Sport(props: Props) {
   useEffect(() => () => back(null), []);
 
   // --- the others ---
-  const lines = inOrder(S.players.filter(p => !g.sit.includes(p.id)).map(p => { const q = g.p[p.id], own = p.id === me && k.n > (q?.n ?? 0), sc = g.sum?.[p.id] ?? (own ? course.add(k.list, g.cfg) : q?.sc ?? 0); return { p, sc, show: show(sc), n: own ? k.n : q?.n ?? 0, done: !!q?.done }; }), !!course.lower), total = course.add(k.list, g.cfg);
+  const lines = inOrder(S.players.filter(p => !g.sit.includes(p.id)).map(p => { const q = g.p[p.id], own = p.id === me && k.n > (q?.n ?? 0), sc = g.sum?.[p.id] ?? (own ? course.add(k.list, g.cfg) : q?.sc ?? 0); const n = own ? k.n : q?.n ?? 0, so = g.sum || !n ? null : course.so?.(sc, n, q?.done && !q.cut ? true : own && course.place ? course.place(k.list, g.cfg) : q?.at, g); return { p, sc, show: so?.show ?? show(sc), worth: so?.worth, at: so?.at, n, done: !!q?.done }; }), !!course.lower), total = course.add(k.list, g.cfg);
   const who = S.players.find(p => p.id === g.best?.id), wait = playing && (over || up && !world.busy), watch = !playing, list = (wait || watch) && (!again || bad);
   const measure = () => mid.current?.measureInWindow((x: number, y: number, w: number, h: number) => setRoom(r => r && r.x === x && r.y === y && r.w === w && r.h === h ? r : w && h ? { x, y, w, h } : r)); useEffect(measure, [width, height]);
 

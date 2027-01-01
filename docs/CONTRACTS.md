@@ -129,7 +129,8 @@ One set of rules runs every sport. Each sport is a **course** and a **scene**.
 { id, secs: 180, shots: 10 | null, max: 300, lower: false, cap: 50,
   seed(rnd, cfg) {},                     // the same course for everyone: wind, lie, moving parts
   add(list, cfg) {},                     // the score from the list of shots so far: strikes, streaks
-  unfinished(sc, n, cfg) {} }            // optional: the score of someone who didn't finish. Golf adds 8 for each hole not played
+  unfinished(sc, n, cfg, at) {} }        // optional: the score of someone who didn't finish. `at`: where they last said they were. Golf adds 8 for each hole not finished
+// also optional: max(cfg) · so(sc, n, at, g): how well someone is doing while they play, if the score doesn't say ({ worth, show, at: [which, of] }) · place(list, cfg): `at` from the shots
 
 // src/games/<id>/World.ts: one phone's own game. No React and no Skia in it. The full how-to is src/stage/README.md
 class Alley extends World {              // this.p is what the room gives it (type Play in src/stage/World.ts)

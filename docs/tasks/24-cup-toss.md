@@ -32,3 +32,4 @@ Toss a ball into cups of lemonade across a long table (cup pong, for families).
 ## Notes from earlier tasks
 - From 02 (1 January 2027): fill in `src/rules/games/cups.js`. Take `soon: true` out when it works: until then the room can't start it and the shelf doesn't show it.
 - From 19 (1 January 2027): Two throws for the same number would be too easy to copy from each other: seed the rack, not the hand. `src/stage/README.md` is the how-to.
+- From 21 (1 January 2027): `feel("splash")` is there.

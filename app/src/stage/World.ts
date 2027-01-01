@@ -13,6 +13,7 @@ export type Play = {
   /** The colours of this person's lounge: the cloth, the wood and its shade, and the page behind. */ look: { table: string; wood: string; deep: string; bg: string; acc: string; trim: string };
   /** The room's clock in ms, and when play began on it: whatever moves by itself follows these, so it's in the same place on every phone. */ now(): number; start: number;
   /** A shot is over, and what it was worth. `rank`: how good it was compared with others, if that isn't simply its worth. */ shot(v: number, path?: Path, rank?: number): void; /** Where I am, for the others. */ at(at: number[]): void;
+  /** The others who are playing, and where each last said they were. */ others: { id: string; at: number[] }[]; /** Somewhere to come back to after a pause or a page drawn afresh, like where a ball lies. Call `keep` before `shot`. */ mark?: number[]; keep(mark?: number[]): void;
   hud(h: Hud): void; feel(k: any): void; rolling(): () => void;
 };
 /** One sport's scene: what's in it, how it moves, what a finger does, and how it's drawn. No React and no Skia in here, so a test can play it a thousand times. */

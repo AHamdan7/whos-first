@@ -3,9 +3,9 @@ import { add } from './rules.js';
 
 // One set of rules for every sport. Everyone plays at once, each on their own phone, on the same course. A phone works out its own shots and sends totals;
 // then the best shot of the game is shown to all. A sport is a course: src/rules/courses/<id>.js.
-//   { id, secs: a number or secs(cfg), shots: how many or null, max: the highest score, lower: fewest wins, cap, mins,
+//   { id, secs: a number or secs(cfg), shots: how many or null, max: the highest score, or max(cfg), lower: fewest wins, cap, mins,
 //     clean(cfg): its settings, seed(rnd, cfg): the same course for everyone, add(list, cfg): the score from the list of shots so far, done(list, cfg): finished?, if that isn't simply `shots`,
-//     unfinished(sc, n, cfg): the score of someone who didn't finish, show(sc): how a score is written, shot(rnd, n, cfg, list): one shot by a pretend player, titles }
+//     unfinished(sc, n, cfg, at): the score of someone who didn't finish, and where they were, show(sc): how a score is written, shot(rnd, n, cfg, list): one shot by a pretend player, titles }
 /** A moment to get ready, and a moment at the end for what's still in the air. ms */
 export const LEAD = 3000, SPARE = 2500, REPLAY = 6500;
 /** How long a replay may be, as text. */
@@ -13,10 +13,10 @@ export const MOST = 24000;
 const PLACES = 4;       // numbers in `at`
 
 export function sport(course) {
-  const time = cfg => (typeof course.secs === 'function' ? course.secs(cfg) : course.secs) * 1000, whole = (v, most) => Number.isInteger(v) && v >= 0 && v <= most, cfgOf = G => G.cfg;
+  const time = cfg => (typeof course.secs === 'function' ? course.secs(cfg) : course.secs) * 1000, top = cfg => typeof course.max === 'function' ? course.max(cfg) : course.max, whole = (v, most) => Number.isInteger(v) && v >= 0 && v <= most, cfgOf = G => G.cfg;
   const mine = (G, id) => G.p[id] ??= { sc: 0, n: 0 };
   /** The score that counts in the end, whether or not they got there. */
-  const last = (G, id) => { const p = G.p[id]; return p?.done && !p.cut ? p.sc : course.unfinished ? course.unfinished(p?.sc ?? 0, p?.n ?? 0, cfgOf(G)) : p?.sc ?? 0; };
+  const last = (G, id) => { const p = G.p[id]; return p?.done && !p.cut ? p.sc : course.unfinished ? course.unfinished(p?.sc ?? 0, p?.n ?? 0, cfgOf(G), p?.at) : p?.sc ?? 0; };
   return {
     min: 1, max: 15, mins: course.mins ?? 3, cap: course.cap ?? 50, first: 'play', paced: [], grace: 1500, titles: course.titles,
     /** Scores go out together, once a second, not each time somebody sends one. */
@@ -30,7 +30,7 @@ export function sport(course) {
         G.sum = {}; for (const id of new Set([...Object.keys(G.p), ...env.on])) if (!G.sit.includes(id)) G.sum[id] = last(G, id);
         const all = Object.entries(G.sum).filter(([id]) => G.p[id]?.n), best = course.lower ? Math.min(...all.map(x => x[1])) : Math.max(0, ...all.map(x => x[1]));
         // Where the fewest wins, points come from how far off the best someone is: none at the worst there can be.
-        for (const [id, sc] of all) { const pts = course.lower ? Math.round(100 * (1 - (sc - best) / Math.max(1, course.max - best))) : sc; if (pts > 0) add(G, id, pts); if (sc === best && sc > 0) env.stat(id, course.id, 1); }
+        for (const [id, sc] of all) { const pts = course.lower ? Math.round(100 * (1 - (sc - best) / Math.max(1, top(G.cfg) - best))) : sc; if (pts > 0) add(G, id, pts); if (sc === best && sc > 0) env.stat(id, course.id, 1); }
       }
       return G.path ? REPLAY : 2600;       // the way it went may still be on its way
     },
@@ -48,7 +48,7 @@ export function sport(course) {
       }
       if (G.step !== 'play') return false; const p = mine(G, id), end = a.end !== undefined, sc = end ? a.end : a.sc; if (p.done) return false;
       if (Array.isArray(a.at) && a.at.length <= PLACES && a.at.every(v => Number.isInteger(v) && Math.abs(v) < 1e6)) { p.at = a.at; G.news = 1; if (sc === undefined) return true; }
-      if (!whole(sc, course.max) || !whole(a.n, 9999)) return false;
+      if (!whole(sc, top(G.cfg)) || !whole(a.n, 9999)) return false;
       // Any number higher than the last will do, never "exactly one more": one lost message would freeze a score for good.
       if (end ? a.n < p.n : a.n <= p.n) return Array.isArray(a.at);
       p.sc = sc; p.n = a.n; G.news = 1; if (!end) return true;
@@ -62,7 +62,7 @@ export function sport(course) {
     bot(G, id, env) {
       if (G.step !== 'play' || env.now < G.start || G.p[id]?.done) return null; const b = (G.bots ??= {})[id] ??= { t: 0, l: [] }; if (env.now < b.t) return null; b.t = env.now + 6000 + env.rnd() * 4000;
       if (b.l.length || env.now > G.start + 3000) b.l.push(course.shot(env.rnd, b.l.length, G.cfg, b.l)); else return null;
-      const sc = course.add(b.l, G.cfg), n = b.l.length; return (course.done ? course.done(b.l, G.cfg) : n >= course.shots && course.shots) ? { end: sc, n, best: 0 } : { sc, n };
+      const sc = course.add(b.l, G.cfg), n = b.l.length; return (course.done ? course.done(b.l, G.cfg) : n >= course.shots && course.shots) ? { end: sc, n, best: 0 } : { sc, n, ...course.place && { at: course.place(b.l, G.cfg) } };
     },
   };
 }

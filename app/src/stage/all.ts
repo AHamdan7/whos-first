@@ -6,4 +6,5 @@ export { isPath } from './path';
 // the scenes of the sports
 export { Range } from '../games/archery/World';
 export { Alley } from '../games/bowling/World';
+export { Greens } from '../games/golf/World';
 export type All = typeof import('./all');

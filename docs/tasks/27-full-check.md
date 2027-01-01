@@ -38,3 +38,4 @@ Fix everything serious, then repeat the part that found it. List what's left, ho
 - From 17 (1 January 2027): `npm run sim -- acting` and `npm run shots -- huge` are part of the full check.
 - From 18 (1 January 2027): To film the small moving pictures of a game without words, and show them to someone fresh: see what `18` did. Worth doing for every game, as four were found that could be clearer.
 - From 19 (1 January 2027): Look at all seven sports side by side: same size of words, same light. `test/shots/<sport>.mjs` also runs the largest text by itself.
+- From 21 (1 January 2027): After changing any hole of Mini Golf: `node tools/golf/check.mjs`, then `--ways`.

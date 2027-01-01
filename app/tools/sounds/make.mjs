@@ -40,6 +40,8 @@ const all = {
   bounce: () => add(struck(.2, 92, [[1, 1, .045], [1.9, .5, .025], [3.6, .18, .012]], .002), brushed(.05, 900, .8, puff(.001, .01)), 0, .35),
   // A putter and a small hard ball.
   putt: () => add(struck(.09, 1240, [[1, 1, .012], [1.7, .5, .008], [2.9, .25, .005]], .0005), struck(.07, 320, [[1, 1, .012]], .001), 0, .5),
+  // Something small falling into water: a slap, and two drops after it that rise in pitch.
+  splash: () => { const o = add(blank(.42), brushed(.3, x => 1900 - 1100 * x, .7, puff(.006, .06))); for (const [at, hz, g] of [[.05, 420, .5], [.17, 620, .34], [.26, 760, .2]]) { const d = blank(.12); for (let i = 0; i < d.length; i++) { const t = i / SR; d[i] = Math.sin(TAU * hz * t * (1 + t * 5)) * Math.exp(-t / .028) * Math.min(1, t / .003); } add(o, d, at, g); } return o; },
 };
 const HOW_MANY = { deal: 4, flip: 3, hit: 4, cup: 3 }, LOUD = { bell: .15, tap: .1, tick: .12, pick: .15, roll: .13, win: .2 };
 /** The loudest 30 ms. That's what an ear calls loud, more than the highest peak. */

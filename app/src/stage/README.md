@@ -15,6 +15,7 @@ Seven sports share everything here. A sport is **a course** (numbers, no drawing
 - `draw(pen)` draws it. Work in metres, put the camera somewhere (`this.cam`), and ask it where things are: `cam.see(x, y, z)` gives `cam.px`, `cam.py` and `cam.k` (points in a metre there). `cam.hold(x, y, z, px, py)` puts a point in space at a place on the screen, without tilting anything. `this.room` is the part of the screen with nothing over it: what matters belongs there.
 - `down`, `move`, `up`, `cancel`: one finger. `Finger` (in `aim.ts`) knows its speed over the last 80 ms and how much it bent. Do nothing if `p.locked` or `p.done`.
 - When a shot is over: `p.shot(worth, path)`. The list, the score, sending it, the others, the end and the replay are done for you. `busy` is true while a shot is on its way, so time's up waits for it.
+- `p.keep([...])` before `p.shot` remembers a place through a pause or a reload, and it's there as `p.mark` when the scene is made again (where a golf ball lies). `p.at([...])`, four whole numbers at most, tells the others where I am; they're in `p.others` (golf's dots).
 - `p.hud({ now: 'now.aim' })` changes the line at the top (a phrase of the game). `idle: true` when there's nothing to do but look. Anything else in it reaches `Under`.
 - **Work a shot out ahead, and show it after** (Bowling): the ball and pins are finished half a second after the flick, long before they're seen, so the camera knows it's a strike and can slow down for it. `chance(n)` in `flight.ts` gives chances that come out the same for the same number.
 - `watch(path)` shows a shot again. If a shot can be worked out from a few numbers, send only those (Archery sends six). If not, set `this.rec = new Recorder()`, give `things()`, and play it back with `this.reel.at(name, ms)`. Both must look the same.
@@ -24,7 +25,7 @@ Seven sports share everything here. A sport is **a course** (numbers, no drawing
 - Colours that belong to the sport are in its `look.ts`, one set for dark and one for light. The thing you play with takes `p.look.table`; floors and frames take `p.look.wood`. Dark: one warm lamp over what matters, a weak warm light behind, edges nearly black. Light: afternoon sun from the left, pale walls, short soft shadows, nothing pure white.
 - `pen.soft()` under everything that stands on the ground does nearly all the work. `pen.ball()` is a lit ball. Further away: smaller, and mixed a little with the haze (`blend`).
 - Draw from the back to the front. Finish with the fades at the top and bottom, in `p.look.bg`.
-- Nothing may be made for a picture and left behind: `Pen` keeps colours, soft edges and `still()` pictures, and throws the rest away. About 300 things a picture is fine: Archery takes 1.4 ms, and 6 ms slowed down four times.
+- Nothing may be made for a picture and left behind: `Pen` keeps colours, soft edges and `still()` pictures, and throws the rest away. `pen.still(name, draw)` records what doesn't move once, and lays it down again: golf's whole course is one of those, so a picture takes 0.3 ms. About 300 things a picture is fine: Archery takes 1.4 ms, and 6 ms slowed down four times.
 - Words and numbers never go in the scene. They belong in `Under` or the line at the top, where they can be read aloud and made larger.
 
 ## Looking at it
