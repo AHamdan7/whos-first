@@ -14,7 +14,7 @@ export function inOrder(all: Omit<Line, 'place'>[], lower: boolean): Line[] {
 export function LiveScores({ of, me }: { of: Line[]; me: string }) {
   const { color: c } = useTheme(), { t } = useT(words), three = of.slice(0, 3), mine = of.find(x => x.p.id === me), l = mine && !three.includes(mine) ? [...three, mine] : three; if (of.length < 2) return null;
   return (
-    <View accessible accessibilityLabel={`${t('live')}: ${l.map(x => `${x.p.id === me ? t('you') : x.p.name} ${x.show}`).join(', ')}`} testID="live" style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
+    <View accessible accessibilityRole="image" accessibilityLabel={`${t('live')}: ${l.map(x => `${x.p.id === me ? t('you') : x.p.name} ${x.show}`).join(', ')}`} testID="live" style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
       {l.map(x => <View key={x.p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 3, paddingStart: 3, paddingEnd: 10, borderRadius: 20, backgroundColor: c.surf + 'D9', borderWidth: 1, borderColor: x.p.id === me ? c.ring : c.line }}>
         <Face p={x.p} size={26} /><Keys again={x.show} frames={[{ scale: 1.25 }, {}]} ms={260}><Say kind="body" bold num most={1.15}>{x.n ? x.show : '–'}</Say></Keys></View>)}
     </View>

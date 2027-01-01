@@ -9,7 +9,6 @@ import { titles } from '../net/family';
 import { useMe } from '../net/me';
 import { draft, ready } from '../net/quizbox';
 import { BottomBar, Btn, Card, Chip, Chips, Face, Hear, Icon, Link, LoungePicker, Press, Row, Say, Screen, Seg, Sheet, space, toast } from '../ui';
-import { setPref, TEXT, usePrefs } from '../ui/prefs';
 import { one } from '../games/say';
 import { setLang, useT } from '../words';
 import { MeForm } from './MeForm';
@@ -25,7 +24,7 @@ type Open = 'me' | 'in' | 'look' | 'lounge' | 'send' | 'out' | null;
 
 /** Who I am, my games in numbers, signing in, and how the app looks and sounds on my phone. */
 export default function Profile() {
-  const { t, L } = useT(words), nav = useScreen(), my = useMe(), c = useCloud(), { text } = usePrefs(), [at, open] = useState<Open>(null), [last, setLast] = useState<Open>(null), now = at ?? last, shut = () => open(null);
+  const { t, L } = useT(words), nav = useScreen(), my = useMe(), c = useCloud(), [at, open] = useState<Open>(null), [last, setLast] = useState<Open>(null), now = at ?? last, shut = () => open(null);
   useEffect(() => { if (at) setLast(at); }, [at]);
   useEffect(() => { if (c.fam) c.read().catch(() => {}); }, [c.fam]);
   // Here by the family link: keep the key, then straight to signing in.
@@ -52,7 +51,6 @@ export default function Profile() {
         <Say kind="h2">{t('settings')}</Say>
         <Card rows><Row start={<Icon name="moon" />} title={t('lounge')} sub={t('lounge.s')} more onPress={() => open('lounge')} /></Card>
         <View style={{ gap: space.small }}><Say bold>{t('lang')}</Say><Seg label={t('lang')} of={[{ k: 'en', label: t('lang.en') }, { k: 'ar', label: t('lang.ar') }]} at={L} onPick={setLang} /></View>
-        <View style={{ gap: space.small }}><Say bold>{t('text')}</Say><Seg<number> label={t('text')} of={TEXT.map(k => ({ k, label: t(`text.${k}` as 'text.1') }))} at={text} onPick={k => setPref('text', k)} /></View>
         <Hear />
       </View>
       <Say kind="meta" tone="mut" center>{t('copy', { v: '2.0', date: [date, copy.commit].filter(Boolean).join(' · ') })}</Say>

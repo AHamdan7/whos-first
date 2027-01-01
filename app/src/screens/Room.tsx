@@ -23,12 +23,12 @@ export function Room({ open }: { open(at: Open): void }) {
 }
 
 function Playing({ game, menu, extra }: { game: Game; menu(): void; extra?: ReactNode }) {
-  const s = useSession(), S = s.S!, [look, setLook] = useState<number | null>(null), [behind, back] = useState<ReactNode>(null), g = game.see ? game.see(S.g!, s.me, look) : S.g!, { t } = useT(words), { t: n } = useT(game.words), { dark } = useTheme(), [tries, retry] = useState(0), Play = useMemo(() => game.Screen ?? late(game), [game, tries]), me = s.me;
+  const s = useSession(), S = s.S!, [look, setLook] = useState<number | null>(null), [behind, back] = useState<ReactNode>(null), g = game.see ? game.see(S.g!, s.me, look) : S.g!, { t } = useT(words), { t: n } = useT(game.words), { dark } = useTheme(), spare = (g.spare ?? 0) as number, [tries, retry] = useState(0), Play = useMemo(() => game.Screen ?? late(game), [game, tries]), me = s.me;
   const props: GameProps = { S: S as GameProps['S'], g, dark, me, role: s.role, mine: s.mine, boss: s.isMaster, act: (a, slot) => s.act(a, slot), now: s.now, out: () => s.clock.err, look, setLook, back }, key = `${g.tok.split('.')[1]}.${game.keep ? game.keep(g) : g.round + g.step}`;
   useTicks(g, game.due ? game.due(g, s.me) : !g.got.includes(s.me));
   return (
     <Screen tone="room" glow={!game.table && !behind} behind={game.table ? <TableFloor /> : behind}>
-      <View style={{ gap: space.small, zIndex: 10 }}><TopBar game={n(g.title ?? 'name', { n: g.n ?? 0 })} round={g.round} of={g.of} clock={g.timed && g.step !== 'best' ? { end: g.end, dur: g.dur, paused: g.paused, left: g.left } : null} now={s.now} onMenu={menu} extra={extra} /><RoomLine /></View>
+      <View style={{ gap: space.small, zIndex: 10 }}><TopBar game={n(g.title ?? 'name', { n: g.n ?? 0 })} round={g.round} of={g.of} clock={g.timed && g.step !== 'best' ? { end: g.end - spare, dur: g.dur - spare, paused: g.paused, left: Math.max(0, (g.left ?? 0) - spare) } : null} still={game.clock} now={s.now} onMenu={menu} extra={extra} /><RoomLine /></View>
       <View style={{ flex: 1, gap: space.gap }}>
         {g.paused ? <Paused /> : <Guard key={key} t={t} again={() => retry(n => n + 1)}><Suspense fallback={<Coming />}><Play {...props} /></Suspense></Guard>}
       </View>

@@ -31,4 +31,4 @@ const Score: Under = ({ hud, g, S, me }) => {
   const of = S.players.flatMap(p => p.id !== me && g.p[p.id]?.at?.[0] && !g.sit.includes(p.id) ? [{ id: p.id, face: p, best: g.p[p.id].at[0] as number }] : []);
   return <View style={{ zIndex: 2 }}><Tally secs={t('secs')} row={t('top')} label={t('score', { n: run, left, best })} left={left} total={run} best={best} add={hud.add} n={hud.n} /><Faces of={of} where={hud.where} /></View>;
 };
-export const bounce: Game = { id: 'bounce', group: 'sports', words, art: Art, how: [Hops, Ring, Best], load: sport(course, m => m.Rings, { words, Over: Score, sounds: ['hop', 'star', 'break', 'pick', 'good'], best: (v, t) => t('best', { n: Math.floor(v / 100) }) }), keep: g => String(g.round), due: () => false };
+export const bounce: Game = { id: 'bounce', group: 'sports', clock: true, words, art: Art, how: [Hops, Ring, Best], load: sport(course, m => m.Rings, { words, Over: Score, sounds: ['hop', 'star', 'break', 'pick', 'good'], best: (v, t) => t('best', { n: Math.floor(v / 100) }) }), keep: g => String(g.round), due: () => false };

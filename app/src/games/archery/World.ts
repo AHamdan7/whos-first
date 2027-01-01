@@ -19,7 +19,7 @@ type Arrow = { x: number; y: number; /** Which way it was going: how far it lean
 export class Range extends World {
   phase: 'ready' | 'draw' | 'fly' | 'stuck' | 'rest' = 'ready';
   /** Where the sight is, from the middle of the target, in metres, before the hand's unsteadiness. */ ax = 0; ay = 0; /** Seconds since it began to draw. */ held = 0; /** 0 to 1: how far the bow is drawn. */ pull = 0;
-  arrow = { x: 0, y: 1.5, z: .6, dx: 0, dy: 0 }; stuck: Arrow[] = []; private flight: ReturnType<typeof throwBall> | null = null; private ft = 0; private wait = 0; private fx = 0; private fy = 0; private low = false; private v = 0;
+  arrow = { x: 0, y: 1.5, z: .6, dx: 0, dy: 0 }; stuck: Arrow[] = []; private flight: ReturnType<typeof throwBall> | null = null; private ft = 0; private wait = 0; private fx = 0; private fy = 0; private y0 = 0; private low = false; private v = 0;
   private view = { z: 0, s: 0, x: 0, y: .25 }; private i0 = -1; private ring = 0; /** 0: the bow rests. 1: it's up. */ private raised = 0;
 
   get i() { return this.reel ? this.reel.at('shot', 0)![0] : Math.min(5, this.p.list.length - (this.phase === 'stuck' || this.phase === 'rest' ? 1 : 0)); }
@@ -32,11 +32,11 @@ export class Range extends World {
 
   // --- the finger ---
   down(x: number, y: number) {
-    if (this.p.locked || this.p.done || this.phase !== 'ready' || this.reel) return; this.phase = 'draw'; this.held = 0; this.pull = 0; this.fx = x; this.fy = y; this.low = false; const q = this.p.seed.s / 1e6 * 6.28 + this.i * 2.4; this.ax = Math.cos(q) * RING * 3.5; this.ay = -RING * (4.5 + Math.sin(q) * 1.5); this.p.feel('deal'); this.p.hud({ now: 'now.aim', args: undefined });
+    if (this.p.locked || this.p.done || this.phase !== 'ready' || this.reel) return; this.phase = 'draw'; this.held = 0; this.pull = 0; this.fx = x; this.fy = this.y0 = y; this.low = false; const q = this.p.seed.s / 1e6 * 6.28 + this.i * 2.4; this.ax = Math.cos(q) * RING * 3.5; this.ay = -RING * (4.5 + Math.sin(q) * 1.5); this.p.feel('deal'); this.p.hud({ now: 'now.aim', args: undefined });
   }
   move(x: number, y: number) {
     if (this.phase !== 'draw') return; const k = (this.p.easy ? .75 : 1) / this.zoom, most = R * 1.7; this.ax = Math.max(-most, Math.min(most, this.ax + (x - this.fx) * k)); this.ay = Math.max(-most, Math.min(most, this.ay - (y - this.fy) * k)); this.fx = x; this.fy = y;
-    const low = y > this.room.y + this.room.h + 40; if (low !== this.low) { this.low = low; this.p.hud({ now: low ? 'now.lower' : 'now.aim' }); }
+    const low = y > Math.max(this.room.y + this.room.h, this.y0) + 40; if (low !== this.low) { this.low = low; this.p.hud({ now: low ? 'now.lower' : 'now.aim' }); }
   }
   up() {
     if (this.phase !== 'draw') return; if (this.low || this.pull < .35 || this.p.locked) return this.cancel();

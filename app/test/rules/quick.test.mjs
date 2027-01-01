@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Room } from '../../src/rules/room.js';
-import { THINGS } from '../../src/rules/games/blink.js';
+import { lookOf, THINGS } from '../../src/rules/games/blink.js';
 import { PATTERNS, oddGrid } from '../../src/rules/games/odd.js';
 import { rng } from '../../src/rules/util.js';
 import { ALOUD } from '../../src/rules/content/aloud.js';
@@ -15,7 +15,7 @@ test('Blink: 300 scenes are fair, and nothing is given away before it should be'
     const { room, go } = setup(2, s); room.start('blink', { rounds: 5 }); go(); room.join({ id: 'w', name: 'W', av: 40 });
     for (let n = 0; n < 5; n++) {
       const G = room.G; assert.equal(room.step, 'look'); const sc = G.scene, kinds = sc.map(x => x[0]); seen.add(G.q); assert.deepEqual(Object.keys(room.pub().g).filter(k => ['q', 'f', 'o', 'c', 'right'].includes(k)), [], 'while looking, nobody is told the question');
-      assert.ok(sc.length >= 7 && sc.length <= 14 && new Set(sc.map(x => x[1])).size === sc.length && sc.every(x => x[1] >= 0 && x[1] < 15 && x[0] >= 0 && x[0] < THINGS && Math.abs(x[2]) <= 4), 'one thing in each place'); assert.ok(G.c >= 0 && G.c < 4 && new Set(G.o).size === 4, 'four different answers');
+      assert.ok(sc.length >= 7 && sc.length <= 14 && new Set(sc.map(x => x[1])).size === sc.length && sc.every(x => x[1] >= 0 && x[1] < 15 && x[0] >= 0 && x[0] < THINGS && Math.abs(x[2]) <= 4), 'one thing in each place'); assert.ok(sc.every(x => x[3] === lookOf(x[0], G.round)), 'each thing looks the same on the shelf as it will in the question'); assert.ok(G.c >= 0 && G.c < 4 && new Set(G.o).size === 4, 'four different answers');
       const good = G.o.map(o => G.q === 'many' ? kinds.filter(k => k === G.f).length === o : G.q === 'gone' ? !kinds.includes(o) : sc.some(x => x[0] === o && x[1] % 5 && sc.some(y => y[0] === G.f && y[1] === x[1] - 1)));
       assert.deepEqual(good, [0, 1, 2, 3].map(i => i === G.c), `exactly one answer is right (${G.q})`); if (G.q === 'next') assert.equal(kinds.filter(k => k === G.f).length, 1);
       room.advance(); const g = JSON.stringify(room.pub()); assert.ok(!g.includes('"scene"') && !g.includes('"c":'), 'in the dark, no phone is sent the scene or the answer');

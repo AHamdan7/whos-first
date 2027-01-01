@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { useT } from '../../words';
 import { Face, type Person } from '../Face';
@@ -11,9 +12,9 @@ import { Gather } from './Answers';
 import * as words from './words';
 
 /** Under the answers: the faces of everyone who has answered so far, and never what they said. */
-export function Answered({ of, all }: { of: Person[]; all: number }) {
+export function Answered({ of, all, end }: { of: Person[]; all: number; /** Something small to press, at the end of the line. */ end?: ReactNode }) {
   const { t } = useT(words);
-  return <View style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: space.gap }}>{of.length > 0 && <Gather of={of} on="bg" d={30} most={6} delay={0} />}<Say kind="meta" tone="mut" num style={{ flex: 1 }}>{of.length ? t('in', { n: of.length, of: all }) : t('none.in')}</Say></View>;
+  return <View style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: space.gap }}>{of.length > 0 && <Gather of={of} on="bg" d={30} most={end ? 3 : 6} delay={0} />}<Say kind="meta" tone="mut" num most={1.3} style={{ flex: 1 }}>{of.length ? t('in', { n: of.length, of: all }) : t('none.in')}</Say>{end}</View>;
 }
 
 /** What this person just won, and what they have. Always in the same place, whatever is above it. */
@@ -35,9 +36,9 @@ export function Double({ on, onPress }: { on: boolean; onPress(): void }) {
   const { color: c } = useTheme(), { t } = useT(words);
   return (
     <Press again role="switch" label={t('x2')} hint={t('x2.b')} state={{ checked: on }} onPress={onPress}
-      look={{ minHeight: size.hurry + 8, flexDirection: 'row', alignItems: 'center', gap: space.gap, paddingHorizontal: space.gap, paddingVertical: space.small, borderRadius: 22, borderWidth: on ? 2 : 1, margin: on ? 0 : 1, borderColor: on ? c.ring : c.line, backgroundColor: on ? c.surf : undefined }}>
-      <View style={{ minWidth: 38, height: 30, paddingHorizontal: 6, borderRadius: 10, backgroundColor: on ? c.cta : c.surf2, alignItems: 'center', justifyContent: 'center' }}><Say bold num most={1} tone={on ? 'ctai' : 'ink'}>{'\u2066×2\u2069'}</Say></View>
-      <View style={{ flex: 1 }}><Say bold>{t('x2')}</Say><Say kind="meta" tone="mut">{t(on ? 'x2.on' : 'x2.b')}</Say></View>{on && <Icon name="tick" size={18} />}
+      look={{ minHeight: size.tap + 4, flexDirection: 'row', alignItems: 'center', gap: space.small, paddingStart: 8, paddingEnd: 14, borderRadius: 24, borderWidth: on ? 2 : 1, margin: on ? 0 : 1, borderColor: on ? c.ring : c.line, backgroundColor: on ? c.cta : c.surf }}>
+      <View style={{ minWidth: 34, height: 30, paddingHorizontal: 5, borderRadius: 15, backgroundColor: on ? c.surf : c.surf2, alignItems: 'center', justifyContent: 'center' }}>{on ? <Icon name="tick" size={18} /> : <Say bold num most={1}>{'\u2066×2\u2069'}</Say>}</View>
+      <Say bold lines={1} most={1.15} tone={on ? 'ctai' : 'ink'}>{t(on ? 'x2.on' : 'x2')}</Say>
     </Press>
   );
 }
@@ -48,7 +49,7 @@ export function Leaders({ of, me }: { of: { p: Person & { id: string }; pts: num
   return (
     <Keys frames={[{ y: 14, opacity: 0 }, {}]} ms={360} delay={700}>
       <View style={{ gap: space.small }}><Say kind="meta" bold tone="mut">{t('of.top')}</Say>
-        <View style={{ flexDirection: 'row', gap: space.small }}>{top.map(x => <View key={x.id} accessible accessibilityLabel={[x.place && w('place', { n: x.place }), x.id === me ? w('you') : x.p.name, w('points', { n: x.pts })].filter(Boolean).join(', ')} style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, paddingHorizontal: 4, borderRadius: radius.panel, backgroundColor: c.surf, borderWidth: 1, borderColor: x.place === 1 ? c.ring : c.line }}>
+        <View style={{ flexDirection: 'row', gap: space.small }}>{top.map(x => <View key={x.id} accessible accessibilityRole="image" accessibilityLabel={[x.place && w('place', { n: x.place }), x.id === me ? w('you') : x.p.name, w('points', { n: x.pts })].filter(Boolean).join(', ')} style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, paddingHorizontal: 4, borderRadius: radius.panel, backgroundColor: c.surf, borderWidth: 1, borderColor: x.place === 1 ? c.ring : c.line }}>
           <Face p={x.p} size={40} ring={x.id === me ? 'ring' : undefined} /><Say bold center lines={1} most={1.2}>{x.p.name}</Say><Say kind="meta" bold num tone="mut" most={1.2}>{grouped(x.pts)}</Say>
         </View>)}</View>
       </View>

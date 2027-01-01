@@ -11,12 +11,12 @@ import { radius, size, space, time, useTheme } from './theme';
 type One<K> = { k: K; label: string };
 /** Two to four choices side by side, all in view: short words only. */
 export function Seg<K extends string | number>({ of, at, onPick, label }: { of: readonly One<NoInfer<K>>[]; at: K; onPick(k: NoInfer<K>): void; label?: string }) {
-  const { color: c } = useTheme();
+  const { color: c, dark } = useTheme();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', backgroundColor: c.surf2, borderRadius: 25, padding: 3 }}>
       {of.map(o => { const on = o.k === at; return (
         <Press key={o.k} again role="radio" state={{ checked: on }} onPress={() => { if (!on) onPick(o.k); }} style={{ flex: 1 }}
-          look={{ flexGrow: 1, minHeight: size.tap, borderRadius: 22, paddingHorizontal: 6, paddingVertical: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.surf : undefined, borderWidth: 1, borderColor: on ? c.line : 'transparent' }}>
+          look={{ flexGrow: 1, minHeight: size.tap, borderRadius: 22, paddingHorizontal: 6, paddingVertical: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? dark ? `${c.ink}30` : c.surf : undefined, borderWidth: 1, borderColor: on ? c.line : 'transparent' }}>
           <Say bold tone={on ? 'ink' : 'mut'} center most={1.25}>{o.label}</Say>
         </Press>); })}
     </View>

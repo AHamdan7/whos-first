@@ -15,7 +15,7 @@ export function JoinCode({ onCode, onBack, busy, first }: { onCode(where: string
   useEffect(() => { if (first) take(first); }, [first]);
   const paste = async () => { let s = ''; try { s = await Clipboard.getStringAsync(); } catch { /* not allowed: say so below */ } readInvite(s) || s.replace(/[\s\u2066-\u2069]/g, '').length === 6 && digits(s).length === 6 ? take(s) : setBad(t('paste.no')); };
   return (
-    <Screen glow onBack={onBack} title={t('code.t')}>
+    <Screen glow onBack={onBack} title={t('code.t')} corner={<Speak to={L === 'en' ? 'ar' : 'en'} />}>
       <View style={{ gap: space.mid }}>
         <Say kind="h3" tone="mut">{t('code.h')}</Say>
         <Way scene>
@@ -31,7 +31,6 @@ export function JoinCode({ onCode, onBack, busy, first }: { onCode(where: string
         {Platform.OS !== 'web' && <Link icon="scan" onPress={() => setScan(true)}>{t('scan')}</Link>}
         <Link icon="copy" onPress={paste}>{t('paste')}</Link>
       </View>
-      <View style={{ flex: 1 }} /><View style={{ alignItems: 'center' }}><Speak to={L === 'en' ? 'ar' : 'en'} /></View>
       {Platform.OS !== 'web' && <Sheet open={scan} onClose={() => setScan(false)} title={t('scan')}><Suspense fallback={<View style={{ height: 300 }} />}><Scan onFound={s => { setScan(false); onCode(s); }} /></Suspense></Sheet>}
     </Screen>
   );

@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { ScrollView, useWindowDimensions, View, type TextInputInstance } from 'react-native';
 import { norm } from '../../rules/util.js';
 import { seatOf } from '../../rules/seats.js';
-import { Btn, Face, Faces, feel, Field, Icon, Now, Press, Say, Sheet, Sign, space, useTheme } from '../../ui';
+import { Btn, Face, Faces, feel, Field, Icon, Now, Press, Say, Sheet, Sign, space, useTheme, signOf } from '../../ui';
 import { useKeyboard } from '../../ui/keyboard';
 import { Burst, Keys } from '../../ui/moves';
 import { useT } from '../../words';
 import { one, type Both } from '../say';
 import type { GameProps } from '../types';
 import { useWho } from '../who';
-import { DARK, FREE, signOf, Table, type Spot } from './Table';
+import { DARK, FREE, Table, type Spot } from './Table';
 import * as words from './words';
 
 type Clue = { t: string; n: number; s?: number };
@@ -36,7 +36,7 @@ export function SecretWords({ g, S, me, mine, role, act }: GameProps) {
     return { w: one(w, L), open: o, key: end && o !== null ? undefined : k, own: !end && k !== undefined && k === side, mark: gives ? marks.includes(i) : giver && g.step === 'guess' && ours ? marks.includes(i) && o === null : guess && mine1 === i, tips, label: [one(w, L), o !== null ? `${t('open')}: ${whose(o)}` : k !== undefined ? whose(k) : '', tips.map(p => p.name).join(', ')].filter(Boolean).join(', ') };
   });
   const what = last && (last.o === DARK ? t('was.trap', { w: word(last.i) }) : last.o === FREE ? t('was.free', { w: word(last.i) }) : last.o === side && last.s === side ? t('was.ours', { w: word(last.i) }) : t('was.side', { w: word(last.i), side: label(last.o) })) || undefined, gone = ours && !giver && !end && turn.giver && !who(turn.giver)?.on && g.step === 'clue';
-  const line = end ? { s: g.won === side && side >= 0 ? 'do' : 'watch', t: g.won === null ? t('now.end') : g.won === side ? t('now.won') : t('now.lost', { side: label(g.won) }) } : hide ? { s: 'do', t: t('now.warn') } : gives ? { s: 'do', t: many ? t('one') : there && norm(clean) ? t('table') : t('now.give') } : g.step === 'clue' ? { s: ours || side < 0 ? 'wait' : 'watch', t: t('now.wait', { name: name(turn.giver) }) } : guess ? { s: 'do', t: mine1 !== null && mine1 >= 0 && may ? t('now.again') : may ? t('now.pick') : t('now.tip', { name: name(cap) }) } : giver && ours ? { s: 'watch', t: t('now.hush') } : { s: 'watch', t: t('now.them', { side: label(g.turn) }) };
+  const line = end ? { s: 'tell', t: g.won === null ? t('now.end') : g.won === side ? t('now.won') : t('now.lost', { side: label(g.won) }) } : hide ? { s: 'do', t: t('now.warn') } : gives ? { s: 'do', t: many ? t('one') : there && norm(clean) ? t('table') : t('now.give') } : g.step === 'clue' && last && side >= 0 && last.s === side && last.o !== side && !ours ? { s: 'tell', t: t('now.miss', { side: label(g.turn) }) } : g.step === 'clue' ? { s: ours || side < 0 ? 'wait' : 'watch', t: t('now.wait', { name: name(turn.giver) }) } : guess ? { s: 'do', t: mine1 !== null && mine1 >= 0 && may ? t('now.again') : may ? t('now.pick') : t('now.tip', { name: name(cap) }) } : giver && ours ? { s: 'watch', t: t('now.hush') } : { s: 'watch', t: t('now.them', { side: label(g.turn) }) };
   const gap = low ? space.small : space.gap;
   return (
     <View style={{ flex: 1, gap }}>
@@ -57,7 +57,7 @@ type Some = { g: GameProps['g']; label(s: number): string; side: number };
 function Sides({ g, label, side }: Some & { S: GameProps['S'] }) {
   const { t } = useT(words), { color: c } = useTheme(), few = g.seats!.length < 3;
   return <View style={{ flexDirection: 'row', gap: space.small }}>{g.seats!.map((_, s) => { const on = s === g.turn && g.step !== 'end'; return (
-    <View key={s} accessible accessibilityLabel={`${label(s)}, ${t('to', { n: g.need[s] })}`} style={{ flex: 1, height: 34, borderRadius: 17, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: space.small, backgroundColor: on ? c.surf : undefined, borderWidth: on ? 2 : 1, borderColor: on ? c.ring : c.line }}>
+    <View key={s} accessible accessibilityRole="image" accessibilityLabel={`${label(s)}, ${t('to', { n: g.need[s] })}`} style={{ flex: 1, height: 34, borderRadius: 17, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: space.small, backgroundColor: on ? c.surf : undefined, borderWidth: on ? 2 : 1, borderColor: on ? c.ring : c.line }}>
       <Sign n={signOf(s)} size={17} />{few && <Say kind="meta" bold={s === side} tone={on ? 'ink' : 'mut'} lines={1} most={1} style={{ flexShrink: 1 }}>{label(s)}</Say>}<Say kind="h3" num most={1}>{g.need[s]}</Say>
     </View>); })}</View>;
 }

@@ -51,7 +51,7 @@ function Found({ g, S, me, role }: GameProps) {
   useEffect(() => { feel(won ? 'good' : 'flip'); }, []);
   return (
     <>
-      <Now hush state={won ? 'do' : 'watch'}>{!top ? t('now.none') : won ? t('now.best') : best.length === 1 ? t('now.they', { name: best[0].name }) : t('now.tie')}</Now>
+      <Now hush state="tell">{!top ? t('now.none') : won ? t('now.best') : best.length === 1 ? t('now.they', { name: best[0].name }) : t('now.tie')}</Now>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: space.group, paddingBottom: space.small }}>
         {mine !== null && <View style={{ alignItems: 'center' }}><Count kind="hero" tone="acc" n={mine} from={0} ms={900} /><Say kind="h3" center>{mine ? t('you', { n: mine }) : t('you.0')}</Say></View>}
         {top > 0 && <Keys frames={[{ y: 16, opacity: 0 }, {}]} ms={360} delay={500} style={{ alignItems: 'center', gap: space.small }}><View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.gap }}>{faces.map(p => <View key={p.id} style={{ alignItems: 'center', gap: 4, maxWidth: 130 }}><Face p={p} size={faces.length > 2 ? 60 : 84} ring="ring" /><Say bold center lines={1}>{p.name}</Say></View>)}</View><Say tone="mut" center>{t('top', { n: top })}</Say></Keys>}

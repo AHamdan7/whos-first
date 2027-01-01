@@ -17,8 +17,8 @@ export function Peek({ en, ar, ...say }: { en: string; ar: string } & Omit<SayPr
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel={t('peek')} aria-selected={Platform.OS === 'web' ? undefined : other} onPress={() => {}}
         onPressIn={() => { clearTimeout(wait.current); from.current = Date.now(); show(true); }} onPressOut={() => { const held = Date.now() - from.current > 350; clearTimeout(wait.current); held ? show(false) : wait.current = setTimeout(() => show(false), 3000); }}
-        style={[{ width: size.tap, height: size.tap, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surf2, borderWidth: 2, borderColor: other ? c.ring : c.surf2 }, Platform.OS === 'web' ? { userSelect: 'none', WebkitTouchCallout: 'none' } as ViewStyle : null]}>
-        <Say kind="h3" aria-hidden>{L === 'en' ? 'ع' : 'A'}</Say>
+        style={[{ minWidth: size.tap, height: size.tap, paddingHorizontal: 9, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surf2, borderWidth: 2, borderColor: other ? c.ring : c.surf2 }, Platform.OS === 'web' ? { userSelect: 'none', WebkitTouchCallout: 'none' } as ViewStyle : null]}>
+        <Say kind="meta" bold aria-hidden most={1.2}>{L === 'en' ? 'عربي' : 'English'}</Say>
       </Pressable>
     </View>
   );

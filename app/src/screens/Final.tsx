@@ -23,7 +23,7 @@ export function Final({ open }: { open(at: Open): void }) {
   return (
     <>
       <Screen glow foot={<><Btn icon="share" onPress={share}>{t('share')}</Btn>{s.isMaster && <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space.group }}><Link tone="mut" onPress={() => s.room.lobby()}>{t('again')}</Link><Link tone="mut" onPress={() => open('fresh')}>{t('fresh')}</Link></View>}</>}>
-        <View style={{ gap: space.gap }}><View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}><Round icon="more" label={t('menu')} onPress={() => open('menu')} /></View><Now state="wait">{t('now.end')}</Now></View>
+        <View style={{ gap: space.gap }}><View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}><Round icon="more" label={t('menu')} onPress={() => open('menu')} /></View><Now state="tell">{t('now.end')}</Now></View>
         {me && mine && <View style={{ alignItems: 'center', gap: space.gap }}><Keys frames={[{ scale: .7, opacity: 0 }, { at: .6, scale: 1.05 }, {}]} ms={520}><Face p={me} size={104} ring="ring" /><View style={{ position: 'absolute', left: '50%', top: '50%' }}><Burst far={150} n={20} ms={1400} /></View></Keys><View style={{ gap: 2 }}><Say tone="mut" center>{t('f.you')}</Say><Say kind="hero" center>{one(mine, L)}</Say></View></View>}
         {any && <Board of={S.players.map(p => ({ p, pts: p.pts }))} me={s.me} />}
         {any && real && <Card rows>{cloud.user ? <Row start={<Icon name="tick" tone="acc" />} title={r('save.ok')} /> : <Row start={<Icon name="rank" tone="acc" />} title={r('save.go')} sub={r('save.b')} more onPress={() => open('save')} />}</Card>}

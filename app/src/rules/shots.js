@@ -59,7 +59,7 @@ export function sport(course) {
       if (whole(a.best, 1e6) && a.best > (G.best?.v ?? 0)) { G.best = { id, v: a.best }; G.path = null; G.news = 0; G.told = env.now; return { in: true }; } return 'in';
     },
     view(G) {
-      const v = { seed: G.seed, cfg: G.cfg, secs: time(G.cfg) / 1000, start: G.start, best: G.best, p: G.p };
+      const v = { seed: G.seed, cfg: G.cfg, secs: time(G.cfg) / 1000, start: G.start, spare: SPARE, best: G.best, p: G.p };
       return G.step === 'best' ? { ...v, path: G.path, sum: G.sum } : v;
     },
     bot(G, id, env) {

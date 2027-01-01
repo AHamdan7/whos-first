@@ -31,7 +31,7 @@ export const onFace = (circle: number, arabic: boolean): TextStyle => ({ ...(ara
 export const onTile = (d: number, arabic: boolean): TextStyle => ({ ...(arabic ? { ...(web ? { fontFamily: 'System' } : null), fontWeight: '700' } : { fontFamily: font[700] }), fontSize: Math.round(d * .56), lineHeight: Math.round(d * .9) });
 /** A word on a small card, as large as it can be there, on one line or two: `w` and `h` are the room it has. Never above 17, and under 13 only for the longest words on the smallest phones. */
 export function onWord(w: number, h: number, text: string, arabic: boolean): { style: TextStyle; lines: number } {
-  const each = arabic ? .5 : .57, high = arabic ? 1.3 : 1.15, parts = text.split(' ').map(x => Math.max([...x].length, 3)), one = Math.min(w / (Math.max([...text].length, 3) * (arabic && parts.length > 1 ? .58 : each)), h / high), two = parts.length > 1 ? Math.min(w / (Math.max(...parts) * each), h / high / 2) : 0;
+  const each = arabic ? .5 : .57, high = arabic ? 1.3 : 1.15, long = (x: string) => Math.max([...x].length + (x.match(/[mwMW]/g)?.length ?? 0) * .5, 3), parts = text.split(' ').map(long), one = Math.min(w / (long(text) * (arabic && parts.length > 1 ? .58 : each)), h / high), two = parts.length > 1 ? Math.min(w / (Math.max(...parts) * each), h / high / 2) : 0;
   const fontSize = Math.max(12, Math.min(17, Math.floor(Math.max(one, two) * 2) / 2)), lines = two > one && one < 17 ? 2 : 1;
   return { lines, style: { ...(arabic ? { ...(web ? { fontFamily: 'System' } : null), fontWeight: '600' } : { fontFamily: font[600] }), fontSize, lineHeight: Math.round(fontSize * high) } };
 }

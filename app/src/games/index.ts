@@ -36,8 +36,10 @@ export const factsOf = (id: string): Facts => { const r = (GAMES as Record<strin
 export const nameOf = (S: RoomState) => S.g?.fun ? 'votes' : S.g?.id ?? '';
 export const hearts = (S: RoomState, id: string) => S.players.filter(p => S.wish[p.id] === id);
 
-/** What to play next: most hearts first, then what hasn't been played tonight, then what suits everyone here. Never the one just played, unless there's nothing else. */
+/** What to play next: most hearts first, then what hasn't been played tonight, then what suits everyone here: of different sorts, and starting from another place each time. Never the one just played, unless there's nothing else. */
 export function suggest(S: RoomState, n = 3) {
   const here = S.players.filter(p => p.on).length, last = S.last?.id, score = (g: Game) => { const f = factsOf(g.id); return hearts(S, g.id).length * 100 + (S.played?.[g.id] ? 0 : 20) + (here <= f.max ? 10 : 0) + (gameOf(last)?.group !== g.group ? 5 : 0) - (g.id === last ? 500 : 0); };
-  return SHELF.filter(g => factsOf(g.id).min <= here && !g.not?.(S)).map(g => ({ g, s: score(g) })).sort((a, b) => b.s - a.s).slice(0, n).map(x => x.g);
+  const turn = (S.night?.length ?? 0) * 7, all = SHELF.map((g, i) => ({ g, s: score(g) + (SHELF.length - (i + SHELF.length - turn % SHELF.length) % SHELF.length) / 100 })).filter(({ g }) => factsOf(g.id).min <= here && !g.not?.(S)).sort((a, b) => b.s - a.s);
+  const out: Game[] = []; for (const { g } of all) if (out.length < n && (hearts(S, g.id).length || !out.some(o => o.group === g.group))) out.push(g);
+  return [...out, ...all.map(x => x.g).filter(g => !out.includes(g))].slice(0, n);
 }

@@ -9,6 +9,8 @@ import { Way } from './Way';
 /** The four signs, 24 by 24: heart, circle, triangle, square. */
 export const SIGN_PATHS = ['M12 21C5.5 15.6 2 12.2 2 7.9 2 4.9 4.3 2.8 7 2.8c2 0 3.9 1.1 5 3 1.1-1.9 3-3 5-3 2.7 0 5 2.1 5 5.1 0 4.3-3.5 7.7-10 13.1Z', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Z', 'M10.3 3.3c.8-1.3 2.6-1.3 3.4 0l8.6 15.1c.8 1.3-.2 3-1.7 3H3.4c-1.5 0-2.5-1.7-1.7-3Z', 'M5.5 2.5h13a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3h-13a3 3 0 0 1-3-3v-13a3 3 0 0 1 3-3Z'] as const;
 /** One sign in its own colour, or in a tile of it (`tile`): for quiz answers, and to say a colour in words and shape. */
+/** Which of the four signs a side has. Sides without a name of their own are called Red, Blue, Green and Yellow, in that order. */
+export const signOf = (side: number) => [0, 3, 2, 1][side] as 0 | 1 | 2 | 3;
 export function Sign({ n, size = 24, tile, color }: { n: 0 | 1 | 2 | 3; size?: number; tile?: boolean; /** When it lies on something with a colour of its own. */ color?: string }) {
   const { dark } = useTheme(), s = SIGNS[n];
   return (

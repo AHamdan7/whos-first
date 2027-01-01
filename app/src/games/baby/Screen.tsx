@@ -29,7 +29,7 @@ function Was({ g, S, me, role }: GameProps) {
   useEffect(() => { feel(mine ? 'good' : 'flip'); }, []);
   return (
     <>
-      <Now state="watch">{t('now.was')}</Now>
+      <Now state="tell">{t('now.was')}</Now>
       <Print still p={g.p} pk={g.pk} />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.gap }}>{p && <Keys frames={[{ scale: .5, opacity: 0 }, { at: .6, scale: 1.1 }, {}]} ms={460} delay={250}><Face p={p} size={76} ring="ring" /><View style={{ position: 'absolute', left: '50%', top: '50%' }}><Burst far={110} /></View></Keys>}<Say kind="h1" style={{ flexShrink: 1 }}>{g.own === me ? t('you') : t('it', { name: p?.name ?? '…' })}</Say></View>
       <View style={{ minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.gap }}>{right.length > 0 && <Faces of={right.map(who).filter(Boolean) as Player[]} size={34} most={6} />}<Say tone="mut">{right.length ? t('got', { n: right.length }) : t('none')}</Say></View>

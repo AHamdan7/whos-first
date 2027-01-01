@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useSession } from '../net';
 import { Ease, Face, feel, Press, radius, Round, Say, size, space, useTheme } from '../ui';
+import { closesFirst } from '../ui/back';
 import { Keys } from '../ui/moves';
 import { useT } from '../words';
 import * as words from './play.words';
@@ -10,6 +11,7 @@ const ALL = ['👏', '😂', '😮', '❤️', '🔥', '🙈'];
 /** The button for the top bar. It opens a row of six; one tap sends one and closes it. */
 export function ReactBtn() {
   const s = useSession(), { t, rtl } = useT(words), { color: c } = useTheme(), [open, set] = useState(false), wait = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => open ? closesFirst(() => set(false)) : undefined, [open]);       // the phone's own Back puts them away first
   useEffect(() => { clearTimeout(wait.current); if (open) wait.current = setTimeout(() => set(false), 5000); return () => clearTimeout(wait.current); }, [open]);
   return (
     <View style={{ zIndex: 20 }}>

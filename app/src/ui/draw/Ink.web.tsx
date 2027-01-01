@@ -39,5 +39,5 @@ export function Ink({ lines, how = 'now', pen, onInk, ghost, small, label, onDon
     return () => { clearInterval(w); el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.removeEventListener('touchstart', stop); el.removeEventListener('touchmove', stop); E.up(); };
   }, [!!pen]);
   const all = { position: 'absolute', inset: 0, width: '100%', height: '100%' } as const;
-  return <View role="img" aria-label={label} testID="ink" style={{ width: '100%', height: '100%' }}><canvas ref={base} width={size} height={size} style={all} /><canvas ref={over} width={size} height={size} style={{ ...all, touchAction: pen ? 'none' : 'auto', cursor: pen ? 'crosshair' : undefined, pointerEvents: pen ? 'auto' : 'none' }} /></View>;
+  return <View role={label ? 'img' : undefined} aria-label={label} testID="ink" style={{ width: '100%', height: '100%' }}><canvas ref={base} width={size} height={size} style={all} /><canvas ref={over} width={size} height={size} style={{ ...all, touchAction: pen ? 'none' : 'auto', cursor: pen ? 'crosshair' : undefined, pointerEvents: pen ? 'auto' : 'none' }} /></View>;
 }

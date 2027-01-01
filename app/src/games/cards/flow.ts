@@ -15,7 +15,7 @@ export const DEAL = (seats: number, size: number) => Math.min(EACH, 2200 / Math.
 const hidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
 
 /** Turns what has changed since the last message into things that travel. `order` is the seat at each place, mine first. A phone that missed something goes straight to how it is now. */
-export function useFlow(g: GameState, p: Place | null, order: number[], watch: boolean, now: () => number, say: { slow: string; caught: string; bluff: string; fair: string; last: string }) {
+export function useFlow(g: GameState, p: Place | null, order: number[], watch: boolean, now: () => number, say: { slow: string; caught: string; bluff: string; fair: string; last: string; skip: string; rev: string; take(n: number): string }) {
   const [, draw] = useReducer((n: number) => n + 1, 0), f = useRef({ air: [] as Flight[], heap: [] as Tile[], marks: [] as Mark[], was: null as Was | null, g: null as GameState | null, sent: null as { id: number } | null, wait: 0, gap: EACH, deal: false, n: 0 }).current;
   const spot = (seat: number) => order.indexOf(seat), id = () => `${g.round}.${++f.n}`, plus = (n: number) => `\u2066+${n}\u2069`;
   const fly = (x: Omit<Flight, 'id' | 'by'>) => { f.air.push({ ...x, id: id(), by: Date.now() + x.delay + x.ms }); };
@@ -34,7 +34,7 @@ export function useFlow(g: GameState, p: Place | null, order: number[], watch: b
       const size = Math.max(1, Math.min(...g.count)), gap = DEAL(n, size); Object.assign(f, { air: [], heap: [], marks: [], sent: null, deal: true, wait: 120, gap: gap * n });
       for (let r = 0; r < size; r++) for (let k = 0; k < n; k++) if (k || watch) fly({ seat: order[k], from: p.deck, to: k ? end(k, r) : p.cards(size).spots[r], delay: 120 + (r * n + k) * gap, ms: 340 });
       const t = 320 + size * n * gap; fly({ seat: -1, card: top, from: p.deck, to: rest(p, top.id), delay: t, ms: PLAY });
-      if (last?.hit) { take(last.hit[0], last.hit[1], t + PLAY); mark(last.hit[0], t + PLAY, { text: plus(last.hit[1]), tone: 'bad' }); } else if (last?.skip !== undefined) mark(last.skip, t + PLAY, { icon: 'skip', tone: 'bad' });
+      if (last?.hit) { take(last.hit[0], last.hit[1], t + PLAY); mark(last.hit[0], t + PLAY, { text: say.take(last.hit[1]), tone: 'bad' }); } else if (last?.skip !== undefined) mark(last.skip, t + PLAY, { icon: 'skip', text: say.skip, tone: 'bad' });
     } else if (begins || !was || hidden() || me.no - was.no > 2 || me.no < was.no || was.round !== g.round || was.count.length !== n) Object.assign(f, { air: [], heap: [top], marks: [], sent: null });
     else {
       const put = was.top !== g.top.i, told = me.told !== was.told, played = told && last?.k === 'play' ? last.s : -1; let t = 0;
@@ -44,9 +44,10 @@ export function useFlow(g: GameState, p: Place | null, order: number[], watch: b
       }
       g.count.forEach((c: number, s: number) => { const more = c - was.count[s] + (s === played ? 1 : 0); if (more > 0) take(s, more, t); });
       if (told && last) {
-        if (last.hit) mark(last.hit[0], t, { text: plus(last.hit[1]), tone: 'bad' }); else if (last.skip !== undefined) mark(last.skip, t, { icon: 'skip', tone: 'bad' }); else if (last.k === 'play' && g.pend && g.step === 'turn') mark(g.turn, t, { text: plus(g.pend), tone: 'bad' });
+        if (last.hit) mark(last.hit[0], t, { text: say.take(last.hit[1]), tone: 'bad' }); else if (last.skip !== undefined) mark(last.skip, t, { icon: 'skip', text: say.skip, tone: 'bad' }); else if (last.k === 'play' && g.pend && g.step === 'turn') mark(g.turn, t, { text: plus(g.pend), tone: 'bad' });
         if (last.k === 'caught' || last.k === 'bluff') mark(last.s, 0, { text: `${say[last.k as 'caught']} ${plus(last.n)}`, tone: 'bad' }); if (last.k === 'honest') mark(last.s, 0, { text: `${say.fair} ${plus(last.n)}`, tone: 'bad' }); if (last.k === 'slow') mark(last.s, 0, { text: say.slow });
       }
+      if (put && played >= 0 && g.top.v === 'turn' && n > 2) mark(played, t, { icon: 'again', text: say.rev });
       (g.called as boolean[]).forEach((y, s) => { if (y && !was.called[s]) mark(s, t, { text: say.last }); });
       f.wait = t;
     }

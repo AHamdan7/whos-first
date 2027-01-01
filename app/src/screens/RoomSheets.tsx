@@ -41,7 +41,7 @@ function Menu({ open }: { open(at: Open): void }) {
         <Row start={<Icon name="eye" />} title={p('how')} more onPress={() => open('how')} />
         {room && going && <Row start={<Icon name={g.paused ? 'play' : 'pause'} />} title={p(g.paused ? 'resume' : 'pause')} onPress={act(() => room.pause())} />}
         {room && going && g.timed && <Row start={<Icon name="clock" />} title={p('more')} onPress={act(() => room.more())} />}
-        {room && going && <Row start={<Icon name="next" />} title={p('skip')} onPress={act(() => room.skip())} />}
+        {room && going && <Row start={<Icon name="ahead" />} title={p('skip')} onPress={act(() => room.skip())} />}
         {room && (going ? <Row start={<Icon name="x" />} title={p('stop')} more onPress={() => open('stop')} /> : <Row start={<Icon name="x" />} title={p('stop')} onPress={act(() => room.cancel())} />)}
       </Card>}
       <Card rows>

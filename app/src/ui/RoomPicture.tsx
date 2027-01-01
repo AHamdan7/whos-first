@@ -18,11 +18,11 @@ export const SHAPE = { room: 390 / 470, table: 390 / 844 } as const;
  *  It fills whatever it's put in. The colour changes at once, and softly; a new picture shows when it has arrived. */
 export function RoomPicture({ what, fade = what === 'room', stretch, style }: { what: 'room' | 'table'; fade?: boolean; /** Fills its place exactly, even if that's another shape. */ stretch?: boolean; style?: StyleProp<ViewStyle> }) {
   const { color: c, dark, lounge } = useTheme(), want = `${what}-${dark ? 'dark' : 'light'}-${lounge.wood}`, [come, setCome] = useState<string[]>([]), have = come.length > 0, [cloth, setCloth] = useState(c.table);
-  const full = { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 } as const;
+  const full = { position: 'absolute', top: 0, bottom: fade ? 3 : 0, left: 0, right: 0 } as const;       // where it fades away, nothing of it may reach the very edge: between two rows of dots that leaves a hairline
   useEffect(() => setCome(all => all.includes(want) && all.at(-1) !== want ? [want] : all), [want]);       // back to one that was just there
   useEffect(() => { const w = setTimeout(() => setCloth(c.table), have ? time.cloth : 0); return () => clearTimeout(w); }, [c.table, have]);
   return (
-    <View aria-hidden style={[full, { backgroundColor: c.surf2, overflow: 'hidden' }, style]}>
+    <View aria-hidden style={[full, { bottom: 0, backgroundColor: fade ? c.bg : c.surf2, overflow: 'hidden' }, style]}>
       {have && <View style={[full, { backgroundColor: cloth }]} />}
       {have && cloth !== c.table && <Ease key={c.table} from={{ opacity: 0 }} to={{}} ms={time.cloth} style={[full, { backgroundColor: c.table }]} />}
       {[...new Set([...come, want])].map(k => (       // the old one stays underneath until the new one has faded in over it

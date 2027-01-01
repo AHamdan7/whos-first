@@ -53,7 +53,7 @@ In Settings, "Your lounge". It changes **only that person's phone**. Nobody else
 | `lit` | `#F5D293` | `#FEECCC` | The light running round the table edge |
 | `backc` | `#1D2F62` | `#1D2F62` | Card backs |
 | `trim` | `#DEB870` | `#DEB870` | The pattern on card backs |
-| `glow` | `#7F5D09` | `#D8B982` | The soft glow at the top of a page |
+| `glow` | `#8D5322` | `#D8B982` | The soft glow at the top of a page |
 | `mk1` | `#E3BA6F` | `#AD8532` | Logo: moon or your card |
 | `mk2` | `#5476D6` | `#27418A` | Logo: cards |
 | `mk3` | `#F5EEE0` | `#8FA2C9` | Logo: every other card |

@@ -63,7 +63,7 @@ export class Greens extends World {
     if (this.phase === 'roll') {
       for (const k of g.heard) this.hear(k.k, k.v); g.heard.length = 0; this.due += dt * 1000; if (this.due >= EVERY) { this.due -= EVERY; this.tape.push(Math.round(g.x * 100), Math.round(g.y * 100)); } this.sent += dt; if (this.sent > .5) { this.sent = 0; if (g.state === 'roll') this.where(g.x, g.y, this.n); }
       if (g.state === 'in') this.over(1); else if (g.state === 'wet') this.over(2); else if (g.state === 'still') this.over(0);
-    } else if (this.phase === 'wet') { if (this.s > .9) { g.again(); this.phase = 'ready'; this.since = 9; this.told = false; this.say(); } }
+    } else if (this.phase === 'wet') { if (this.s > .9) { g.again(); this.phase = 'ready'; this.since = 9; this.told = true; p.hud({ now: 'now.back', idle: false, args: undefined, hole: this.i, n: this.n }); } }
     else if (this.phase === 'in' || this.phase === 'most') { const long = this.phase === 'in' ? 1.5 : 1.3; if (!p.done) this.cover = ramp(this.s, long - .35, long); if (this.s > long) { if (p.done) this.phase = 'rest'; else { const s = p.course.at(p.list, p.cfg.holes); this.open(s.hole, s.n); this.cover = 1; p.hud(this.title()); p.feel('deal'); } } }
   }
   private hear(k: string, v: number) { const p = this.p; if (k === 'wall' || k === 'gate') { if (v > .08) p.feel(v > .35 ? 'hit' : 'tick'); } else if (k === 'post') p.feel('bounce'); else if (k === 'pipe') p.feel('whoosh'); else if (k === 'wet') p.feel('splash'); else if (k === 'rim') p.feel('tick'); }
@@ -98,7 +98,7 @@ export class Greens extends World {
   }
   /** Everything that stands still: recorded once for each hole. */
   private place(pen: Pen, l: L) {
-    const { w, h, p } = this, H = this.hole, dark = p.dark, wood = p.look.wood, deep = p.look.deep, felt = blend(p.look.table, l.grass, dark ? .3 : .36), edge = cw(H.edge), rnd = chance(H.id.length * 977 + H.tee[0]), mid = this.at(30, 42), k = mid.k, mx = mid.px, my = mid.py; this.ground(pen, l, rnd);
+    const { w, h, p } = this, H = this.hole, dark = p.dark, wood = p.look.wood, deep = p.look.deep, felt = blend(p.look.table, l.grass, .88), edge = cw(H.edge), rnd = chance(H.id.length * 977 + H.tee[0]), mid = this.at(30, 42), k = mid.k, mx = mid.px, my = mid.py; this.ground(pen, l, rnd);
     // the ground it stands on
     const foot = grow(edge, WIDE + 1.6), sea = H.world === 'sea'; pen.put(.9 * k, 1.3 * k, 1, 1, 0, () => pen.poly(this.shape(grow(edge, WIDE + 1.9)), l.shade, dark ? .5 : .2)); if (sea) { const deck = grow(edge, WIDE + 4); pen.poly(this.shape(deck, -3), l.plank[2]); const d = this.shape(deck); pen.poly(d, l.plank[0]); pen.inside(d, () => { for (let y = -8; y < 96; y += 3.4) { const a = this.shape([[-10, y], [70, y], [70, y + 3.1], [-10, y + 3.1]]); pen.poly(a, l.plank[1], .35 + (Math.abs(Math.round(y * 7)) % 5) * .12); } }); } else pen.poly(this.shape(foot), l.kerb);
     const out = grow(edge, WIDE), n = edge.length; for (let i = 0; i < n; i++) { const a = out[i], b = out[(i + 1) % n]; if (a[0] - b[0] > .05) pen.poly([...this.shape([a, b]), ...this.shape([b, a], HIGH)], blend(deep, l.shade, .15 + .3 * Math.abs(b[1] - a[1]) / Math.hypot(a[0] - b[0], a[1] - b[1]))); }

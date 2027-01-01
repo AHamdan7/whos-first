@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { me, useMe } from '../net/me';
 import { useSession } from '../net';
@@ -14,8 +14,9 @@ export function JoinDoor({ onBack }: { onBack(): void }) {
   useEffect(() => { if (s.S) return setLate(false); const w = setTimeout(() => setLate(true), 8000); return () => clearTimeout(w); }, [!s.S]);
   const host = s.master?.name ?? s.before?.by, there = s.S?.players.filter(p => p.on) ?? [];
   const go = () => { s.sit(me()); return new Promise<void>(r => { const stop = s.hear(() => { if (s.joined || s.trouble || !s.mode) { stop(); r(); } }); }); };
-  return (
-    <Screen glow onBack={onBack}>
+  // Join and the other language are always in sight, whoever's phone it is.
+  const page = (body: ReactNode, foot: ReactNode) => (
+    <Screen glow onBack={onBack} corner={<Speak to={L === 'en' ? 'ar' : 'en'} />} foot={foot}>
       <View style={{ gap: space.gap }}>
         <Say kind="hero">{host ? t('join.to', { name: host }) : t('join.any')}</Say>
         <View accessibilityLiveRegion="polite" style={{ minHeight: 40, justifyContent: 'center' }}>
@@ -23,12 +24,9 @@ export function JoinDoor({ onBack }: { onBack(): void }) {
             : <Say tone="mut">{!late ? t('finding') : s.status === 'off' ? t('offline') : host ? t('asleep', { name: host }) : t('asleep.any')}</Say>}
         </View>
       </View>
-      {edit ? <MeForm act={t('join')} onDone={go} here={s.S?.players} /> : (
-        <View style={{ gap: space.group }}>
-          <View style={{ alignItems: 'center', gap: space.gap }}><Face p={my} size={112} ring /><Say kind="h1" center>{my.name}</Say></View>
-          <View style={{ gap: space.small }}><Btn onPress={go}>{t('join')}</Btn><Link center onPress={() => setEdit(true)}>{t('me.t')}</Link></View>
-        </View>)}
-      <View style={{ flex: 1 }} /><View style={{ alignItems: 'center' }}><Speak to={L === 'en' ? 'ar' : 'en'} /></View>
+      {body}
     </Screen>
   );
+  return edit ? <MeForm act={t('join')} onDone={go} here={s.S?.players} page={page} />
+    : page(<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.gap }}><Face p={my} size={112} ring /><Say kind="h1" center>{my.name}</Say></View>, <><Btn onPress={go}>{t('join')}</Btn><Link center onPress={() => setEdit(true)}>{t('me.t')}</Link></>);
 }

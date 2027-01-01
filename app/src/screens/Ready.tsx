@@ -3,7 +3,7 @@ import { useWindowDimensions, View } from 'react-native';
 import type { Game } from '../games/types';
 import { useSession } from '../net';
 import type { Player } from '../net/types';
-import { Btn, Chip, Chips, Ease, Face, feel, Link, Now, Press, Say, Screen, size, space, TopBar } from '../ui';
+import { Btn, Chip, Chips, Ease, Face, feel, Link, Now, nameWide, Press, Say, Screen, shortName, size, space, TopBar } from '../ui';
 import { useT } from '../words';
 import * as words from './play.words';
 import { RoomLine } from './RoomLine';
@@ -34,7 +34,7 @@ function Group({ title, of, k, max = 99 }: { title: string; of: Player[]; k: 'pu
     <View style={{ gap: space.small }}>
       <Say bold tone="mut">{`${title} \u2066${of.length}\u2069`}</Say>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.small }}>
-        {of.map((p, i) => { const face = <Ease from={{ scale: .6, opacity: 0 }} to={{ opacity: i >= max ? .5 : 1 }} style={{ width: size.hurry + 8, alignItems: 'center', gap: 3, paddingVertical: 2 }}><Face p={p} size={d} away={!p.on} ring={p.id === s.me ? 'ring' : undefined} /><Say kind="meta" center lines={1} most={1.1}>{p.name}</Say></Ease>;
+        {of.map((p, i) => { const name = shortName(p.name, s.S!.players), face = <Ease from={{ scale: .6, opacity: 0 }} to={{ opacity: i >= max ? .5 : 1 }} style={{ width: nameWide(name, size.hurry + 8), alignItems: 'center', gap: 3, paddingVertical: 2 }}><Face p={p} size={d} away={!p.on} ring={p.id === s.me ? 'ring' : undefined} /><Say kind="meta" center lines={1} most={1.1}>{name}</Say></Ease>;
           return s.isMaster ? <Press key={p.id} again label={t(k, { name: p.name })} onPress={() => s.act({ who: p.id, in: k === 'put' ? 0 : 1 })}>{face}</Press> : <View key={p.id}>{face}</View>; })}
       </View>
     </View>

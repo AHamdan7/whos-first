@@ -8,8 +8,8 @@ import { INK, PAPER_LINE } from './look';
 import * as words from './words';
 
 /** Ten colours, the rubber and three sizes, in two rows. `plain`: only the colours. */
-export function Pens({ c, w, setC, setW, plain, off }: { c: number; w?: number; setC(n: number): void; setW?(n: number): void; plain?: boolean; off?: boolean }) {
-  const { color: k } = useTheme(), { t } = useT(words), row = plain ? 5 : 7, cells = plain ? [...Array(10).keys()] : [0, 1, 2, 3, 4, RUBBER, -1, 5, 6, 7, 8, 9, -2, -3], name = (n: number) => t((n < 0 ? `w${-n - 1}` : `c${n}`) as keyof typeof words.en);
+export function Pens({ c, w, setC, setW, plain, few, off }: { c: number; w?: number; setC(n: number): void; setW?(n: number): void; plain?: boolean; /** One row: six colours and the rubber, where the paper needs the room. */ few?: boolean; off?: boolean }) {
+  const { color: k } = useTheme(), { t } = useT(words), row = plain ? 5 : 7, cells = plain ? [...Array(10).keys()] : few ? [0, 1, 3, 4, 6, 9, RUBBER] : [0, 1, 2, 3, 4, RUBBER, -1, 5, 6, 7, 8, 9, -2, -3], name = (n: number) => t((n < 0 ? `w${-n - 1}` : `c${n}`) as keyof typeof words.en);
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={t('pens')} style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -8, opacity: off ? .4 : 1, pointerEvents: off ? 'none' : 'auto' }}>{cells.map(n => {
       const on = n < 0 ? w === -n - 1 : c === n, d = n < 0 ? [7, 13, 22][-n - 1] : 30;

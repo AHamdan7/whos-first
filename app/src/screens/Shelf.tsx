@@ -12,7 +12,8 @@ import * as words from './play.words';
 
 const GROUPS: Group[] = ['party', 'table', 'quiz', 'words', 'sports', 'quick'];
 /** What the master last chose for each game, so a favourite way of playing is one tap. */
-const kept = (g: Game): Cfg => ({ ...g.cfg, ...store.get<Cfg>('set-' + g.id) });
+/** How the master last played it. */
+export const kept = (g: Game): Cfg => ({ ...g.cfg, ...store.get<Cfg>('set-' + g.id) });
 
 /** All the games. The master picks one; everyone else gives one of them a heart. */
 export function Shelf({ close }: { close(): void }) {

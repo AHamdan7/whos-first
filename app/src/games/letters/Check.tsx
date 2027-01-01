@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { norm } from '../../rules/util.js';
-import { Btn, Chip, Chips, Face, Faces, Icon, Now, Press, Say, Seg, space, useTheme } from '../../ui';
+import { Btn, Chip, Chips, Face, Faces, Icon, Now, Press, Say, Seg, shortName, space, useTheme } from '../../ui';
 import { Arrive } from '../../ui/moves';
 import { useT } from '../../words';
 import type { GameProps } from '../types';
@@ -22,18 +22,18 @@ export function Check({ g, S, me, role, act, boss }: GameProps) {
       {role === 'player' ? <Now state="do" hush={g.ci > 0}>{t(boss ? 'now.lead' : 'now.check')}</Now> : <Now state={boss ? 'do' : 'watch'}>{t(boss ? 'now.lead' : 'now.see')}</Now>}
       <View style={{ gap: space.small }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.gap }}><View style={{ flex: 1 }}><Say kind="h1" most={1.15}>{t(box(g.cat))}</Say></View><Tiles of={of} d={38} /></View>
-        <View accessible accessibilityLabel={t('at', { n: g.ci + 1, of: cats.length })} style={{ flexDirection: 'row', gap: 4 }}>{cats.map((k, i) => <View key={k} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= g.ci ? c.acc : c.surf2 }} />)}</View>
+        <View accessible accessibilityRole="image" accessibilityLabel={t('at', { n: g.ci + 1, of: cats.length })} style={{ flexDirection: 'row', gap: 4 }}>{cats.map((k, i) => <View key={k} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= g.ci ? c.acc : c.surf2 }} />)}</View>
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: space.small, paddingBottom: space.gap }}>
         {piles.length ? <Arrive gap={60}>{piles.map(([k, rows]) => {
-          const r = rows[0], own = rows.some(x => x.id === me), was = r.d.includes(me), on = mine[k] ?? was, n = r.d.length + (on === was ? 0 : on ? 1 : -1), need = g.need - n, wrong = r.bad || r.short, out = r.p === 0, can = role === 'player' && !own && !wrong, live = boss || can, show = open === k && boss, people = rows.map(x => who(x.id)).filter(p => !!p);
+          const r = rows[0], own = rows.some(x => x.id === me), was = r.d.includes(me), on = mine[k] ?? was, n = r.d.length + (on === was ? 0 : on ? 1 : -1), need = g.need - n, wrong = r.bad || r.short, out = r.p === 0, can = role === 'player' && !own && !wrong, live = boss && !own || can, show = open === k && boss && !own, people = rows.map(x => who(x.id)).filter(p => !!p);
           const why = r.fx ? null : r.bad ? t('notl', { l: ls }) : r.short ? t('short') : n >= g.need ? t('out') : n > 0 ? t('more', { n: need }) : null;
           const inside = (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.gap }}>
               {people.length > 1 ? <Faces of={people} size={30} most={3} on="surf" /> : people[0] ? <Face p={people[0]} size={38} /> : null}
               <View style={{ flex: 1, gap: 1 }}>
                 <Say kind={[...r.t].length > 14 ? 'h3' : 'h2'} tone={out ? 'mut' : 'ink'} style={out ? { textDecorationLine: 'line-through' } : undefined}>{r.t.trim()}</Say>
-                <Say kind="meta" tone="mut" lines={2}>{people.map(p => p.name).join(L === 'ar' ? '، ' : ', ')}</Say>
+                <Say kind="meta" tone="mut" lines={2}>{people.map(p => `\u2068${people.length > 1 ? shortName(p.name, S.players) : p.name}\u2069`).join(L === 'ar' ? '، ' : ', ')}</Say>
                 {why ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Icon name={out ? 'x' : 'help'} size={14} tone={out ? 'bad' : 'acc'} /><Say kind="meta" bold tone={out ? 'bad' : 'acc'} num style={{ flex: 1 }}>{why}</Say></View> : null}
               </View>
               <View style={{ alignItems: 'flex-end', gap: 2 }}><View style={{ minWidth: 44, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 14, backgroundColor: r.p === 10 ? c.cta : c.surf2, alignItems: 'center' }}><Say kind="h3" num tone={r.p === 10 ? 'ctai' : out ? 'mut' : 'ink'} most={1.2}>{out ? '0' : `\u2066+${r.p}\u2069`}</Say></View>{can && !on && !boss && <Say kind="meta" tone="mut" most={1.1}>{t('sure')}</Say>}</View>

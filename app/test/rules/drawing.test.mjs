@@ -46,6 +46,16 @@ test('out loud: nobody types, and the artist says who got it', () => {
 test('the word reaches nobody but the artist before the end', () => {
   const { room } = setup(5); for (const mode of ['solo', 'teams', 'loud']) { room.start('sketch', { mode, rounds: 2 }); const w = draw(room, 1), ar = WORDS[room.G.w][1], all = JSON.stringify([room.pub(), ...others(room, room.G.art).map(p => room.mine(p))]); assert.ok(!all.includes(`"${w}"`) && !all.includes(`"${ar}"`), mode); room.lobby(); }
 });
+test('whoever has the word sees it whole, with their side, and nobody else does', () => {
+  const { room } = setup(6); for (const mode of ['solo', 'teams']) {
+    room.start('sketch', { mode, rounds: 2 }); const w = draw(room, 1), G = room.G, side = id => G.seats ? seatOf(G.seats, id) : id, who = others(room, G.art), a = who.find(p => !G.seats || side(p) === side(G.art)); assert.ok(room.act(a, room.tok, { g: w })); assert.ok(G.right.includes(a));
+    for (const p of who) assert.equal(room.mine(p)?.w?.[0], side(p) === side(a) ? w : undefined, mode); room.lobby();
+  }
+});
+test('a pretend player waits for something to go by before guessing', () => {
+  const { room } = setup(4, { test: true }); room.start('sketch', { rounds: 15 }); draw(room, 1); const G = room.G, p = others(room, G.art)[0], tries = () => Array.from({ length: 40 }, (_, i) => room.logic.bot(G, p, room.env, i)).filter(Boolean).length;
+  assert.equal(tries(), 0); for (let i = 0; i < 3; i++) room.act(G.art, room.tok, { op: ['l', i, 0, 1, 50 + i * 60, 50, 90 + i * 60, 90], i }); assert.equal(G.ops.length, 3); assert.equal(tries(), 40);
+});
 test('alone, a pretend player draws something that can be recognised', () => {
   const { room } = setup(4, { test: true }); room.start('sketch', { rounds: 15 });
   for (let k = 0; k < 12 && room.phase === 'game'; k++) { at(room, 'choose'); const G = room.G, a = G.art; room.act(a, room.tok, room.logic.bot(G, a, room.env, 1)); const word = WORDS[G.w][0]; assert.ok(SKETCHES[word], word); for (let i = 0; i < 40; i++) { const m = room.logic.bot(G, a, room.env, i); if (m) assert.ok(room.act(a, room.tok, m)); } assert.equal(linesOf(G.ops).length, SKETCHES[word].length); at(room, 'reveal'); room.advance(); }

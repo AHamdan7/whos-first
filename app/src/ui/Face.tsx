@@ -38,7 +38,7 @@ export function Face({ p, size: d = 44, ring, away, badge, named }: FaceProps) {
 export function Faces({ of, size: d = 32, most = 5, on = 'bg' }: { of: Person[]; size?: number; most?: number; /** What's behind them: the gap between faces is that colour. */ on?: keyof Colours }) {
   const { color: c } = useTheme(), { t } = useT(), shown = of.slice(0, of.length === most + 1 ? most + 1 : most), rest = of.length - shown.length;
   return (
-    <View accessible accessibilityLabel={shown.map(p => p.name).join(', ') + (rest ? ` ${t('more', { n: rest })}` : '')} style={{ flexDirection: 'row', alignItems: 'center' }}>
+    <View accessible accessibilityRole="image" accessibilityLabel={shown.map(p => p.name).join(', ') + (rest ? ` ${t('more', { n: rest })}` : '')} style={{ flexDirection: 'row', alignItems: 'center' }}>
       {shown.map((p, i) => <View key={p.id ?? p.name} style={{ marginStart: i ? -d * .28 : 0, borderRadius: d, borderWidth: 2, borderColor: c[on], backgroundColor: c[on] }}><Face p={p} size={d} /></View>)}
       {rest > 0 && <Say kind="meta" tone="mut" num style={{ marginStart: 6 }}>{`\u2066+${rest}\u2069`}</Say>}
     </View>

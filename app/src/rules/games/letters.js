@@ -77,6 +77,7 @@ export const letters = {
       if (want && !had) list.push(id); if (!want && had) list.splice(list.indexOf(id), 1);
       return true;
     }
+    if (a.fix && a.p && id === env.hostId && this.same(G, c, a.fix, id)) return false;      // nobody says their own word counts: that's for the others
     if (a.fix && id === env.hostId && this.text(G, c, a.fix)) {       // it counts, it doesn't, or back to what the family says: for everyone who wrote it
       for (const o of this.rows(G, c)) if (this.same(G, c, a.fix, o)) { if (a.p === null) delete G.fixed[c]?.[o]; else (G.fixed[c] ??= {})[o] = [0, 5, 10].includes(a.p) ? a.p : 0; }
       return true;

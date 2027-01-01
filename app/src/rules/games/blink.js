@@ -9,6 +9,9 @@ const ROWS = 3, COLS = 5;
 /** What can be asked: how many of one thing, which one wasn't there, what stood to the right of something. */
 const ASKS = ['many', 'gone', 'next'];
 
+/** Which of its three looks a kind of thing has this round. */
+export const lookOf = (kind, round) => (kind * 2 + round) % 3;
+
 export const blink = {
   min: 1, max: 15, mins: 3,
   late() {},          // joins at once: nothing to hand out
@@ -28,10 +31,10 @@ export const blink = {
         const row = Math.floor(r() * ROWS), col = Math.floor(r() * (COLS - 1)), a = row * COLS + col; spots = [a, a + 1, ...spots.filter(s => s !== a && s !== a + 1)].slice(0, total);
         on = spots.map((_, i) => kinds[i]); f = kinds[0]; o = shuffle([kinds[1], ...kinds.slice(2, 5)], r); c = o.indexOf(kinds[1]);
       }
-      // Each: what it is, which place, how far off the middle of it, and which of its looks.
-      const scene = spots.map((s, i) => [on[i], s, Math.round((r() - .5) * 8), Math.floor(r() * 3)]).sort((a, b) => a[1] - b[1]);
+      // Each: what it is, which place, how far off the middle of it, and which of its looks: the same one for every one of its kind, and in the question.
+      const scene = spots.map((s, i) => [on[i], s, Math.round((r() - .5) * 8), lookOf(on[i], G.round)]).sort((a, b) => a[1] - b[1]);
       Object.assign(G, { at: G.places[(G.round - 1) % 3], q, f, o, c, scene, pick: {}, right: [] });
-      return 4500;
+      return 5200;
     }
     if (step === 'ask') return 12000;
     G.right = Object.keys(G.pick).filter(id => G.pick[id].c === G.c);

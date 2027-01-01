@@ -28,4 +28,4 @@ const Clear = () => <Pic>{[...SPOTS.entries()].reverse().map(([i, [x, y]]) => { 
 
 const Score: Under = ({ hud, total }) => { const { t } = useT(words), run = (hud.run ?? 0) as number, left = (hud.left ?? course.secs) as number; return <Tally secs={t('secs')} row={t('row')} label={`${t('score', { n: total, left, run })}. ${t('left', { n: (hud.cups ?? 10) as number })}`} left={left} total={total} run={run} hot={HOT} add={hud.add} n={hud.n} />; };
 const Best = (v: number, t: (k: string, a?: Record<string, string | number>) => string) => t(v >= 10000 ? 'best.bounce' : 'best.in');
-export const cups: Game = { id: 'cups', group: 'sports', words, art: Art, how: [Flick, Bounce, Clear], load: sport(course, m => m.Garden, { words, Over: Score, sounds: ['splash', 'cup', 'bounce', 'whoosh', 'good', 'bell'], best: Best }), keep: g => String(g.round), due: () => false };
+export const cups: Game = { id: 'cups', group: 'sports', clock: true, words, art: Art, how: [Flick, Bounce, Clear], load: sport(course, m => m.Garden, { words, Over: Score, sounds: ['splash', 'cup', 'bounce', 'whoosh', 'good', 'bell'], best: Best }), keep: g => String(g.round), due: () => false };

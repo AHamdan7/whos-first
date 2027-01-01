@@ -12,7 +12,7 @@ export function Numbers({ l }: { l: Line }) {
     <View style={{ gap: space.gap }}>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {([['n.games', l.played], ['n.wins', l.wins], ['n.avg', l.avg]] as const).map(([k, n]) => (
-          <View key={k} accessible accessibilityLabel={`${t(k)}, ${n}`} style={{ flex: 1, alignItems: 'center', gap: 2, paddingVertical: 14, paddingHorizontal: 6, borderRadius: 20, backgroundColor: c.surf, borderWidth: 1, borderColor: c.line }}>
+          <View key={k} accessible accessibilityRole="image" accessibilityLabel={`${t(k)}, ${n}`} style={{ flex: 1, alignItems: 'center', gap: 2, paddingVertical: 14, paddingHorizontal: 6, borderRadius: 20, backgroundColor: c.surf, borderWidth: 1, borderColor: c.line }}>
             <Say kind="h1" num>{grouped(Math.round(n))}</Say><Say kind="meta" tone="mut" center>{t(k)}</Say>
           </View>))}
       </View>

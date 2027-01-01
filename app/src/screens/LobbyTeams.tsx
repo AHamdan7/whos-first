@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useSession } from '../net';
 import { placeKey, teamList } from '../rules/teams.js';
-import { Btn, Card, Chip, Chips, Face, Field, Link, Row, Say, space, Stepper, Toggle } from '../ui';
+import { Btn, Card, Chip, Chips, Face, Field, Link, Row, Say, shortName, space, Stepper, Toggle } from '../ui';
 import { useT } from '../words';
 import * as words from './room.words';
 
 type Place = { c: string; k: number };
 /** Teams: one for each city or house, each split as needed. Everyone taps their own in the lobby; the master can do it for them here. */
 export function LobbyTeams() {
-  const { t } = useT(words), s = useSession(), S = s.S!, room = s.room, [text, setText] = useState(''), [who, setWho] = useState<string | null>(null);
+  const { t, L } = useT(words), s = useSession(), S = s.S!, room = s.room, [text, setText] = useState(''), [who, setWho] = useState<string | null>(null);
   if (!room) return null;
   const places: Place[] = room.places, all = teamList(places) as { id: string; name: string }[], on = room.teamsOn && places.length > 0, set = (l: Place[]) => room.setTeams(true, l), add = () => { if (!placeKey(text)) return; set([...places, { c: text, k: 1 }]); setText(''); };
   const left = S.players.filter(p => !p.team), at = who ?? left[0]?.id ?? null;
@@ -27,7 +27,7 @@ export function LobbyTeams() {
       {on && <View style={{ gap: space.gap }}>
         <Say kind="h2">{t('tm.for')}</Say>
         <Chips>{S.players.map(p => <Chip key={p.id} on={p.id === at} onPress={() => setWho(p.id)}>{p.name}</Chip>)}</Chips>
-        {at && <Card rows>{all.map(x => { const here = S.players.filter(p => p.team === x.id); return <Row key={x.id} title={x.name} sub={here.map(p => p.name).join(', ') || undefined} start={here[0] ? <Face p={here[0]} size={32} /> : undefined} end={here.some(p => p.id === at) ? <Say tone="ok" bold>✓</Say> : undefined} onPress={() => { room.setTeam(at, x.id); setWho(null); }} />; })}</Card>}
+        {at && <Card rows>{all.map(x => { const here = S.players.filter(p => p.team === x.id); return <Row key={x.id} title={x.name} sub={here.map(p => `\u2068${shortName(p.name, S.players)}\u2069`).join(L === 'ar' ? '، ' : ', ') || undefined} start={here[0] ? <Face p={here[0]} size={32} /> : undefined} end={here.some(p => p.id === at) ? <Say tone="ok" bold>✓</Say> : undefined} onPress={() => { room.setTeam(at, x.id); setWho(null); }} />; })}</Card>}
       </View>}
     </View>
   );

@@ -35,7 +35,7 @@ export class Alley extends World {
     if (!this.flicked) { this.x = Math.max(-MOST, Math.min(MOST, this.x + (x - was) / (.82 * this.room.w / 1.05))); if (Math.abs(x - this.flick.x0) > 3 && this.low - y < 8) this.flick.down(x, y, t); } this.flick.move(x, y, t);
   }
   up(t: number) {
-    if (!this.f.on) return; this.f.up(); if (this.p.locked || this.phase !== 'ready') return; const v = this.flick.speed(t), up = -v.y; if (!this.flicked || up < 260 || this.flick.dy > -24) { if (this.flicked) this.p.hud({ now: 'now.harder' }); return; }
+    if (!this.f.on) return; this.f.up(); if (this.p.locked || this.phase !== 'ready') return; const v = this.flicked ? this.flick.push(t, 260, 1100) : null; if (!v) { if (this.flicked) this.p.hud({ now: 'now.harder' }); return; } const { up } = v;
     const lean = this.flick.dx / -this.flick.dy, curl = this.flick.curl(), side = Math.abs(curl) < .1 ? 0 : -Math.sign(curl) * (Math.min(1, Math.abs(curl)) - .1) * 3; this.send(this.x, this.x + Math.max(-1, Math.min(1, lean)) * REACH * (this.p.easy ? .6 : 1), 5.4 + Math.min(1, (up - 260) / 2200) * 4.2, this.p.easy ? side * .6 : side);
   }
   cancel() { this.f.up(); }

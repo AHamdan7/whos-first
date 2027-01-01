@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSession } from '../net';
 import type { Player } from '../net/types';
-import { Btn, Chip, Chips, Face, feel, Icon, type IconName, Now, Press, radius, Say, space, toast, useTheme } from '../ui';
+import { Btn, Chip, Chips, Face, feel, Icon, type IconName, Now, Press, radius, Say, shortName, space, toast, useTheme } from '../ui';
 import { Keys } from '../ui/moves';
 import { Won } from '../ui/quiz';
 import { useT } from '../words';
@@ -19,7 +19,7 @@ type Key = keyof typeof words.en;
 export function Kind({ k }: { k?: string | null }) { const { t } = useT(words), { color: c } = useTheme(); return k ? <View style={{ alignSelf: 'center', paddingHorizontal: space.near, paddingVertical: 6, borderRadius: radius.btn, backgroundColor: c.surf2 }}><Say bold most={1.2}>{t(`k.${k}` as Key)}</Say></View> : null; }
 
 /** Two large halves at the bottom: the one that counts, and the other. */
-export function Halves({ yes, no, sub, onYes, onNo, off, noOff, sign = 'next' }: { yes: string; no: string; /** The drawing on the second. */ sign?: IconName; sub?: string; onYes(): void; onNo(): void; off?: boolean; noOff?: boolean }) {
+export function Halves({ yes, no, sub, onYes, onNo, off, noOff, sign = 'ahead' }: { yes: string; no: string; /** The drawing on the second. */ sign?: IconName; sub?: string; onYes(): void; onNo(): void; off?: boolean; noOff?: boolean }) {
   const { color: c } = useTheme(), side = (main: boolean, label: string, press: () => void, dead?: boolean, more?: string) => <View style={{ flex: main ? 1.25 : 1 }}><Press label={more ? `${label}. ${more}` : label} off={dead} onPress={press} look={{ minHeight: 132, alignItems: 'center', justifyContent: 'center', gap: 4, padding: space.small, borderRadius: radius.panel + 6, backgroundColor: main ? c.cta : c.surf2, opacity: dead ? .5 : 1 }}><Icon name={main ? 'tick' : sign} size={34} tone={main ? 'ctai' : 'ink'} /><Say kind="h2" center most={1.15} tone={main ? 'ctai' : 'ink'}>{label}</Say>{more ? <Say kind="meta" most={1.15} tone={main ? 'ctai' : 'mut'}>{more}</Say> : null}</Press></View>;
   return <View style={{ flexDirection: 'row', gap: space.small }}>{side(false, no, onNo, off || noOff, sub)}{side(true, yes, onYes, off)}</View>;
 }
@@ -30,13 +30,13 @@ export function Sum({ g, S, me, role, boss, act }: GameProps) {
   useEffect(() => { feel(plus ? 'good' : 'flip'); }, []);
   return (
     <>
-      <Now state="watch">{n ? t('got', { name: name(g.up), n }) : t('zero')}</Now>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, gap: space.gap, paddingBottom: space.small }}>
+      <Now state="tell">{n ? t('got', { name: name(g.up), n }) : t('zero')}</Now>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, gap: space.gap, paddingTop: 6, paddingBottom: space.small }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.gap }}>{p && <Face p={p} size={76} ring="ring" />}<Keys frames={[{ scale: .6, opacity: 0 }, { at: .6, scale: 1.1 }, {}]} ms={460}><Say kind="hero" num tone="acc">{String(n)}</Say></Keys></View>
         <View accessibilityLabel={t('list')} style={{ borderRadius: radius.panel, backgroundColor: c.surf, borderWidth: 1, borderColor: c.line, overflow: 'hidden' }}>{rows.map((x, k) => { const f = 'by' in x && x.by ? who(x.by) : undefined; return (
           <Keys key={k} frames={[{ y: 10, opacity: 0 }, {}]} ms={260} delay={Math.min(k, 9) * 60}><View style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.gap, paddingHorizontal: space.near, paddingVertical: 6, borderTopWidth: k ? 1 : 0, borderColor: c.line }}>
-            <Icon name={x.x ? 'next' : 'tick'} tone={x.x ? 'mut' : 'acc'} size={18} /><View style={{ flex: 1 }}><Say bold tone={x.x ? 'mut' : 'ink'}>{x.w[i]}</Say>{x.w[0] !== x.w[1] && <Say kind="meta" tone="mut">{x.w[1 - i]}</Say>}</View>
-            {f ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '42%' }}><Say kind="meta" bold lines={1} style={{ flexShrink: 1 }}>{f.name}</Say><Face p={f as Player} size={32} /></View> : x.x ? <Say kind="meta" tone="mut">{t(x.x === 2 ? 'miss' : 'pass')}</Say> : null}
+            <Icon name={x.x === 2 ? 'minus' : x.x ? 'ahead' : 'tick'} tone={x.x ? 'mut' : 'acc'} size={18} /><View style={{ flex: 1 }}><Say bold tone={x.x ? 'mut' : 'ink'}>{x.w[i]}</Say>{x.w[0] !== x.w[1] && <Say kind="meta" tone="mut">{x.w[1 - i]}</Say>}</View>
+            {f ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '42%' }}><Say kind="meta" bold lines={1} style={{ flexShrink: 1 }}>{shortName(f.name, S.players)}</Say><Face p={f as Player} size={32} /></View> : x.x ? <Say kind="meta" tone="mut">{t(x.x === 2 ? 'miss' : 'pass')}</Say> : null}
           </View></Keys>); })}</View>
       </ScrollView>
       {role === 'player' && (plus || g.pts?.[me]) ? <Won plus={plus} total={g.pts?.[me] ?? 0} me={who(me)} /> : null}

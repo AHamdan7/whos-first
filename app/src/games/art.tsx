@@ -19,6 +19,8 @@ export function Cloth({ children }: { children: ReactNode }) {
     </View>
   );
 }
+/** Something in the colour of this person's own cloth, a little lighter or darker than the table it stands on: the ball, the green, the front of the ramp. */
+export function Mine({ d, light = .16 }: { d: string; light?: number }) { const { color: c } = useTheme(); return <><Path d={d} fill={c.table} /><Path d={d} fill={light > 0 ? M.glass : M.shade} opacity={Math.abs(light)} /></>; }
 /** What a thing throws on the cloth. */
 export const Shade = ({ x, y, w, h = w * .34, o = .3 }: { x: number; y: number; w: number; h?: number; o?: number }) => <><Ellipse cx={x} cy={y} rx={w / 2 + 4} ry={h / 2 + 3} fill={M.shade} opacity={o * .45} /><Ellipse cx={x} cy={y} rx={w / 2} ry={h / 2} fill={M.shade} opacity={o} /></>;
 /** A playing card lying on the cloth. `sign` 0 to 3, or a back. */

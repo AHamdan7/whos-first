@@ -28,7 +28,7 @@ export class Garden extends World {
   down(x: number, y: number, t: number) { if (this.p.locked || this.reel || this.up_ < .6) return; this.f.down(x, y, t); this.p.feel('pick'); }
   move(x: number, y: number, t: number) { if (this.f.on) this.f.move(x, y, t); }
   up(t: number) {
-    if (!this.f.on) return; const f = this.f, v = f.speed(t), up = -v.y; f.up(); if (this.p.locked) return; if (up < 260 || f.dy > -20) { if (Math.hypot(f.dx, f.dy) > 12) this.p.hud({ now: 'now.harder' }); return; }
+    if (!this.f.on) return; const f = this.f, v = f.push(t, 260, FLICK); f.up(); if (this.p.locked) return; if (!v) { if (Math.hypot(f.dx, f.dy) > 12) this.p.hud({ now: 'now.harder' }); return; } const { up } = v;
     const e = Math.log(up / FLICK) - this.usual, far = MID + FURTHER * e, lean = Math.max(-1, Math.min(1, (f.dx / -f.dy + v.x / up) / 2)); this.aim(); const c = this.cam; c.see(HAND.x, HAND.y, HAND.z); const y = c.py, goal = far > SPLIT ? far : hop(far); c.see(0, TALL, Math.max(1.5, Math.min(2.2, goal))); const x = lean * (y - c.py) / c.k;
     // Everyone flicks a little differently: what's ordinary for this person slowly becomes the ordinary throw. Soft ones are meant to be soft.
     if (far > SPLIT && Math.abs(e) < .5) this.usual = Math.max(-.4, Math.min(.4, this.usual + e * .12)); this.throw(x, goal, far <= SPLIT);

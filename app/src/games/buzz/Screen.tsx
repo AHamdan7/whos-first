@@ -73,7 +73,7 @@ function First({ g, S, me, mine, act }: GameProps) {
   useEffect(() => { feel(you || tie && g.tied.includes(me) ? 'turn' : 'flip'); }, []);
   return (
     <>
-      {tie ? <Now hush state={asks ? 'do' : 'watch'}>{t('now.tie')}</Now> : asks ? <Now hush state="do">{t('now.judge', { name: first?.name ?? '' })}</Now> : you ? <Now hush state="do">{t('now.you')}</Now> : <Now state="watch">{t('now.they', { name: first?.name ?? '' })}</Now>}
+      {tie ? <Now hush state={asks ? 'do' : 'tell'}>{t('now.tie')}</Now> : asks ? <Now hush state="do">{t('now.judge', { name: first?.name ?? '' })}</Now> : you ? <Now hush state="tell">{t('now.you')}</Now> : <Now state="tell">{t('now.they', { name: first?.name ?? '' })}</Now>}
       <Middle gap={space.gap}>
         {tie ? <Tied {...{ S, me, ids: g.tied }} /> : first && <Keys frames={[{ scale: .5, opacity: 0 }, { at: .6, scale: 1.08 }, {}]} ms={420} style={{ alignItems: 'center', gap: space.small }}><Face p={first} size={asks ? 88 : 132} ring="ring" /><Say kind="h1" center lines={1}>{first.name}</Say></Keys>}
         {asks && <Card mine={mine} small />}
@@ -89,7 +89,7 @@ function Point({ g, S, me, mine, role }: GameProps) {
   useEffect(() => { feel(you ? 'good' : 'flip'); }, []);
   return (
     <>
-      <Now hush state={you ? 'do' : 'watch'}>{you ? t('now.point') : p ? t('now.got', { name: p.name }) : t('now.none')}</Now>
+      <Now hush state="tell">{you ? t('now.point') : p ? t('now.got', { name: p.name }) : t('now.none')}</Now>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: space.group }}>
         {p && <View style={{ alignItems: 'center', gap: space.small }}><View style={{ alignItems: 'center', justifyContent: 'center' }}><Face p={p} size={140} ring="ring" /><Burst /></View><Say kind="h1" center lines={1}>{p.name}</Say></View>}
         {!p && <View style={{ opacity: .6 }}><Bell w={220} /></View>}{g.ask === me && <Card mine={mine} small />}

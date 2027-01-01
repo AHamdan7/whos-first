@@ -11,8 +11,8 @@ export type Clock = { end: number; dur: number; paused?: boolean; left?: number 
 const LAST = 10;       // seconds: from here it's a number
 
 /** Game, round, time left and the menu. The room draws it above every game; a game never does. */
-export function TopBar({ game, round, of, clock, now = Date.now, onMenu, onLeave, extra }: { game: string; round?: number; of?: number; clock?: Clock | null; now?: () => number; onMenu?(): void; onLeave?(): void; /** Another button, before the menu. */ extra?: ReactNode }) {
-  const { color: c } = useTheme(), { t } = useT(), { width } = useWindowDimensions(), secs = useSecs(clock, now), line = clock?.paused ? t('now.paused') : round && of && of > 1 ? t('round', { n: round, of }) : '';
+export function TopBar({ game, round, of, clock, still, now = Date.now, onMenu, onLeave, extra }: { game: string; round?: number; of?: number; clock?: Clock | null; /** Only the line, without the last seconds as a number. */ still?: boolean; now?: () => number; onMenu?(): void; onLeave?(): void; /** Another button, before the menu. */ extra?: ReactNode }) {
+  const { color: c } = useTheme(), { t } = useT(), { width } = useWindowDimensions(), secs = useSecs(still ? null : clock, now), line = clock?.paused ? t('now.paused') : round && of && of > 1 ? t('round', { n: round, of }) : '';
   return (
     <View style={{ gap: space.small }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.small, zIndex: 2 }}>

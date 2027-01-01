@@ -23,4 +23,4 @@ const Fire = () => <Pic>{[0, 1, 2].map(i => <B key={i} x={28 + i * 32} y={40} w=
 // --- the board over the hoop: seconds, points, and how many in a row ---
 const Score: Under = ({ hud, total }) => { const { t } = useT(words), run = (hud.run ?? 0) as number, left = (hud.left ?? course.secs) as number; return <Tally secs={t('secs')} row={t('row')} label={t('score', { n: total, left, run })} left={left} total={total} run={run} hot={HOT} add={hud.add} n={hud.n} />; };
 const Best = (v: number, t: (k: string, a?: Record<string, string | number>) => string) => t(v >= 2000 ? 'best.net' : 'best.in');
-export const hoops: Game = { id: 'hoops', group: 'sports', words, art: Art, how: [Flick, Worth, Fire], load: sport(course, m => m.Court, { words, Over: Score, sounds: ['net', 'hit', 'whoosh', 'bounce', 'good'], best: Best }), keep: g => String(g.round), due: () => false };
+export const hoops: Game = { id: 'hoops', group: 'sports', clock: true, words, art: Art, how: [Flick, Worth, Fire], load: sport(course, m => m.Court, { words, Over: Score, sounds: ['net', 'hit', 'whoosh', 'bounce', 'good'], best: Best }), keep: g => String(g.round), due: () => false };

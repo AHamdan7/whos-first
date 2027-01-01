@@ -25,7 +25,7 @@ export class Fair extends World {
   down(x: number, y: number, t: number) { if (this.p.locked || this.p.done || this.phase !== 'ready' || this.reel || this.up_ < .7) return; this.f.down(x, y, t); this.p.feel('pick'); }
   move(x: number, y: number, t: number) { if (this.f.on) this.f.move(x, y, t); }
   up(t: number) {
-    if (!this.f.on) return; const f = this.f, v = f.speed(t), up = -v.y; f.up(); if (this.p.locked || this.phase !== 'ready') return; if (up < 240 || f.dy > -20) { if (Math.hypot(f.dx, f.dy) > 12) this.p.hud({ now: 'now.harder' }); return; }
+    if (!this.f.on) return; const f = this.f, v = f.push(t, 240, FLICK); f.up(); if (this.p.locked || this.phase !== 'ready') return; if (!v) { if (Math.hypot(f.dx, f.dy) > 12) this.p.hud({ now: 'now.harder' }); return; } const { up } = v;
     const far = .5 + FURTHER * Math.log(up / FLICK), lean = Math.max(-1, Math.min(1, (f.dx / -f.dy + v.x / up) / 2)); this.aim(); this.cam.see(0, R, START); const y = this.cam.py; this.cam.see(...place(0, Math.max(.1, Math.min(1, far)))); this.throw(lean * (y - this.cam.py) / this.cam.k, far);
   }
   cancel() { this.f.up(); }

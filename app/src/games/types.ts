@@ -30,4 +30,5 @@ export type Game = {
   /** What the screen is kept by. A new value starts it afresh. Each round and step, if left out. */ keep?(g: GameState): string;
   /** In sides: what someone can offer to be, before it starts. Needs the phrases `role` and `role.is`. */ role?: 'giver' | 'cap';
   /** Shown over the whole screen, without the bar at the top. */ whole?: boolean;
+  /** It counts the seconds itself, so the bar at the top doesn't. */ clock?: boolean;
 };

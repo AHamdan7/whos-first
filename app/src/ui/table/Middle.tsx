@@ -16,7 +16,7 @@ const Light = memo(function Light({ n }: { n: number }) {
 });
 
 /** The middle of the table: cards to take on the left, cards played on the right, and the colour it's on now, as a light and in words. `tap`: the cards to take can be tapped. */
-export const Middle = memo(function Middle({ p, heap, stock, sign, name, dir, tap, take, glow }: { p: Place; heap: Tile[]; /** How many are left to take. */ stock: number; /** 0 to 3, or 4 while it's being chosen. */ sign: number; /** The colour's name. */ name: string; dir: number; tap?: (() => void) | null; take: string; glow?: boolean }) {
+export const Middle = memo(function Middle({ p, heap, stock, sign, name, dir, tap, take, glow, top }: { p: Place; heap: Tile[]; /** How many are left to take. */ stock: number; /** 0 to 3, or 4 while it's being chosen. */ sign: number; /** The colour's name. */ name: string; dir: number; tap?: (() => void) | null; take: string; glow?: boolean; /** The card on top and the colour, said aloud. */ top?: string }) {
   const { color: c } = useTheme(), { k, cx, cy } = p, was = useRef(sign), before = useRef(4); if (was.current !== sign) { before.current = was.current; was.current = sign; }
   const w = 210 * k, h = 182 * k, light = { position: 'absolute', left: cx - w / 2, top: cy - h / 2, width: w, height: h, pointerEvents: 'none' } as const, thick = stock > 60 ? 5 : stock > 30 ? 4 : stock > 12 ? 3 : stock > 1 ? 2 : stock, dw = CARD_W * p.deck.scale, dh = CARD_H * p.deck.scale;
   return (
@@ -28,7 +28,7 @@ export const Middle = memo(function Middle({ p, heap, stock, sign, name, dir, ta
       {glow && <Keys frames={[{ opacity: 0 }, { opacity: 1 }, { opacity: .55 }, { opacity: 1 }]} ms={1100} style={{ position: 'absolute', left: p.deck.x - dw / 2 - 2, top: p.deck.y - dh / 2 - 9, width: dw + 8, height: dh + 11, borderRadius: 9, borderWidth: 2.5, borderColor: c.ring, pointerEvents: 'none' }} />}
       {heap.slice(-4).map(x => <At key={x.id} spot={rest(p, x.id)}><Lying of={x} /></At>)}
       {tap && <Press label={take} onPress={tap} style={{ position: 'absolute', left: p.deck.x + 2 - Math.max(46, dw + 6) / 2 - 3, top: p.deck.y - dh / 2 - 8, width: Math.max(46, dw + 6), height: dh + 14 }} look={{ width: '100%', height: '100%' }} />}
-      {sign < 4 && <View style={{ position: 'absolute', left: cx - 60, width: 120, top: cy + 54 * k, alignItems: 'center', pointerEvents: 'none' }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, height: 24, paddingLeft: 7, paddingRight: 9, borderRadius: 12, backgroundColor: c.surf, borderWidth: 1, borderColor: c.line }}><Sign n={sign as 0} size={13} /><Say kind="meta" bold most={1.2} lines={1}>{name}</Say></View></View>}
+      {sign < 4 && <View style={{ position: 'absolute', left: cx - 60, width: 120, top: cy + 54 * k, alignItems: 'center', pointerEvents: 'none' }}><View accessible={!!top} accessibilityRole={top ? 'image' : undefined} accessibilityLabel={top} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, height: 24, paddingLeft: 7, paddingRight: 9, borderRadius: 12, backgroundColor: c.surf, borderWidth: 1, borderColor: c.line }}><Sign n={sign as 0} size={13} /><Say kind="meta" bold most={1.2} lines={1}>{name}</Say></View></View>}
     </>
   );
 });

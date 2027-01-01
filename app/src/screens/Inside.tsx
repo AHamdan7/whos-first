@@ -55,7 +55,7 @@ export default function Inside() {
   if (inn) return <>{phase === 'game' ? <Room open={open} /> : writing !== null ? <WriterHere fun={writing} close={() => openWriter(null)} /> : choosing ? <Shelf close={() => pick(false)} /> : phase === 'board' ? <Results open={open} shelf={shelf} back={trying ? () => { s.leave(); out(); } : undefined} /> : phase === 'final' ? <Final open={open} /> : <Lobby open={open} shelf={shelf} />}<RoomSheets at={sheet} open={open} out={out} /></>;
   if (typed && (!s.key || known())) return <JoinCode first={how.how === 'code' && tried.current !== how ? how.code : undefined} busy={!!s.mode} onBack={() => { s.drop(); out(); }} onCode={where => { code.current = where; tried.current = how; s.look(me(), where); }} />;
   if (how?.how === 'link' || typed) return <JoinDoor onBack={() => { s.leave(); out(); }} />;
-  if (!ready && how?.how !== 'back' && !trying) return <Screen glow onBack={out} title={t('who')}><MeForm act={t(how?.how === 'start' ? 'open' : 'go')} onDone={() => { setReady(true); begin(); }} /></Screen>;
+  if (!ready && how?.how !== 'back' && !trying) return <MeForm act={t(how?.how === 'start' ? 'open' : 'go')} onDone={() => { setReady(true); begin(); }} page={(form, button) => <Screen glow onBack={out} title={t('who')} foot={button}>{form}</Screen>} />;
   return <Moment text={t(how?.how === 'back' ? 'backing' : 'opening')} onBack={() => { s.leave(); out(); }} />;
 }
 

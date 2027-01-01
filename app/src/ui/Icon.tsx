@@ -10,7 +10,7 @@ const SHAPES = {
   x: 'M6 6l12 12M18 6 6 18', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', tick: 'M5 12.5 10 17.5 19 7.5', more: 'M5 12h.01M12 12h.01M19 12h.01',
   up: 'M12 19V5M6 11l6-6 6 6', down: 'M12 5v14M6 13l6 6 6-6', list: 'M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01', bulb: 'M9.5 17.5h5M10.5 20.5h3M12 3.5a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2v1h5v-1c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3.5Z', file: 'M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20ZM14 3.5v4h4',
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1.2 1.2M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1.2-1.2',
-  back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', leave: 'M10 4.5H5v15h5M9.5 12H20M16 8l4 4-4 4',
+  ahead: 'M6 6l9 6-9 6ZM18.5 6v12', back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', leave: 'M10 4.5H5v15h5M9.5 12H20M16 8l4 4-4 4',
   share: 'M12 15V4M8 7.5 12 3.5l4 4M5 12v7h14v-7', copy: 'M10 9h8a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1ZM5 15V6a1 1 0 0 1 1-1h9', key: 'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16', search: ring(11, 11, 6) + 'M15.5 15.5 20 20',
   rank: 'M5 20v-6M12 20V5M19 20v-9', trophy: 'M8 4.5h8V10a4 4 0 0 1-8 0ZM8 6H4.5c0 3 1.2 4.8 3.7 5.2M16 6h3.5c0 3-1.2 4.8-3.7 5.2M12 14v3.5M8.5 19.5h7', crown: 'M4 8l4 4 4-6.5 4 6.5 4-4-1.6 10H5.6Z', heart: 'M12 20.2C6 15.4 3 12.2 3 8.3 3 5.5 5.1 3.6 7.6 3.6c1.8 0 3.5 1 4.4 2.7.9-1.7 2.6-2.7 4.4-2.7C18.9 3.6 21 5.5 21 8.3c0 3.9-3 7.1-9 11.9Z',
   me: ring(12, 8.5, 3.7) + 'M5 20c.6-4 3.4-5.8 7-5.8s6.4 1.8 7 5.8', people: ring(8.8, 8.7, 3.2) + 'M3 19.5c.5-3.6 2.7-5.2 5.8-5.2s5.3 1.6 5.8 5.2M15.5 5.7a3.2 3.2 0 0 1 0 6M17 14.6c2.2.5 3.6 2.1 4 4.9', away: 'M6 6h7l-7 8h7M15 12h4l-4 5h4',
@@ -23,7 +23,7 @@ const SHAPES = {
 };
 export type IconName = keyof typeof SHAPES;
 export const ICONS = Object.keys(SHAPES) as IconName[];
-const THICK: IconName[] = ['more', 'tick', 'pause'], TURNS: IconName[] = ['back', 'next', 'leave'];       // arrows that follow the reading direction
+const THICK: IconName[] = ['more', 'tick', 'pause'], TURNS: IconName[] = ['back', 'next', 'leave', 'ahead'];       // arrows that follow the reading direction
 
 /** A small drawing beside words, or alone in a `Round` button. Never the only sign of what something means. */
 export function Icon({ name, size = 20, tone = 'ink', color: own }: { name: IconName; size?: number; tone?: keyof Colours; /** On something with a colour of its own, such as a card. */ color?: string }) {

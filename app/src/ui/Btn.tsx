@@ -20,7 +20,7 @@ export function Btn({ children, onPress, kind = 'main', icon, big, fit, off, why
         look={{ minHeight: h, borderRadius: h / 2, paddingHorizontal: space.group, paddingVertical: space.small, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: kind === 'main' && !off ? c.cta : c.surf2 }}>
         {({ busy }) => <>
           {busy ? <ActivityIndicator size="small" color={c[tone]} accessibilityLabel={t('busy')} /> : icon ? <Icon name={icon} tone={tone} /> : null}
-          <Say kind={big ? 'h2' : 'button'} tone={tone} center style={{ flexShrink: 1 }}>{children}</Say>
+          <Say kind={big ? 'h2' : 'button'} accessibilityRole={undefined} tone={tone} center style={{ flexShrink: 1 }}>{children}</Say>
         </>}
       </Press>
       {off && why ? <Say kind="meta" tone="mut" center>{why}</Say> : null}

@@ -26,6 +26,7 @@ export const count = {
     G.pick[id] = { g: int(a.g, 0, G.max * 15, null), n: int(a.n, 0, G.max, null) };
     return 'in';
   },
+  secret: (G, id) => G.step === 'ask' && G.pick[id] || null,       // what I sent, back to me alone
   view(G) { const v = { q: G.q, max: G.max, home: G.home }; if (G.step === 'reveal') Object.assign(v, { nums: G.nums, total: G.total, best: G.best, near: G.near }); return v; },
   bot(G, id, env) {
     if (G.step !== 'ask') return null;

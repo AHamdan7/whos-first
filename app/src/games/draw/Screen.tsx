@@ -72,7 +72,7 @@ function Best({ g, S, me }: GameProps) {
   useEffect(() => { for (const p of list) album.keep(S.nightId, { k: `${g.tok.split('.')[1]}.${g.round}.${p.id}`, name: who(p.id)?.name ?? '', en: q[0], ar: q[1], lines: p.lines }); if (top.some(p => p.id === me)) feel('win'); }, []);
   return (
     <>
-      <Now state="watch">{t(list.length > 1 ? 'now.end' : 'few')}</Now>
+      <Now state="tell">{t(list.length > 1 ? 'now.end' : 'few')}</Now>
       <ScrollView style={{ flex: 1, marginHorizontal: -6 }} contentContainerStyle={{ flexGrow: 1, gap: space.gap, paddingHorizontal: 6, paddingBottom: space.mid }}>
         <Peek kind="h2" en={q[0]} ar={q[1]} />
         {top.length > 0 && <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space.gap }}>{top.map(p => <View key={p.id} style={{ width: big, alignItems: 'center', gap: space.small }}><Sheet side={big}><Ink lines={p.lines} how={2600} /></Sheet><Name p={who(p.id)} n={p.n} big /></View>)}</View>}

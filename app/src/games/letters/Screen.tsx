@@ -40,7 +40,7 @@ function Look({ g, S, me }: GameProps) {
   const { t, L } = useT(words), { name } = useWho(S, me), of = lettersOf(g.L as Letter, L), d = useTile(of.length);
   return (
     <>
-      <Now state="watch">{g.step === 'hold' ? t('now.time') : g.stop ? t('now.stop', { name: name(g.stop) }) : t('now.look')}</Now>
+      <Now state={g.step === 'hold' || g.stop ? 'tell' : 'watch'}>{g.step === 'hold' ? t('now.time') : g.stop ? t('now.stop', { name: name(g.stop) }) : t('now.look')}</Now>
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: space.big }}><Tiles of={of} d={d} /><Names of={g.cats} /></View>
     </>
   );
@@ -51,7 +51,7 @@ function Tally({ g, S, me, role }: GameProps) {
   useEffect(() => { feel(pts[0]?.p.id === me && pts[0].pts > 0 ? 'win' : 'good'); }, []);
   return (
     <>
-      <Now hush state="watch">{t('now.sum')}</Now>
+      <Now hush state="tell">{t('now.sum')}</Now>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', gap: space.gap, paddingBottom: space.small }}><Board climb of={pts} me={role === 'player' ? me : undefined} /></ScrollView>
       {mine ? <Won plus={gain[me]} total={g.pts?.[me] ?? gain[me]} me={self} /> : null}
     </>

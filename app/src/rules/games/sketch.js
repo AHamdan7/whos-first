@@ -68,7 +68,7 @@ export const sketch = {
     if (G.step === 'reveal') Object.assign(v, { w: WORDS[G.w], right: G.right, plus: G.plus, no: G.ops.length, lv: levelOf(WORDS[G.w][0]) });
     return v;
   },
-  secret: (G, id) => id === G.art ? G.step === 'choose' ? { opts: G.opts.map(i => WORDS[i]) } : G.step === 'sketch' ? { w: WORDS[G.w] } : null : G.step === 'sketch' && G.close[id] ? { close: G.close[id] } : null,
+  secret: (G, id) => id === G.art ? G.step === 'choose' ? { opts: G.opts.map(i => WORDS[i]) } : G.step === 'sketch' ? { w: WORDS[G.w] } : null : G.step !== 'sketch' ? null : G.right.some(o => o === id || G.seats && seatOf(G.seats, o) === seatOf(G.seats, id)) ? { w: WORDS[G.w] } : G.close[id] ? { close: G.close[id] } : null,       // whoever has it may see it whole
   bot(G, id, env) {
     const r = env.rnd;
     if (G.step === 'choose') return id === G.art ? { w: env.easy ? 0 : Math.floor(r() * 3) } : null;
@@ -78,6 +78,7 @@ export const sketch = {
       if (n > 7) return null; const x = 80 + r() * 340, y = 80 + r() * 340, k = 30 + r() * 90, p = []; for (let i = 0; i <= 12; i++) p.push(Math.round(x + Math.cos(i / 6 * Math.PI) * k), Math.round(y + Math.sin(i / 6 * Math.PI) * k * .8)); return { op: ['l', n, n % 4, 1, ...p], i: n };
     }
     if (G.mode === 'loud' || !G.open && seatOf(G.seats, id) !== seatOf(G.seats, G.art)) return null;
+    if (G.ops.length < Math.min(3, SKETCHES[WORDS[G.w][0]]?.length ?? 3)) return null;       // nothing to go by yet
     return { g: any(r() < .16 ? WORDS[G.w] : any(WORDS, r), () => 0) };
   },
 };

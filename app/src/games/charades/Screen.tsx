@@ -48,7 +48,7 @@ function Act({ g, S, me, mine, act }: GameProps) {
   return (
     <>
       <Now state="do">{t('now.act')}</Now>
-      <View style={{ flex: 1, gap: space.gap }}><Kind k={g.k} />{w ? <Keys key={n} frames={[{ scale: .8, opacity: 0 }, { at: .7, scale: 1.03 }, {}]} ms={320} style={{ flex: 1 }}><Huge small={w[0] !== w[1] ? w[1 - i] : undefined}>{w[i]}</Huge></Keys> : <View style={{ flex: 1 }} />}</View>
+      <View style={{ flex: 1, gap: space.gap }}><Kind k={g.k} />{w ? <Keys key={n} frames={[{ scale: .8, opacity: 0 }, { at: .7, scale: 1.03 }, {}]} ms={320} style={{ flex: 1 }}><Huge most={100} small={w[0] !== w[1] ? w[1 - i] : undefined}>{w[i]}</Huge></Keys> : <View style={{ flex: 1 }} />}</View>
       {mine?.back ? <Link center tone="mut" icon="undo" onPress={() => { setDone(n); send({ undo: 1 }); }}>{t('back')}</Link> : null}
       <Halves off={busy || g.paused} yes={t('got')} no={t('pass')} sub={t('left', { n: mine?.pass ?? 0 })} noOff={!mine?.pass} onYes={() => { if (may.length > 1) setAsk(n); else { setDone(n); feel('good'); } send({ got: 1 }); }} onNo={() => { setDone(n); send({ pass: 1 }); feel('flip'); }} />
     </>

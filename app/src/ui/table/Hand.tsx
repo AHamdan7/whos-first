@@ -4,6 +4,7 @@ import { feel } from '../feel';
 import { Glide, TurnOver } from '../moves';
 import { Say } from '../Say';
 import { useTheme } from '../theme';
+import { where } from '../where';
 import { CARD_H, CARD_W, lie, type Place, type Spot } from './place';
 import { Lying, type Tile } from './Tile';
 
@@ -31,7 +32,7 @@ export function Hand({ p, cards, active, can, onPlay, onLift, label, from, wait 
   const lift = (i: number | null) => { const t = i === null ? null : cards.find(x => x.id === i) ?? null; setUp(t?.id ?? null); onLift?.(t); };
   const hit = (x: number) => { let i = spots.length - 1; while (i > 0 && x < spots[i].x - cw / 2) i--; return i; };
   const play = (i: number, lifted = UP) => { const t = cards[i]; if (!t) return; if (!active || !can(t)) { setNo(n => n + 1); setUp(t.id); onLift?.(t); feel('bad'); return; } onPlay(t, { ...spots[i], y: spots[i].y - lifted, turn: 0 }); };
-  const place = (e: GestureResponderEvent) => { const { pageX, pageY } = e.nativeEvent; return { x: pageX - at.current.x, y: pageY - at.current.y }; };
+  const place = (e: GestureResponderEvent) => { const q = where(e); return { x: q.x - at.current.x, y: q.y - at.current.y }; };
   const end = (e: GestureResponderEvent, lost?: boolean) => {
     const t = touch.current; touch.current = null; setBusy(false); setPush(null); if (!t || lost) return; const { y } = place(e), card = cards[t.i]; if (!card) return;
     if (t.how === 'push') { if (t.y - y > 46) play(t.i, t.y - y); } else if (t.how === '') { if (up === card.id) play(t.i); else { feel('pick'); lift(card.id); } }
@@ -53,7 +54,7 @@ export function Hand({ p, cards, active, can, onPlay, onLift, label, from, wait 
           const s = spots[i], ok = active && can(t), high = up === t.id, held = push?.id === t.id, new_ = order.current.get(t.id), rise = high ? UP : ok ? READY : 0, top = topY - UP - 8;
           const to = lie({ x: s.x + (held ? push.x : 0), y: s.y - top - rise + (held ? push.y : 0), turn: high ? s.turn * .35 : s.turn, scale: s.scale * (high ? 1.07 : 1) }), face = <Lying of={t} dim={active && !ok} />;
           return (
-            <Glide key={t.id} to={to} from={new_ ? lie({ ...from, y: from.y - top }) : undefined} delay={new_?.delay} ms={new_ && !busy && !held && !high ? 340 : busy || held ? 0 : 200} accessible accessibilityRole="button" accessibilityLabel={label(t)} aria-disabled={active ? !ok : undefined}
+            <Glide key={t.id} to={to} from={new_ ? lie({ ...from, y: from.y - top }) : undefined} delay={new_?.delay} ms={new_ && !busy && !held && !high ? 340 : busy || held ? 0 : 200} accessible accessibilityRole="button" accessibilityLabel={label(t)} aria-disabled={!web && active ? !ok : undefined /* on the website that makes a real disabled button, and a mouse can't slide along those */}
               {...(web ? { onClick: (e: { detail: number }) => { if (e.detail === 0) up === t.id ? play(i) : lift(t.id); } } as object : { onAccessibilityTap: () => up === t.id ? play(i) : lift(t.id) })} style={{ position: 'absolute', left: 0, top: 0, width: CARD_W, height: CARD_H, zIndex: high ? 30 : i }}>
               {new_ ? <TurnOver ms={300} delay={new_.delay + 20} front={face} back={<Lying />} /> : face}
               {high && <View key={no} style={{ position: 'absolute', top: -2, left: -2, right: -2, bottom: -2, borderRadius: 10, borderWidth: 2.5, borderColor: active && !ok ? c.bad : c.ring, pointerEvents: 'none' }} />}

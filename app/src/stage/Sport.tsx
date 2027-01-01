@@ -6,6 +6,7 @@ import { testing } from '../net/where';
 import { Face, feel, Icon, Now, prepare, Press, rolling, Say, size, space, toast, useCalm, useLounge, useTheme } from '../ui';
 import { Big } from '../ui/Huge';
 import { Keys } from '../ui/moves';
+import { where } from '../ui/where';
 import { WOODS } from '../ui/theme/colours.js';
 import { useT, type Phrase } from '../words';
 import type { All } from './all';
@@ -64,15 +65,15 @@ export function Sport(props: Props) {
 
   // --- the finger ---
   const gentle = (k: string) => props.words.en[k] ? say(k) : t(k as 'easy'), ease = gentle('easy');
-  const pt = (e: GestureResponderEvent) => [e.nativeEvent.pageX, e.nativeEvent.pageY, e.nativeEvent.timestamp || Date.now()] as const, can = playing && g.step === 'play' && !over && !up;
-  const line = bad ? <Now over state="watch" hush>{t('now.cant')}</Now> : g.step === 'best' ? <Now over state="watch" hush>{gentle(g.best?.id === me ? 'now.best.me' : 'now.best')}</Now> : watch ? <Now over state="watch">{t('now.watch')}</Now> : wait ? <Now over state="wait">{t(over ? 'now.done' : 'now.up')}</Now> : lead > 0 ? <Now over state="wait">{t('now.soon')}</Now> : <Now over state={hud.idle ? 'watch' : 'do'} hush={hud.idle || k.n > 0}>{say(hud.now ?? 'now.play', hud.args)}</Now>;
+  const pt = (e: GestureResponderEvent) => { const { x, y } = where(e); return [x, y, e.nativeEvent.timestamp || Date.now()] as const; }, can = playing && g.step === 'play' && !over && !up;
+  const line = bad ? <Now over state="watch" hush>{t('now.cant')}</Now> : g.step === 'best' ? <Now over state="tell" hush>{gentle(g.best?.id === me ? 'now.best.me' : 'now.best')}</Now> : watch ? <Now over state="watch">{t('now.watch')}</Now> : wait ? <Now over state="wait">{t(over ? 'now.done' : 'now.up')}</Now> : lead > 0 ? <Now over state="wait">{t('now.soon')}</Now> : <Now over state={hud.idle ? 'watch' : 'do'} hush={hud.idle || k.n > 0}>{say(hud.now ?? 'now.play', hud.args)}</Now>;
   return (
     <>
       {line}
       {!list && !again && <LiveScores of={lines} me={me} />}
       {!list && !again && props.Over && <props.Over hud={hud} list={k.list} g={g} total={total} S={S} me={me} />}
       <View style={{ flex: 1, minHeight: 0 }}>
-        <View ref={mid} onLayout={measure} testID="scene" accessible accessibilityLabel={say('name')} accessibilityHint={say('how1')} style={[{ position: 'absolute', top: 0, bottom: 0, left: -space.near, right: -space.near }, web && { touchAction: 'none', userSelect: 'none', cursor: can ? 'crosshair' : undefined } as object]}
+        <View ref={mid} onLayout={measure} testID="scene" accessible accessibilityRole="image" accessibilityLabel={say('name')} accessibilityHint={say('how1')} style={[{ position: 'absolute', top: 0, bottom: 0, left: -space.near, right: -space.near }, web && { touchAction: 'none', userSelect: 'none', cursor: can ? 'crosshair' : undefined } as object]}
           onStartShouldSetResponder={() => can} onMoveShouldSetResponder={() => can} onResponderTerminationRequest={() => false} onResponderStart={() => world.tap()} onResponderGrant={e => world.down(...pt(e))} onResponderMove={e => world.move(...pt(e))} onResponderRelease={e => { world.move(...pt(e)); world.up(pt(e)[2]); }} onResponderTerminate={() => world.cancel()} />
         {list && <Standings of={lines} me={playing ? me : undefined} shots={course.shots} />}
         {lead > 0 && can && <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}><Keys again={lead} frames={[{ scale: 1.6, opacity: 0 }, { at: .25, scale: 1 }, { at: .8 }, { opacity: 0, scale: .8 }]} ms={1000}><Big high={150}>{String(Math.min(3, lead))}</Big></Keys></View>}

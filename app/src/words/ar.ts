@@ -30,7 +30,7 @@ export const ar: Record<keyof typeof en, Phrase> = {
   'lang': 'اللغة', 'lang.en': 'English', 'lang.ar': 'العربية',
   'light': 'الإضاءة', 'light.auto': 'مثل هاتفي', 'light.dark': 'داكنة', 'light.light': 'فاتحة',
 
-  'sound': 'الأصوات', 'sound.s': 'هادئة بما يكفي أثناء المكالمة', 'buzz': 'نقرات تحس بها',
+  'text': 'حجم الخط', 'text.1': 'عادي', 'text.1.15': 'كبير', 'text.1.3': 'الأكبر', 'sound': 'الأصوات', 'sound.s': 'هادئة بما يكفي أثناء المكالمة', 'buzz': 'نقرات تحس بها',
 
   'lounge': 'مجلسك', 'lounge.only': 'هذا يغيّر هاتفك أنت فقط.', 'lounge.own': 'مزيجك الخاص',
   'lounge.ready': 'المجلس', 'lounge.table': 'الطاولة', 'lounge.wood': 'الخشب', 'lounge.tone': 'اللون', 'lounge.front': 'وجه الورق', 'lounge.back': 'ظهر الورق',

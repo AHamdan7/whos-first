@@ -8,7 +8,7 @@ import { along, APART, ARM, BALL, BAR, GAP, Hop, HUB, R, R2, SIDE, SMALL, THICK,
 import { LOOK } from './look';
 
 /** How much of the way must fit above the buttons, and across. How often the ball is noted down, ms, and how much of the end of a go is kept. */
-const TALL = 430, ACROSS = 348, EVERY = 33, KEEP = 182;
+const TALL = 458, ACROSS = 348, EVERY = 33, KEEP = 182;
 /** How long it takes to be back at the start, and after how long a tap already counts. Seconds. */
 const BACK = .7, SOON = .34, D = 180 / Math.PI;
 /** A glow in the dark: wider and wider, weaker and weaker. */
@@ -58,7 +58,7 @@ export class Rings extends World {
   }
 
   // --- the picture ---
-  private fit() { const r = this.room, s = Math.min(r.w / ACROSS, (r.h + 16) / TALL); return { s, cx: r.x + r.w / 2, cy: r.y + r.h + 10 - (TALL - 222) * s }; }
+  private fit() { const r = this.room, s = Math.min(r.w / ACROSS, (r.h + 16) / TALL); return { s, cx: r.x + r.w / 2, cy: r.y + r.h + 10 - (TALL - 262) * s }; }
   private at(y: number) { const { s, cy } = this.fit(); return cy - (y - this.view) * s; }
   /** Where the line of somebody's best is on the screen, for their face. */
   where = (score: number) => { const o = score > 0 ? this.all[score - 1] ?? this.p.course.build(this.p.seed, score)[score - 1] : null, r = this.room; if (!o || this.reel) return null; const y = this.at(o.star + 26); return y < r.y + 20 || y > r.y + r.h - 30 ? null : y; };
@@ -88,15 +88,15 @@ export class Rings extends World {
   }
   /** A quarter of a ring, from 0 to 90 degrees, with rounded ends and its pattern. */
   private arc(pen: Pen, l: L, r: number, c: number) {
-    const g = (THICK + GAP) / r * D / 2, a0 = g, sw = 90 - g * 2, at = (a: number, e = r) => [Math.cos(a / D) * e, Math.sin(a / D) * e] as const; if (l.glow) { for (const [k, a] of HALO) pen.arc(0, 0, r, r, a0, sw, THICK * k, l.four[c], a); } else pen.arc(0, 2, r, r, a0, sw, THICK + 3, l.shade, .18); pen.arc(0, 0, r, r, a0, sw, THICK, l.edge[c]); pen.arc(0, 0, r, r, a0, sw, THICK - 2.6, l.four[c]);
-    const len = sw / D * r, ink = l.mark[c]; if (c === 1) { const n = Math.round(len / 13); for (let i = 0; i <= n; i++) { const [x, y] = at(a0 + sw * i / n); pen.disc(x, y, 2.5, ink, .85); } } if (c === 2) { const n = Math.round(len / 9); for (let i = 0; i <= n; i++) { const q = a0 + sw * i / n, [x, y] = at(q, r - 4), [X, Y] = at(q, r + 4); pen.line(x, y, X, Y, 2, ink, .8); } } if (c === 3) { const o: number[] = []; for (let q = a0; q <= a0 + sw; q += 1.2) { const [x, y] = at(q, r + Math.sin((q - a0) / D * r / 3.4) * 2.9); o.push(x, y); } pen.trail(o, 2, ink, .85); } pen.arc(0, 0, r + THICK / 2 - 3, r + THICK / 2 - 3, a0, sw, 1.2, l.shine, c === 0 ? .3 : .28);
+    const g = (THICK + GAP) / r * D / 2, a0 = g, sw = 90 - g * 2, at = (a: number, e = r) => [Math.cos(a / D) * e, Math.sin(a / D) * e] as const; if (l.glow) { for (const [k, a] of HALO) pen.arc(0, 0, r, r, a0, sw, THICK * k, l.four[c], a); } else pen.arc(0, 2, r, r, a0, sw, THICK + 3, l.shade, .18); pen.arc(0, 0, r, r, a0, sw, THICK, l.brass[1]); pen.arc(0, 0, r, r, a0, sw, THICK - 2, l.four[c]);
+    const len = sw / D * r, ink = l.mark[c]; if (c === 1) { const n = Math.round(len / 13); for (let i = 0; i <= n; i++) { const [x, y] = at(a0 + sw * i / n); pen.disc(x, y, 1.8, ink, .75); } } if (c === 2) { const n = Math.round(len / 9); for (let i = 0; i <= n; i++) { const q = a0 + sw * i / n, [x, y] = at(q, r - 3), [X, Y] = at(q, r + 3); pen.line(x, y, X, Y, 1.5, ink, .6); } } if (c === 3) { const o: number[] = []; for (let q = a0; q <= a0 + sw; q += 1.2) { const [x, y] = at(q, r + Math.sin((q - a0) / D * r / 4.2) * 2); o.push(x, y); } pen.trail(o, 1.5, ink, .7); } pen.arc(0, 0, r + THICK / 2 - 3, r + THICK / 2 - 3, a0, sw, 1.2, l.shine, c === 0 ? .3 : .28);
   }
   /** The same, straight: its middle at 0, 0. */
   private stick(pen: Pen, l: L, long: number, c: number) {
-    const e = long / 2 - (THICK + GAP) / 2, ink = l.mark[c]; if (l.glow) { for (const [k, a] of HALO) pen.line(-e, 0, e, 0, THICK * k, l.four[c], a); } else pen.line(-e, 2, e, 2, THICK + 3, l.shade, .18); pen.line(-e, 0, e, 0, THICK, l.edge[c]); pen.line(-e, 0, e, 0, THICK - 2.6, l.four[c]);
-    if (c === 1) { const n = Math.round(e * 2 / 13); for (let i = 0; i <= n; i++) pen.disc(-e + e * 2 * i / n, 0, 2.5, ink, .85); } if (c === 2) { const n = Math.round(e * 2 / 9); for (let i = 0; i <= n; i++) pen.line(-e + e * 2 * i / n, -4, -e + e * 2 * i / n, 4, 2, ink, .8); } if (c === 3) { const o: number[] = []; for (let x = -e; x <= e; x += 1.6) o.push(x, Math.sin((x + e) / 3.4) * 2.9); pen.trail(o, 2, ink, .85); } pen.line(-e, -THICK / 2 + 3, e, -THICK / 2 + 3, 1.2, l.shine, .28);
+    const e = long / 2 - (THICK + GAP) / 2, ink = l.mark[c]; if (l.glow) { for (const [k, a] of HALO) pen.line(-e, 0, e, 0, THICK * k, l.four[c], a); } else pen.line(-e, 2, e, 2, THICK + 3, l.shade, .18); pen.line(-e, 0, e, 0, THICK, l.brass[1]); pen.line(-e, 0, e, 0, THICK - 2, l.four[c]);
+    if (c === 1) { const n = Math.round(e * 2 / 13); for (let i = 0; i <= n; i++) pen.disc(-e + e * 2 * i / n, 0, 1.8, ink, .75); } if (c === 2) { const n = Math.round(e * 2 / 9); for (let i = 0; i <= n; i++) pen.line(-e + e * 2 * i / n, -3, -e + e * 2 * i / n, 3, 1.5, ink, .6); } if (c === 3) { const o: number[] = []; for (let x = -e; x <= e; x += 1.6) o.push(x, Math.sin((x + e) / 4.2) * 2); pen.trail(o, 1.5, ink, .7); } pen.line(-e, -THICK / 2 + 3, e, -THICK / 2 + 3, 1.2, l.shine, .28);
   }
-  private ball(pen: Pen, l: L, c: number) { pen.disc(0, 0, BALL, l.edge[c]); pen.disc(0, 0, BALL - 1.2, l.four[c]); const ink = l.mark[c]; if (c === 1) for (const [x, y] of [[0, 0], [4.6, 3], [-4.6, 3], [0, -5.4], [0, 6.4]]) pen.disc(x, y, 1.7, ink, .85); if (c === 2) for (const x of [-4.2, 0, 4.2]) { const e = Math.sqrt(64 - x * x) * .8; pen.line(x, -e, x, e, 1.7, ink, .8); } if (c === 3) { for (const y of [-2.8, 3]) { const o: number[] = []; for (let x = -6.6; x <= 6.6; x += .8) o.push(x, y + Math.sin(x * 1.1) * 1.5); pen.trail(o, 1.6, ink, .85); } } pen.soft(-3.4, -4, 4.4, 3.4, l.shine, c ? .6 : .35); }
+  private ball(pen: Pen, l: L, c: number) { pen.disc(0, 0, BALL, l.brass[1]); pen.disc(0, 0, BALL - 1.1, l.four[c]); const ink = l.mark[c]; if (c === 1) for (const [x, y] of [[0, 0], [4.6, 3], [-4.6, 3], [0, -5.4], [0, 6.4]]) pen.disc(x, y, 1.7, ink, .85); if (c === 2) for (const x of [-4.2, 0, 4.2]) { const e = Math.sqrt(64 - x * x) * .8; pen.line(x, -e, x, e, 1.7, ink, .8); } if (c === 3) { for (const y of [-2.8, 3]) { const o: number[] = []; for (let x = -6.6; x <= 6.6; x += .8) o.push(x, y + Math.sin(x * 1.1) * 1.5); pen.trail(o, 1.6, ink, .85); } } pen.soft(-3.4, -4, 4.4, 3.4, l.shine, c ? .6 : .35); }
   /** Eight points: two squares, one turned. */
   private gold(pen: Pen, l: L) { const two = (r: number, c: string, a = 1) => { for (const t of [0, 45]) pen.put(0, 0, 1, 1, t, () => pen.poly([0, -r, r, 0, 0, r, -r, 0], c, a)); }; pen.soft(0, 0, 26, 26, l.gold[1], l.glow ? .5 : .3); two(15, l.gold[2]); two(13, l.gold[1]); two(9, l.gold[0]); pen.soft(-3, -4, 6, 5, l.shine, .7); }
   private jewel(pen: Pen, l: L) { const P = Array.from({ length: 8 }, (_, i) => { const a = (i + .5) / 8 * 6.2832; return [Math.cos(a) * 11.5, Math.sin(a) * 11.5]; }); pen.soft(0, 0, 22, 22, l.shine, l.glow ? .35 : .5); pen.poly(P.map(([x, y]) => [x * 1.14, y * 1.14]).flat(), l.brass[1]); for (let k = 0; k < 4; k++) pen.poly([0, 0, ...P[(k * 2 + 7) % 8], ...P[k * 2], ...P[k * 2 + 1]], l.four[k]); pen.poly(P.map(([x, y]) => [x * .45, y * .45]).flat(), l.shine, .55); }
@@ -117,6 +117,6 @@ export class Rings extends World {
     const w = this.w, r = chance(far ? 71 : 23), c = far ? blend(l.roof[0], l.sky[0][2], this.p.dark ? .35 : .5) : l.roof[0], dark = far ? c : l.roof[1]; let x = -20; while (x < w + 20) { const W = 42 + r() * 46, H = (far ? 96 : 52) + r() * (far ? 74 : 46), kind = Math.floor(r() * 4); pen.fade(x, -H, W + 1, H + 320, [c, dark]); pen.rect(x - 2, -H - 3, W + 5, 4, blend(c, l.shine, .1));
       if (kind === 0) { const R0 = W * .3, X = x + W / 2, o = [X - R0, -H]; for (let i = 0; i <= 14; i++) { const a = Math.PI - i / 14 * Math.PI; o.push(X + Math.cos(a) * R0, -H - Math.sin(a) * R0 * 1.05); } pen.poly([...o, X + R0, -H], c); pen.line(X, -H - R0, X, -H - R0 - 11, 1.8, c); pen.disc(X, -H - R0 - 12, 2, l.brass[1]); }
       if (kind === 1) { const X = x + W * .7; pen.rect(X - 5, -H - 26, 10, 26, c); pen.poly([X - 7, -H - 26, X + 7, -H - 26, X, -H - 40], c); } if (kind === 2) { const X = x + W * .4; pen.rect(X - 1.5, -H - 12, 3, 12, dark); for (const [k, e] of [[16, 10], [12, 18], [7, 26]]) pen.poly([X - k, -H - e, X + k, -H - e, X, -H - e - 9], dark); }
-      for (let Y = -H + 12; Y < 10; Y += 19) for (let X = x + 8; X < x + W - 10; X += 14) if (r() < (far ? .2 : .34)) { const a = (this.p.dark ? .9 : .35) * (far ? .6 : 1); pen.rect(X, Y + 3, 5.5, 7, l.lit, a); pen.disc(X + 2.75, Y + 3, 2.75, l.lit, a); } x += W + (r() < .3 ? 6 : 0); }
+      for (let Y = -H + 12; Y < 10; Y += 19) for (let X = x + 8; X < x + W - 10; X += 14) if (r() < (far ? .2 : .34) * (this.p.dark ? 1 : .7)) { const a = (this.p.dark ? .9 : .5) * (far ? .6 : 1); pen.rect(X, Y + 3, 5.5, 7, l.lit, a); pen.disc(X + 2.75, Y + 3, 2.75, l.lit, a); } x += W + (r() < .3 ? 6 : 0); }
   }
 }

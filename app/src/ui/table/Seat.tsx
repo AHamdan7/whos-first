@@ -17,9 +17,9 @@ export function Who({ of, size: d, away }: { of: Person[]; size: number; away?: 
 }
 /** A mark that lands on someone: "+2", missed a turn. It goes by itself. */
 export type Mark = { id: string; seat: number; text?: string; icon?: IconName; tone?: 'bad' | 'ok' | 'cta'; delay: number };
-export function Landing({ m, x, y, onDone }: { m: Mark; x: number; y: number; onDone(id: string): void }) {
-  const { color: c } = useTheme(), bg = c[m.tone ?? 'cta'], on = m.tone === 'cta' || !m.tone ? 'ctai' : 'bg';
-  return <Keys frames={[{ scale: .3, opacity: 0, y: -18 }, { at: .12, scale: 1.25 }, { at: .2 }, { at: .86 }, { at: 1, scale: .9, opacity: 0, y: -6 }]} ms={1900} delay={m.delay} onDone={() => onDone(m.id)} style={{ position: 'absolute', left: x - 80, top: y - 19, width: 160, alignItems: 'center', pointerEvents: 'none', zIndex: 60 }}>
+export function Landing({ m, x, y, wide, onDone }: { m: Mark; x: number; y: number; /** How wide the table is: a few words stay on it. */ wide: number; onDone(id: string): void }) {
+  const { color: c } = useTheme(), bg = c[m.tone ?? 'cta'], on = m.tone === 'cta' || !m.tone ? 'ctai' : 'bg', said = (m.text?.length ?? 0) > 5, half = said ? 100 : 80, at = said ? Math.max(half - 14, Math.min(wide - half + 14, x)) : x;
+  return <Keys frames={[{ scale: .3, opacity: 0, y: -18 }, { at: .12, scale: 1.25 }, { at: .2 }, { at: .86 }, { at: 1, scale: .9, opacity: 0, y: -6 }]} ms={said ? 2600 : 1900} delay={m.delay} onDone={() => onDone(m.id)} style={{ position: 'absolute', left: at - half, top: y - 19, width: half * 2, alignItems: 'center', pointerEvents: 'none', zIndex: 60 }}>
     <View style={{ minWidth: 38, height: 38, borderRadius: 19, paddingHorizontal: m.text && m.text.length > 3 ? 12 : 7, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: bg, borderWidth: 2, borderColor: c.surf, boxShadow: `0px 2px 8px ${c.shade}66` }}>{m.icon && <Icon name={m.icon} size={20} tone={on} />}{m.text ? <Say kind="h3" tone={on} num lines={1} most={1.1}>{m.text}</Say> : null}</View>
   </Keys>;
 }
@@ -36,7 +36,7 @@ export const Seat = memo(function Seat({ p, i, of, name, count, note, away, time
       {fan.map((f, j) => <Glide key={j} to={lie(f)} ms={220} style={{ position: 'absolute', left: 0, top: 0, width: CARD_W, height: CARD_H, pointerEvents: 'none' }}>
         {glow && <Keys frames={[{ opacity: 0, scale: .9 }, { opacity: 1, scale: 1.1 }, { opacity: .5 }, { opacity: 1, scale: 1.1 }, { opacity: .85 }]} ms={1600} style={{ position: 'absolute', top: -9, left: -9, right: -9, bottom: -9, borderRadius: 17, backgroundColor: c.ring }} />}<Lying /></Glide>)}
       <View style={{ position: 'absolute', left: s.x - box / 2, top: s.y - d / 2 - 6, width: box, alignItems: 'center', pointerEvents: 'none' }}>
-        <View accessible accessibilityLabel={label} style={{ width: d + 12, height: d + 12, alignItems: 'center', justifyContent: 'center' }}>
+        <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ width: d + 12, height: d + 12, alignItems: 'center', justifyContent: 'center' }}>
           <View style={{ position: 'absolute', width: d + 6, height: d + 6, borderRadius: d, backgroundColor: c.surf, boxShadow: lit ? `0px 0px 18px 6px ${c.ring}` : `0px 2px 7px ${c.shade}59` }} />
           <Who of={of} size={d} away={away} />
           {time && <View style={{ position: 'absolute', top: 0, left: 0 }}><Ring size={d + 12} {...time} /></View>}

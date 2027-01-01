@@ -27,8 +27,8 @@ export function Quiz({ g, S, me, mine, role, act, now, boss }: GameProps) {
   const first = near[0]?.p.id === me || num && right, state = over ? vote ? g.top.length ? t(g.top.length > 1 ? 'now.tie' : 'now.said') : t('now.nobody') : !play ? t('now.seen') : num ? first ? t('now.near') : plus ? t('now.close') : t(done ? 'now.seen' : 'now.no') : right ? t('now.right') : t(done ? 'now.wrong' : 'now.no') : '';
   return (
     <>
-      {over ? <Now hush state={right && !vote && play ? 'do' : 'watch'}>{state}</Now> : read ? <Now state="watch">{t(writer ? 'now.yours' : 'now.read')}</Now> : writer ? <Now state="watch">{t('now.yours')}</Now> : !play ? <Now state="watch">{t('now.watch')}</Now> : done ? <Now state="wait" sub={t('now.change')}>{line}</Now> : <Now state="do">{t(g.k === 'tf' ? 'now.tf' : num ? 'now.num' : g.who ? 'now.who' : vote ? 'now.vote' : proverb ? 'now.end' : 'now.pick')}</Now>}
-      <Page onRoom={setRoom}>{show => <>
+      {over ? <Now hush state="tell">{state}</Now> : read ? <Now state="watch">{t(writer ? 'now.yours' : 'now.read')}</Now> : writer ? <Now state="watch">{t('now.yours')}</Now> : !play ? <Now state="watch">{t('now.watch')}</Now> : done ? <Now state="wait" sub={t('now.change')}>{line}</Now> : <Now state="do">{t(g.k === 'tf' ? 'now.tf' : num ? 'now.num' : g.who ? 'now.who' : vote ? 'now.vote' : proverb ? 'now.end' : 'now.pick')}</Now>}
+      <Page onRoom={setRoom} fit={`${g.round}${read ? 'r' : over ? 'o' : 'a'}`} arrow={!over || !!g.note}>{show => <>
         <Question q={head ?? LONE} tag={tag} double={g.x2 ? t('double') : undefined} alone={read} room={room} small={low && over && !proverb}>{g.p && <Picture p={g.p} pk={g.pk} blur={!!g.blur && !over} left={ask ? () => g.dur ? (g.end - now()) / g.dur : 0 : undefined} />}</Question>
         {ask && num && play && <View style={{ gap: space.gap }}><Field code label={t('yours')} value={text} onChangeText={setText} keyboardType="decimal-pad" inputMode="decimal" maxLength={13} placeholder="?" onSubmitEditing={sendNum} />{mineNum !== null && <Say center tone="mut" num>{t('yes', { n: neat(number(mineNum) ?? 0) })}</Say>}</View>}
         {ask && g.who && <People of={people} at={at} onPick={play ? i => send(i) : undefined} label={t('answers')} />}
@@ -38,10 +38,9 @@ export function Quiz({ g, S, me, mine, role, act, now, boss }: GameProps) {
         {over && num && g.right.length > 1 && <View style={{ alignItems: 'center' }}><Gather of={here(g.right)} on="bg" /></View>}
         {over && g.note && <Story>{both(g.note as Both)}</Story>}
         {over && !big && !vote && g.pts && Object.keys(g.pts).length > 2 && <Leaders of={Object.entries(g.pts as Record<string, number>).filter(([id]) => who(id)).map(([id, pts]) => ({ p: who(id)!, pts }))} me={play ? me : undefined} />}
-        {big && ask && play && !used && <Double on={dbl} onPress={double} />}
       </>}</Page>
       {ask && num && play ? <Btn big off={!fine} onPress={sendNum}>{t(mineNum === null ? 'lock' : 'change')}</Btn> : null}
-      {ask && <Answered of={here(g.got)} all={many} />}
+      {ask && <Answered of={here(g.got)} all={many} end={big && play && !used ? <Double on={dbl} onPress={double} /> : undefined} />}
       {over && play && !vote && (plus > 0 || g.pts?.[me]) ? <Won plus={plus} total={g.pts?.[me] ?? 0} run={g.run?.[me]} me={self} /> : null}
       {boss && (read || over) ? <Btn kind={read ? 'quiet' : 'main'} onPress={() => act({ next: 1 })}>{t(read ? 'show' : g.round < g.of ? 'next' : 'last')}</Btn> : over && !g.timed ? <Say kind="meta" tone="mut" center>{t('moves', { name: who(S.host)?.name ?? '' })}</Say> : null}
     </>

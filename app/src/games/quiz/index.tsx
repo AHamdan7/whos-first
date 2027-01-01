@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import { PACKS } from '../../rules/content/packs.js';
 import { Chip, Chips, Say, space } from '../../ui';
 import { useT } from '../../words';
-import { Cloth, Ellipse, G, M, Path, Shade } from '../art';
+import { Circle, Cloth, G, M, Path, Rect, Shade, SIGN_PATHS } from '../art';
 import { Pick } from '../family';
 import { Bit, fades, Pic, shows, Tap, Txt } from '../how';
 import { Rounds } from '../Options';
@@ -11,10 +11,9 @@ import { Quiz } from './Screen';
 import * as words from './words';
 
 // A brass desk bell, the kind you slap when you know the answer.
-const Art = () => <Cloth><Shade x={150} y={158} w={210} h={44} /><Ellipse cx={150} cy={152} rx={96} ry={22} fill={M.woodLo} /><Ellipse cx={150} cy={145} rx={96} ry={22} fill={M.wood} /><Ellipse cx={150} cy={143} rx={84} ry={17} fill={M.woodHi} opacity={.55} />
-  <Path d="M78 140C78 92 108 62 150 62S222 92 222 140C206 151 94 151 78 140Z" fill={M.brass} /><Path d="M78 140C78 92 108 62 150 62 118 70 100 98 100 146 90 144 82 142 78 140Z" fill={M.brassLo} opacity={.55} /><Path d="M176 78C194 88 204 108 206 130" fill="none" stroke={M.brassHi} strokeWidth={9} strokeLinecap="round" opacity={.9} /><Path d="M78 140C94 151 206 151 222 140V146C206 158 94 158 78 146Z" fill={M.brassLo} />
-  <Ellipse cx={150} cy={61} rx={17} ry={6} fill={M.brassLo} /><Ellipse cx={150} cy={52} rx={12} ry={10} fill={M.brassHi} /><Ellipse cx={147} cy={49} rx={5} ry={3.500} fill={M.glass} opacity={.7} />
-  <G opacity={.75}><Path d="M58 74 42 62M70 50 60 34M230 50 240 34M242 74 258 62" stroke={M.brassHi} strokeWidth={4.500} strokeLinecap="round" /></G></Cloth>;
+const Art = () => <Cloth><Shade x={150} y={166} w={232} h={34} />
+  <G transform="rotate(-5 150 76)"><Rect x={79} y={21} width={148} height={102} rx={12} fill={M.shade} opacity={.28} /><Rect x={76} y={17} width={148} height={102} rx={12} fill={M.edge} /><Rect x={76} y={14} width={148} height={102} rx={12} fill={M.ivory} /><Path d="M137 46C137 37 143 31 151 31S166 37 166 46C166 57 151 57 151 69" fill="none" stroke={M.ink} strokeWidth={8} strokeLinecap="round" /><Circle cx={151} cy={84} r={5} fill={M.ink} /></G>
+  {[M.red, M.gold, M.teal, M.blue].map((f, i) => <G key={f} transform={`translate(${66 + i * 56} ${140 + (i % 2) * 5}) rotate(${[-5, 3, -2, 5][i]})`}><Rect x={-23} y={-20} width={50} height={50} rx={12} fill={M.shade} opacity={.3} /><Rect x={-25} y={-25} width={50} height={50} rx={12} fill={M.ivory} /><Rect x={-21.5} y={-21.5} width={43} height={43} rx={9} fill={f} /><Path d={SIGN_PATHS[i]} fill={i === 1 ? M.ink : M.ivory} transform="translate(-14.4 -14.4) scale(1.2)" /></G>)}</Cloth>;
 const Change = () => <Pic>{[24, 44, 64].map((y, i) => <Bit key={y} x={60} y={y} w={88} h={15} r={8} c="surf"><Bit x={12} y={7.5} w={7} h={7} r={4} c="mut" /></Bit>)}<Bit x={60} y={64} w={88} h={15} r={8} c="cta" go={fades(.5)} /><Bit x={60} y={24} w={88} h={15} r={8} c="cta" go={shows(.5, 0)} /><Tap x={70} y={26} at={.46} /></Pic>;
 const Twice = () => <Pic><Bit x={38} y={42} w={44} h={34} r={12} c="surf" /><Bit x={38} y={42} w={44} h={34} r={12} c="cta" go={shows(.3, 0)} /><Bit x={38} y={42} w={44} h={34}><Txt>×2</Txt></Bit><Bit x={38} y={42} w={44} h={34} go={shows(.3, 0)}><Txt tone="ctai">×2</Txt></Bit><Tap x={42} y={46} at={.26} /><Bit x={88} y={42} w={40} h={30} go={shows(.56)}><Txt big>20</Txt></Bit></Pic>;
 
