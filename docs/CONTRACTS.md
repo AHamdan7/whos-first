@@ -144,7 +144,12 @@ Import from `src/net` only in screens that are fetched with `lazy()`, never on t
 - **An invite link** is `https://ahamdan7.github.io/whos-first/play/#<six digits>.<room key, 43 letters>`. Nothing after `#` reaches a web server.
 - `now()` is matched to the master's clock all the time, to within about 30 ms. `S.g.end` is on it.
 - **Pictures** (`src/net/pics.ts`): `pics.add(jpeg as base64, locked?) → { p, pk? }`, `pics.show(id, key?)` → an address for an `Image`, or nothing while it's on its way. Any id mentioned in `S` (a player's `ph`, a quiz's or baby's picture) is fetched by itself from whoever has it, scrambled.
-- **Storage** (`src/net/store.ts`): `store.get(name)`, `store.set(name, value)`. Saved as `gn2-<name>`. Taken: `lounge light lang host hostTab last tries used teams fquiz fvotes baby pic-… me`.
+- **Storage** (`src/net/store.ts`): `store.get(name)`, `store.set(name, value)`. Saved as `gn2-<name>`. Taken: `lounge light lang host hostTab last tries used teams fquiz fvotes baby pic-… me text faces titles games queue cloudgames profiles`; and in `safe.ts` (the phone's locked place in the app, the same storage on the web): `fam famok user`.
+- **Sign-in and scores** (`src/net/cloud.ts`, task 07): `useCloud()` draws again when something changes. `cloud.user` (`{ uid, name, av }` or null), `fam` (the family key, or null: never show it, except in the family link), `adopt(key)`, `signUp`, `signIn`, `signOut`, `people()`, `known`, `games` (every saved game this phone knows, in version 1's form), `read()`, `waiting`. Errors say why in one word: `whyOf(e)` → `offline taken pin wait other`.
+- **After each game** `src/net/family.ts` keeps the scores, the titles, and everyone's latest picture, and passes the key round the room. A game only has to end: nothing to call. `lookOf(name, av)` gives someone's picture when they're not in a room.
+- **A family link** is `…/play/#family-<key>`, as in version 1. `readFamily(text)` finds it.
+- **Photos of people** (`src/net/photo.ts`, `photo.web.ts`): `pickPhoto('camera' | 'photos')`, then `cutPhoto(photo, { x, y, side })` → base64, 256 by 256, 20 KB at most, with nothing hidden in it. Call `pickPhoto` straight from a tap, or a browser refuses.
+- **Testing with scores:** `test/help/firebase.mjs` is a stand-in with the real rules; `test/help/family.mjs` a made-up family. Add `&fb=<its address>,<PRINT>` to the page. Never use the real one.
 
 ## 7. Commands (in `app/`)
 | | |
@@ -163,6 +168,7 @@ So that chats working at the same time don't edit the same file.
 |---|---|
 | `package.json` | 02 installs every package later tasks need |
 | `src/rules/games.js` | 02. Nobody else needs to touch it |
+| `src/games/names.ts` | 07. Every game's name, for scores. Change a name here and in the game's own words |
 | `src/games/index.ts` | 06. Each game adds its own line to `SHELF` |
 | `src/rules/games/<id>.js` | The task that builds that game |
 | `src/rules/room.js` | 04 (connection, players), then 06 (who plays, results) |

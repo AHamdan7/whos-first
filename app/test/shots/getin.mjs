@@ -6,7 +6,7 @@ export default async function ({ open, ok, dark }) {
     const { p, snap } = await R.page(); await p.getByText('Host a night').waitFor(); await p.waitForTimeout(900); await snap('home');
     await p.getByText('العربية', { exact: true }).click(); await sees(p, 'استضف ليلة ألعاب'); await p.waitForTimeout(300); await snap('home-ar');
     await p.getByRole('tab', { name: 'الترتيب' }).click(); await sees(p, 'لا نقاط بعد'); await p.waitForTimeout(300); await snap('rankings-ar');
-    await p.getByRole('tab', { name: 'ملفي' }).click(); await sees(p, 'غيّر اسمك أو صورتك'); await p.waitForTimeout(300); await snap('me-ar'); await p.goBack(); await p.goBack(); await sees(p, 'استضف ليلة ألعاب'); ok('“back” steps through the pages', true);
+    await p.getByRole('tab', { name: 'ملفي' }).click(); await sees(p, 'من أنت؟'); await p.waitForTimeout(300); await snap('me-ar'); await p.goBack(); await p.goBack(); await sees(p, 'استضف ليلة ألعاب'); ok('“back” steps through the pages', true);
   };
   const signal = async () => { const f = await open('?relay=ws://127.0.0.1:1099', ...set({ me: R.who('Lina') })); await f.p.getByText('Join a game', { exact: true }).click(); await f.p.getByLabel('Room code').fill('123456'); await sees(f.p, 'No connection', { timeout: 12000 }); await f.snap('x-signal'); f.errors.length = 0; };
   try {

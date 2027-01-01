@@ -1,0 +1,24 @@
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import * as Picker from 'expo-image-picker';
+
+// A selfie or a photo, in the app. Saving it again leaves out everything hidden in the file, such as where it was taken. The website's version is photo.web.ts.
+export type Photo = { uri: string; w: number; h: number };
+export type Cut = { x: number; y: number; side: number };
+const EDGE = 256, LIMIT = 20000, STEPS = [.84, .72, .6, .48, .36, .24];
+
+/** Asks for one. Nothing if they changed their mind, 'bad' if it can't be opened, 'no' if it isn't allowed. */
+export async function pickPhoto(from: 'camera' | 'photos'): Promise<Photo | null | 'bad' | 'no'> {
+  try {
+    if (from === 'camera' && !(await Picker.requestCameraPermissionsAsync()).granted) return 'no';
+    const r = from === 'camera' ? await Picker.launchCameraAsync({ cameraType: Picker.CameraType.front, mediaTypes: ['images'], quality: 1, exif: false }) : await Picker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, exif: false });
+    if (r.canceled) return null; const a = r.assets[0], wide = a.width >= a.height;
+    const i = await ImageManipulator.manipulate(a.uri).resize(wide ? { width: Math.min(1280, a.width) } : { height: Math.min(1280, a.height) }).renderAsync(), s = await i.saveAsync({ compress: .92, format: SaveFormat.JPEG });       // the right way up, and small enough to drag about
+    return { uri: s.uri, w: s.width, h: s.height };
+  } catch { return 'bad'; }
+}
+/** The chosen square, 256 by 256 and at most 20 KB, as base64. */
+export async function cutPhoto(p: Photo, { x, y, side }: Cut): Promise<string> {
+  const ox = Math.max(0, Math.round(x)), oy = Math.max(0, Math.round(y)), edge = Math.max(1, Math.min(Math.round(side), p.w - ox, p.h - oy));
+  const i = await ImageManipulator.manipulate(p.uri).crop({ originX: ox, originY: oy, width: edge, height: edge }).resize({ width: EDGE, height: EDGE }).renderAsync(); let b = '';
+  for (const q of STEPS) { b = (await i.saveAsync({ compress: q, format: SaveFormat.JPEG, base64: true })).base64 ?? ''; if (b.length * .75 <= LIMIT) break; } return b;
+}

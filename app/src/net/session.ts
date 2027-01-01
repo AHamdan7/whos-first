@@ -144,6 +144,8 @@ export class Session {
   /** The master ends the night for everybody. */
   end() { if (!this.room) return; this.send('a', { k: 'end', epoch: this.room.epoch }); this.store.set('host', null); this.store.set('last', null); this.stop(); this.trouble = 'ended'; this.changed(); }
   /** Changes my name or picture, in the room too. */
+  /** The family key, from someone who has it to a room that doesn't. Only the master reads it. */
+  giveFam(f: string) { if (this.joined && !this.room) this.send('h', { k: 'fam', id: this.me, f }); }
   update(me: Partial<Me>) { Object.assign(this.self, me); if (this.room) this.room.join(this.self); else if (this.mode) this.hello(); this.changed(); }
   /** Forget what went wrong, and go back to the start. */
   clear() { this.trouble = null; this.changed(); }

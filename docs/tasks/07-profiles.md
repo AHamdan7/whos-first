@@ -1,6 +1,6 @@
 # 07 Profiles, photos and rankings
 
-**State:** To do · **Needs:** 05 · **You own:** `app/src/net/cloud.ts`, `app/src/net/pics.ts`, `app/src/screens/Profile*`, `Rankings*`, `Picture*`
+**State:** Done, 1 January 2027 · **Needs:** 05 · **You own:** `app/src/net/cloud.ts`, `app/src/net/pics.ts`, `app/src/screens/Profile*`, `Rankings*`, `Picture*`
 
 ## Goal
 Everyone keeps their login, PIN and scores from version 1, can use a photo or selfie, and sees family rankings that are pleasant to look at.
@@ -30,14 +30,22 @@ Everyone keeps their login, PIN and scores from version 1, can use a photo or se
 7. **A fake Firebase for tests.** Use the Firebase emulator, or a small stand-in that checks the same rules. **Never test on the real one.**
 
 ## Done when
-- [ ] The id and password for made-up names, PINs and family key match version 1's code exactly, Arabic names and double spaces included
-- [ ] Rankings read scores saved by version 1 (made-up ones, in the same form). Copying them across on a phone is task 26
-- [ ] No picture, name or key goes anywhere but a room's scrambled messages. Checked by recording all traffic
-- [ ] Rankings never show a last place
-- [ ] Works with no login at all, and with no signal
+- [x] The id and password for made-up names, PINs and family key match version 1's code exactly, Arabic names and double spaces included
+- [x] Rankings read scores saved by version 1 (made-up ones, in the same form). Copying them across on a phone is task 26
+- [x] No picture, name or key goes anywhere but a room's scrambled messages. Checked by recording all traffic
+- [x] Rankings never show a last place
+- [x] Works with no login at all, and with no signal
 
 ## What was built
-*Filled in by whoever does this task.*
+- **Signing in** (`cloud.ts`, `derive.ts`, `SignIn.tsx`): choose your name from the family's list, then your old PIN; or "I'm new here". Checked against version 1's own code for eleven made-up names (Arabic, accents, double spaces, capitals): the same id and password every time. An app works the PIN out in small pieces, so the screen keeps moving.
+- **The family link** works as in version 1 and leaves the address at once. A phone without it is told how to get it, can paste it, or gets it from anyone in the room who has it. In the app the key and the sign-in are in the phone's locked place.
+- **Photos** (`PictureEdit.tsx`, `photo.ts`): a selfie or a photo, moved and zoomed in a circle (drag, pinch, or buttons). 256 by 256, under 20 KB, place and date removed. It goes only between phones in a room, which keep it for the rankings and drop it when it's changed or taken away.
+- **Profile:** games, wins, points a game, what you play most and are best at, titles won, lounge, language, text size, sounds, signing out, sending the family link.
+- **Rankings:** people, teams, places; this month or all time; top three, you, the best at each game, everyone A to Z. Tap someone for their numbers.
+- **Scores** are kept after every game, and saved for the family by any signed-in phone. "Save my scores" is on the last screen of the night.
+- **Extra:** text size; titles won; a line in the other alphabet no longer turns words round; holding or dragging no longer selects text on the website.
+- **Checks:** `test/net/cloud.test.mjs`, `test/ui/standings.test.mjs`, `test/sim/family-web.mjs` (everything that leaves a phone is written down and searched for the key, names, photos and PINs), `test/shots/profile.mjs`.
+- **Not checked:** the camera and photo list on a real phone, and the real database (on purpose).
 
 ## Notes from earlier tasks
 - From 01: Settings gets a first row, **Your lounge**: ready-made lounges, table, wood, colour, card fronts, card backs, and light (like my phone, dark, light), with a small live picture on top. As on the Settings screen of `docs/look/page/`. Uses `LoungePicker` from task 03. Under it: "This only changes your phone."

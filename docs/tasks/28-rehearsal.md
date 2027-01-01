@@ -37,3 +37,5 @@ Fix what came up, in order of how many people it hit. Anything that confused two
 *None yet.*
 - From 04 (1 January 2027): the first time real phones meet over the real public relays. Ask the owner to try two phones on different networks before inviting anyone.
 - From 09 (1 January 2027): The owner checks the sounds by ear: loud enough on a call, and none annoying. All of them can be played at the bottom of `play/?gallery`.
+- From 07 (1 January 2027): If the database still has its first rules, picture numbers of 15 and over are refused. The app then saves a small number, carries on, and tries again another day. To fix it for good the owner pastes the newest `lamma/firestore.rules` into Firebase: worth checking before the rehearsal.
+- From 07 (1 January 2027): Ask one person to take a selfie on an iPhone and one on an Android.

@@ -9,12 +9,13 @@ import { setLang, useT } from '../words';
 import { Invite } from './LobbyInvite';
 import { LobbyTeams } from './LobbyTeams';
 import { MeForm } from './MeForm';
+import { SignIn } from './SignIn';
 import * as play from './play.words';
 import * as words from './room.words';
 import { How } from './Shelf';
 
 /** What's open over the room: one at a time. `{ who }` is about one person. */
-export type Open = 'menu' | 'invite' | 'teams' | 'people' | 'me' | 'lounge' | 'leave' | 'how' | 'stop' | 'finish' | 'fresh' | { who: string } | null;
+export type Open = 'menu' | 'invite' | 'teams' | 'people' | 'me' | 'lounge' | 'leave' | 'how' | 'stop' | 'finish' | 'fresh' | 'save' | { who: string } | null;
 type Props = { at: Open; open(at: Open): void; /** Out of the room, and home. */ out(): void };
 
 type Pace = 'calm' | 'normal' | 'quick';
@@ -22,11 +23,11 @@ export function RoomSheets({ at, open, out }: Props) {
   const { t } = useT(words), { t: p } = useT(play), s = useSession(), [last, setLast] = useState<Open>(at), now = at ?? last, shut = () => open(null), S = s.S!, game = gameOf(nameOf(S)), who = typeof now === 'object' && now ? S.players.find(p => p.id === now.who) : null;
   useEffect(() => { if (at) setLast(at); }, [at]);          // what was there stays while it slides away
   const was = useRef(S.host); useEffect(() => { if (was.current !== S.host && S.host !== s.me && s.master) toast(t('crowned', { name: s.master.name }), 'crown'); was.current = S.host; }, [S.host]);
-  const title = now === 'menu' ? t('menu.t') : now === 'invite' ? t('inv.t') : now === 'teams' ? t('teams') : now === 'people' ? t('people') : now === 'me' ? t('me.t') : now === 'lounge' ? t('lounge') : now === 'leave' ? t('lv.t') : now === 'how' ? p('how') : now === 'stop' ? p('stop.t') : now === 'finish' ? p('finish.t') : now === 'fresh' ? p('fresh') : who?.name ?? t('people');
+  const title = now === 'menu' ? t('menu.t') : now === 'invite' ? t('inv.t') : now === 'teams' ? t('teams') : now === 'people' ? t('people') : now === 'me' ? t('me.t') : now === 'lounge' ? t('lounge') : now === 'leave' ? t('lv.t') : now === 'how' ? p('how') : now === 'stop' ? p('stop.t') : now === 'finish' ? p('finish.t') : now === 'fresh' ? p('fresh') : now === 'save' ? t('save.t') : who?.name ?? t('people');
   return (
     <Sheet open={!!at} onClose={shut} title={title}>
       {now === 'menu' ? <Menu open={open} /> : now === 'invite' ? <Invite code={s.code} link={s.link} /> : now === 'teams' ? <LobbyTeams /> : now === 'people' ? <People open={open} /> : now === 'lounge' ? <LoungePicker />
-        : now === 'me' ? <MeForm act={t('save')} here={S.players} onDone={() => { s.update(me()); shut(); }} /> : now === 'leave' ? <Leave shut={shut} out={out} /> : now === 'how' ? game && <How g={game} /> : now === 'stop' ? <Sure text={p('stop.b')} yes={p('stop')} no={p('stop.no')} shut={shut} go={() => s.room?.finishGame()} /> : now === 'finish' ? <Sure calm text={p('finish.b')} yes={p('finish.go')} no={p('not')} shut={shut} go={() => s.room?.finish()} /> : now === 'fresh' ? <Sure text={p('fresh.b')} yes={p('fresh')} no={p('not')} shut={shut} go={() => s.room?.again()} /> : who ? <One id={who.id} open={open} /> : null}
+        : now === 'me' ? <MeForm act={t('save')} here={S.players} onDone={() => { s.update(me()); shut(); }} /> : now === 'leave' ? <Leave shut={shut} out={out} /> : now === 'save' ? <SignIn onDone={look => look ? open('me') : shut()} /> : now === 'how' ? game && <How g={game} /> : now === 'stop' ? <Sure text={p('stop.b')} yes={p('stop')} no={p('stop.no')} shut={shut} go={() => s.room?.finishGame()} /> : now === 'finish' ? <Sure calm text={p('finish.b')} yes={p('finish.go')} no={p('not')} shut={shut} go={() => s.room?.finish()} /> : now === 'fresh' ? <Sure text={p('fresh.b')} yes={p('fresh')} no={p('not')} shut={shut} go={() => s.room?.again()} /> : who ? <One id={who.id} open={open} /> : null}
     </Sheet>
   );
 }

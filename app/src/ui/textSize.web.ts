@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { usePrefs } from './prefs';
 import { type, type Kind } from './theme/tokens';
 
 // A browser doesn't tell a page how big the person likes their text, so measure it: iPhones answer through Apple's own "body" style (17 normally),
@@ -12,5 +13,5 @@ function measure() {
 }
 measure(); addEventListener('visibilitychange', () => { if (!document.hidden) measure(); }); addEventListener('resize', measure);
 const hear = (f: () => void) => { ears.add(f); return () => { ears.delete(f); }; };
-export const useTextSize = (kind: Kind = 'body') => Math.min(useSyncExternalStore(hear, () => now), type[kind][4]);
+export const useTextSize = (kind: Kind = 'body', most: number = type[kind][4]) => { const mine = usePrefs().text; return Math.min(useSyncExternalStore(hear, () => now) * mine, most); };
 export const useWebText = useTextSize;

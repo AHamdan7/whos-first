@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { photosFrom } from '../ui/photos';
 import { portraits } from '../ui/portraits';
 import { store } from './store';
 import type { Me } from './types';
@@ -12,4 +13,7 @@ export const me = () => now ??= read();
 export const known = () => !!me().name;
 export function setMe(part: Partial<Me>) { now = { ...me(), ...part }; if (!now.ph) delete now.ph; store.set('me', now); ears.forEach(f => f()); }
 store.ready.then(() => { if (store.get('me')) { now = read(); ears.forEach(f => f()); } });
+/** My own photo, for the first screen. Everybody's come later, with the room (net/index.ts). */
+let mine = ['', ''];
+photosFrom({ get: id => { if (id !== me().ph) return undefined; if (mine[0] !== id) { const s = store.get<string>('pic-' + id); if (!s) return undefined; mine = [id, 'data:image/jpeg;base64,' + s]; } return mine[1]; }, hear: f => { ears.add(f); return () => { ears.delete(f); }; } });
 export const useMe = () => useSyncExternalStore(f => { ears.add(f); return () => { ears.delete(f); }; }, me, me);

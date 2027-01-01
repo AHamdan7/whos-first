@@ -1,14 +1,14 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Platform } from 'react-native';
 import { before, stillIn } from '../net/before';
-import { readInvite } from '../net/invite';
+import { readFamily, readInvite } from '../net/invite';
 import { closeOne, forgetOpen, holdBack, held, wentTo } from '../ui/back';
 import { Edge } from '../ui/Edge';
 
 /** The places outside a room. `inside` is everything from the door onwards: there, the room's own state decides what you see. */
 export type Place = 'home' | 'inside' | 'profile' | 'rankings' | 'gallery';
 /** What to do on the way in: open a room, type a code, follow an invite, go back to the room we were in, or try the games alone. */
-export type Ask = { how: 'start' | 'code' | 'back' | 'alone' } | { how: 'link'; where: string };
+export type Ask = { how: 'start' | 'code' | 'back' | 'alone' } | { how: 'link'; where: string } | { how: 'family'; key: string };
 type Nav = { at: Place; ask?: Ask; canBack: boolean; go(to: Place, ask?: Ask): void; back(): void; /** All the way, whatever is open. */ home(): void };
 
 const Ctx = createContext<Nav | null>(null);
@@ -17,10 +17,11 @@ const web = Platform.OS === 'web';
 type Mark = { gn2?: number } | null;       // how deep we were, kept in the browser's own history
 type Spot = { at: Place; ask?: Ask };
 
-/** Where to begin: at the door if the address is an invite, in our seat if the page was only refreshed, and at home otherwise. */
+/** Where to begin: on your own page if it's the family link, at the door if the address is an invite, in our seat if the page was only refreshed, and at home otherwise. */
 export function firstPlace(address = web ? location.href : ''): Spot[] {
-  const home: Spot = { at: 'home' }, invite = readInvite(address);
+  const home: Spot = { at: 'home' }, invite = readInvite(address), key = readFamily(address);
   if (web && new URLSearchParams(location.search).has('gallery')) return [home, { at: 'gallery' }];
+  if (key) return [home, { at: 'profile', ask: { how: 'family', key } }];
   if (stillIn() && (!invite || invite.key === before()!.key)) return [home, { at: 'inside', ask: { how: 'back' } }];
   return invite ? [home, { at: 'inside', ask: { how: 'link', where: address } }] : [home];
 }
@@ -50,7 +51,7 @@ export function Screens({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (web) {
       // The invite belongs to the door, not to home: after leaving, a refresh shouldn't walk back in.
-      const full = location.href, plain = location.pathname + location.search;
+      const plain = location.pathname + location.search, full = readInvite(location.href) ? location.href : plain;       // and the family key never stays in the address
       history.replaceState({ gn2: 0 }, '', plain); first.current.slice(1).forEach((_, i) => history.pushState({ gn2: i + 1 }, '', full));
       const moved = (e: PopStateEvent) => {
         if (wentTo(e.state)) return history.back();
@@ -59,7 +60,7 @@ export function Screens({ children }: { children: ReactNode }) {
         if (deep < now.current.length - 1 && held()) { history.pushState({ gn2: now.current.length - 1 }, ''); return holdBack.ask?.(); }
         setPile(p => p.slice(0, deep + 1));
       };
-      const followed = () => { const at = location.href; if (readInvite(at) && !held()) nav.go('inside', { how: 'link', where: at }); };        // an invite opened in a page that's already here
+      const followed = () => { const at = location.href, key = readFamily(at); if (key) { history.replaceState(history.state, '', location.pathname + location.search); if (!held()) nav.go('profile', { how: 'family', key }); return; } if (readInvite(at) && !held()) nav.go('inside', { how: 'link', where: at }); };        // an invite opened in a page that's already here
       addEventListener('popstate', moved); addEventListener('hashchange', followed);
       return () => { removeEventListener('popstate', moved); removeEventListener('hashchange', followed); };
     }

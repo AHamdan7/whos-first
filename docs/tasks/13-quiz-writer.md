@@ -29,3 +29,4 @@ A relative opens a link, writes a quiz or a set of votes on their phone or compu
 
 ## Notes from earlier tasks
 - From 02 (1 January 2027): `pack`, `unpack` and `picIds` are in `src/rules/quizfile.js`, squeezed by fflate. Tested: links open both ways between version 1 and 2. `toFile` and `fromFile` were not brought.
+- From 07 (1 January 2027): Quiz pictures: `pickPhoto('photos')`, then shrink. Don't import `expo-image-picker` anywhere but `src/net/photo.ts`; the website doesn't need it.

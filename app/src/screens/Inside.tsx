@@ -18,6 +18,9 @@ import * as words from './room.words';
 import { RoomSheets, type Open } from './RoomSheets';
 import { useScreen, type Ask } from './useScreen';
 
+export { default as Profile } from './Profile';       // in the same part, because they share nearly everything (see App.tsx)
+export { default as Rankings } from './Rankings';
+
 /** From the door onwards. The room itself decides what's on screen: this only asks who you are, and says what's wrong. */
 export default function Inside() {
   const { ask, home } = useScreen(), { t } = useT(words), s = useSession(), [how, setHow] = useState<Ask | undefined>(ask), [ready, setReady] = useState(known), [sheet, open] = useState<Open>(null), [keen, setKeen] = useState(false), [choosing, pick] = useState(false), code = useRef('');
