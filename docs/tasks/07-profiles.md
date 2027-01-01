@@ -41,3 +41,5 @@ Everyone keeps their login, PIN and scores from version 1, can use a photo or se
 
 ## Notes from earlier tasks
 - From 01: Settings gets a first row, **Your lounge**: ready-made lounges, table, wood, colour, card fronts, card backs, and light (like my phone, dark, light), with a small live picture on top. As on the Settings screen of `docs/look/page/`. Uses `LoungePicker` from task 03. Under it: "This only changes your phone."
+- From 03 (1 January 2027): the whole of **Your lounge** is one piece, `<LoungePicker />`. Settings only needs a page round it.
+- From 03 (1 January 2027): light and language are `useLounge().setLight` and `setLang`.

@@ -85,19 +85,26 @@ type GameProps = {
 ## 3. Shared pieces (`src/ui`, built in task 03)
 | Name | Use |
 |---|---|
-| `Screen` | Page with safe edges. `tone="room"` in a game |
-| `Say` | All text. `kind`: hero, h1, h2, h3, body, button, meta. `num` for digits that don't jump |
-| `Now` | **The one line that says what to do.** `state`: `'do'` (your move, lit), `'wait'`, `'watch'`. Always directly under the top bar |
-| `TopBar` | Game name, round, time left, and the menu. The room draws it, not the game |
-| `Btn` | `kind`: main (one a screen), quiet, danger. `big` for use in a hurry |
-| `Card`, `Row`, `Seg`, `Chip`, `Toggle`, `Field`, `Sheet`, `Toast`, `Empty` | As in the owner's other apps |
+| `Screen` | Page with safe edges. `tone="room"` in a game. `title`, `onBack`, `foot` (stays at the bottom), `bar`, `behind` (a picture), `glow` |
+| `Say` | All text. `kind`: hero, code (room codes), ask (a question), h1, h2, h3, body, button, meta. `tone` is a colour's name. `num` for digits that don't jump, `bold`, `center`, `lines`, `most` (how much it may grow for people who like large text) |
+| `Now` | **The one line that says what to do.** `state`: `'do'` (your move, lit), `'wait'`, `'watch'`. `who`: the people we wait for. Always directly under the top bar. 40 letters at most |
+| `TopBar` | Game name, round, time left (`clock={{ end, dur, paused, left }}`, and `now` for the room's clock), and the menu. The room draws it, not the game |
+| `Btn`, `Round` | `kind`: main (one a screen), quiet, danger. `big` for use in a hurry, `off` with `why`. If `onPress` returns a promise it waits for it. `Round` has only a drawing, and a `label` to read aloud |
+| `Press` | What all of them are made of: gives a little, and can't be pressed twice by accident |
+| `Card`, `Row`, `Seg`, `Chip` in `Chips`, `Toggle`, `Field` (`code` for digits), `Sheet`, `toast('Copied', 'tick')`, `Empty` | As in the owner's other apps |
 | `Face` | A person's picture: portrait or photo. `size`, `ring` (their colour), `away`, `badge` |
 | `Faces` | Overlapping faces with a count |
 | `Board` | Top three and "you", with points. Never a last place |
-| `Peek` | The small button that shows the other language while held |
-| `useTheme()` | `{ color, dark }` · `space`, `radius`, `type`, `time`, `spring` from `theme` |
-| `useT()` | `t('key')`, `L` ('en' or 'ar'), `rtl` |
+| `Peek` | Words, with the small button that shows the other language while held: `<Peek kind="ask" {...both('q')} />` |
+| `RoomPicture`, `LoungePicker`, `BottomBar`, `CardFront`, `CardBack`, `Sign`, `Icon`, `Mark`, `Name`, `Glow` | The lounge, its settings, the bar outside a room, cards, the four signs, drawings, the logo |
+| `Way` | Turns the layout round for Arabic. It's round the whole app already. `<Way scene>` keeps a lane, a map or a hand of cards from turning |
+| `Ease` | Fades or slides to wherever `to` says. The only movement the first screen may use |
+| `useTheme()` | `{ color, dark, lounge }` · `space`, `radius`, `size`, `type`, `time`, `spring` from `theme` |
+| `useT(words?)` | `t('key', { name, n })`, `both('key')`, `L` ('en' or 'ar'), `rtl`. A game's own words: `words.ts` beside its screens, exporting `en` and `ar`. Counted ones are `{ one, two, few, many, other }` |
+| `useLounge()` | This phone's table, wood, colour, cards and light |
 | `portraits` | `{ n, key, set, en, ar, color, src }[]`. `n` is 200 to 239 |
+
+Import them from `src/ui`. **See them all** at `play/?gallery`, or "See every piece" in the app. Tests fail if a screen has a colour or text size of its own (a game's go in its `look.ts`), if a phrase is missing in a language, or if a `now.` phrase can pass 40 letters.
 
 ## 4. Sound and touch (`src/ui/feel.ts`, built in task 09)
 `feel('tap' | 'pick' | 'deal' | 'flip' | 'good' | 'bad' | 'turn' | 'tick' | 'win' | 'hit' | 'roll' | 'whoosh' | 'cup' | 'net')`: plays the sound and the matching tap you can feel, or nothing if turned off. Until task 09 is done it does nothing, so call it anyway.
@@ -167,6 +174,8 @@ So that chats working at the same time don't edit the same file.
 | `content/count.js` | 18 |
 | `content/titles.js` | 06. New games carry their own `titles` |
 | `src/net/pics.ts` | 04. Task 07 makes the photos that go in |
+| `src/ui/` (the pieces), `src/words/` | 03. Anyone may add a phrase or a drawing |
+| `src/net/store.ts` | 03 made it, 04 owns it |
 | `src/ui/portraits.ts` | 03 makes it with a few, 08 fills it |
 | `src/ui/feel.ts`, `src/ui/moves/` | 09 |
 | `src/stage/`, `src/rules/shots.js` | 19 |

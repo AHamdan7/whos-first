@@ -1,0 +1,12 @@
+/** The same as store.ts, straight on the browser's own storage. In a private window it may refuse: then things last until the page closes. */
+const IN = 'gn2-', spare = new Map<string, string>();
+const read = (k: string) => { try { return localStorage.getItem(k) ?? spare.get(k) ?? null; } catch { return spare.get(k) ?? null; } };
+export const store = {
+  ready: Promise.resolve(),
+  get<T>(name: string): T | null { try { return JSON.parse(read(IN + name) ?? 'null') as T | null; } catch { return null; } },
+  set(name: string, value: unknown) {
+    const gone = value === null || value === undefined, text = JSON.stringify(value), k = IN + name;
+    gone ? spare.delete(k) : spare.set(k, text);
+    try { gone ? localStorage.removeItem(k) : localStorage.setItem(k, text); } catch { /* full, or refused */ }
+  },
+};

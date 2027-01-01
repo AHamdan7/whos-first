@@ -1,0 +1,31 @@
+// Every shared piece, in one place: import { Btn, Say } from '../ui'. The gallery (`?gallery` in a test copy) shows each one in every state.
+// Nothing here may import Reanimated, Gesture Handler or Skia: these are part of what a browser fetches before anything shows.
+export { Board } from './Board';
+export { BottomBar, type Tab } from './BottomBar';
+export { Btn, Round } from './Btn';
+export { Card, Row } from './Card';
+export { CardBack, CardFront, Sign } from './CardArt';
+export { Ease } from './Ease';
+export { Empty } from './Empty';
+export { Face, Faces, colourOf, type Person } from './Face';
+export { feel } from './feel';
+export { Field } from './Field';
+export { FadeOut, Glow } from './Glow';
+export { Icon, type IconName } from './Icon';
+export { Mark, Name } from './Logo';
+export { LoungePicker } from './LoungePicker';
+export { Now } from './Now';
+export { Peek } from './Peek';
+export { grouped, places } from './places';
+export { Chip, Chips, Seg, Toggle } from './Pick';
+export { portrait, portraits } from './portraits';
+export { Press } from './Press';
+export { useLounge } from './prefs';
+export { RoomPicture } from './RoomPicture';
+export { Say } from './Say';
+export { Screen } from './Screen';
+export { Sheet } from './Sheet';
+export { toast } from './Toast';
+export { TopBar, type Clock } from './TopBar';
+export { Way } from './Way';
+export { radius, size, space, time, type, useCalm, useTheme } from './theme';

@@ -1,7 +1,8 @@
 // npm run shots [-- <name>] [--no-build]: opens the website on pretend phones, tries it, and leaves pictures in test/shots/out.
 // Each file in test/shots is one set: it gets open() → { p, snap } and ok(what, true or false), and runs on every kind of phone below.
+// open(address, what to run before the page, and with what): for settings kept on the phone.
 // A set that says `export const phones = 1` runs on the first only: for what can't differ between them.
-import { globSync, mkdirSync, rmSync } from 'node:fs';
+import { globSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { APP, buildWeb, say, serve } from './lib.mjs';
 import { openBrowser, phone } from './browser.mjs';
@@ -9,21 +10,22 @@ import { openBrowser, phone } from './browser.mjs';
 const args = process.argv.slice(2), only = args.find(a => !a.startsWith('--')), dir = path.join(APP, 'dist'), out = path.join(APP, 'test/shots/out');
 const PHONES = [[390, 844, true], [390, 844, false], [320, 568, true], [320, 568, false]];
 if (!args.includes('--no-build')) await buildWeb(dir);
-rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
+mkdirSync(out, { recursive: true });
 const site = await serve(dir), browser = await openBrowser(); let bad = 0, good = 0;
 const sets = globSync('test/shots/*.mjs', { cwd: APP }).map(f => path.basename(f, '.mjs')).filter(n => !only || n === only);
 if (!sets.length) { say('No set called ' + only); bad++; }
+for (const f of readdirSync(out)) if (!only || sets.some(n => f.startsWith(n + '-'))) rmSync(path.join(out, f), { recursive: true });       // only its own, so two sets can run side by side
 for (const name of sets) {
   const { default: go, phones = PHONES.length } = await import(path.join(APP, 'test/shots', name + '.mjs'));
   await Promise.all(PHONES.slice(0, phones).map(async ([width, height, dark]) => {
     const kind = `${width}-${dark ? 'dark' : 'light'}`, ok = (what, yes) => { yes ? good++ : (bad++, say(`FAIL ${name} ${kind}: ${what}`)); }, all = [];
     try {
-      await go({ width, dark, ok, async open(at = '') {
-        const one = await phone(browser, { width, height, dark, sharp: 2 }); all.push(one); await one.p.goto(site.url + at);
-        return { p: one.p, async snap(what) {
-          await one.p.screenshot({ path: path.join(out, `${name}-${what}-${kind}.png`) });
-          ok(`${what}: nothing wider than the screen`, await one.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#root *')].every(e => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).overflowX !== 'auto')));
-          ok(`${what}: nothing to tap under 44`, await one.p.evaluate(() => [...document.querySelectorAll('button,a,[role=button],[role=link]')].every(e => { const r = e.getBoundingClientRect(); return !r.width || r.width >= 44 && r.height >= 44; })));
+      await go({ width, dark, ok, async open(at = '', first, given) {
+        const one = await phone(browser, { width, height, dark, sharp: 2 }); all.push(one); if (first) await one.p.addInitScript(first, given); await one.p.goto(site.url + at);
+        return { p: one.p, async snap(what, more) {
+          await one.p.screenshot({ path: path.join(out, `${name}-${what}-${kind}.png`), ...more });
+          ok(`${what}: nothing wider than the screen`, await one.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#root *')].every(e => e.scrollWidth <= e.clientWidth + 1 || !/auto|scroll/.test(getComputedStyle(e).overflowY))));
+          ok(`${what}: nothing to tap under 44`, await one.p.evaluate(() => [...document.querySelectorAll('button,a,[role=button],[role=link],[role=radio],[role=switch],[role=checkbox],[role=tab]')].every(e => { const r = e.getBoundingClientRect(); return !r.width || r.width >= 44 && r.height >= 44; })));
         } };
       } });
     } catch (e) { ok(e.message.split('\n')[0], false); }

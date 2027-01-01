@@ -33,3 +33,4 @@ Draw them as SVG in code, with shared lighting and line rules in `tools/portrait
 
 ## Notes from earlier tasks
 - From 01: the app is **Layali**, and the owner kept the six sample portraits as they are. They are in `docs/look/source/portraits.js`. They sit on any table colour, so check all forty on the green, sand and charcoal cloths too.
+- From 03 (1 January 2027): `src/ui/portraits.ts` has 200 to 205 and the pictures are in `assets/portraits/`, 288 wide, 3 to 5 KB each. Add 206 to 239 the same way. `color` is also the ring and what's behind the first letter, so white must be readable on it (a test checks): where a picture's own background is paler, give a deeper colour.

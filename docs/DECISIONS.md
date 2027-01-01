@@ -53,3 +53,7 @@ Don't reopen one without a new reason. Add to the end as tasks decide things.
 | D23 | The name changes only what people see. Addresses, database ids and login details keep `lamma` | Changing them would break everyone's login and saved scores |
 | D24 | What a browser must fetch before anything shows may be 300 KB at most, and the build fails above it | Old phones feel it. Leaving out two libraries the first screen doesn't need halved the wait, from 1.4 s to 0.65 s on a slow phone |
 | D25 | Publishing always builds from clean | The builder otherwise remembers the last copy's name and date, and the page says the wrong ones |
+| D26 | Arabic turns the layout round with one wrapper (`Way`), not with the phone's own setting | The phone's setting needs a restart, and can't differ between two parts of a screen. Scenes (lanes, hands of cards) never turn, so everyone sees the same table |
+| D27 | Numbers are 1, 2, 3 in both languages | Version 1 did, the family is used to it, and scores look the same on every phone |
+| D28 | With two or three people everyone is on the scoreboard, but the last has no number | "Never show who came last" and "show the top three" can't both hold with three people |
+| D29 | The website follows the phone's text size, as the app does, up to a limit for each kind of text | Older relatives set it large. Without limits a room code or the top bar breaks |

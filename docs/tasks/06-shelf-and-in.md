@@ -48,3 +48,6 @@ To try it all, fill in `src/games/index.ts` with every id (the new ones from the
 ## Notes from earlier tasks
 - From 02 (1 January 2027): `npm run shots` exists: each file in `test/shots` gets `open()` and `ok()`, and runs on four kinds of phone (320 and 390, light and dark), side by side. It already fails on errors, sideways scrolling, and anything to tap under 44. Add the language, player and watcher, `Now` and cut-off text.
 - From 02 (1 January 2027): `src/rules/games.js` lists every game. A game with `soon: true` isn't in `GAMES`, so it can't be started; `SOON` has their ids. `src/games/index.ts` isn't made yet: it's yours.
+- From 03 (1 January 2027): a game's words go in `src/games/<id>/words.ts` (`en` and `ar`, same names); `test/ui/words.test.mjs` finds them by itself. Its own colours go in `look.ts` beside it. The room draws `TopBar` and `Now` in one panel, as `Game` in `src/screens/Samples.tsx` does.
+- From 03 (1 January 2027): `npm run shots -- <name>` only clears its own pictures, so two sets can run side by side.
+- From 03 (1 January 2027): `Board` takes everyone and picks who to show. Don't sort or cut the list yourself.

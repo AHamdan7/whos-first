@@ -37,3 +37,7 @@ Joining was the easiest part but could be a lot clearer. The lobby mixed invitin
 - From 02 (1 January 2027): `First.tsx`, `pretend.ts`, and the `lane` place are only a proof. Delete them, with `test/shots/first.mjs`, when Home is there. Keep `test/shots` checks for refresh, "back" and `go.html`.
 - From 02 (1 January 2027): `useScreen()` gives `at`, `go(place)`, `back()`, `canBack`. In a browser each `go` is a step in the browser's own history, so the phone's back button works. Everything after `#` is left alone.
 - From 02 (1 January 2027): `public/index.html` shows the logo before the app arrives, in the starting colours.
+- From 03 (1 January 2027): rough versions of Home and the waiting room are in `src/screens/Samples.tsx`: start from them, then delete `Samples.tsx` if nothing uses it. Keep `Gallery.tsx`, and move the way into it somewhere only test copies show.
+- From 03 (1 January 2027): `BottomBar` goes in `Screen`'s `bar`. `RoomPicture what="room"` goes in `behind`. On a phone shorter than 700 keep the picture under 42% of the height, or the greeting lands on it.
+- From 03 (1 January 2027): `Sheet` adds a step to the browser's history, so "back" closes it. If you open something of your own over a page, use `closesFirst()` from `src/ui/back.ts` the same way.
+- From 03 (1 January 2027): language starts as the phone's. `setLang()` is in `src/words`.

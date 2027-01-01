@@ -46,3 +46,6 @@ From `lamma/js`: `net.js` (`Link`: three relays at once, repeats dropped, messag
 - From 02 (1 January 2027): `src/net/invite.ts` already finds `#123456.<43 letters>` in an address or a pasted message, with tests. `src/rules/room.js` is version 1's, unchanged.
 - From 02 (1 January 2027): `npm run sim` isn't in `package.json` yet: add that one line. Don't call its files `.test.mjs`, or `npm run check` will run them. `tools/lib.mjs` has `serve()` (the website as GitHub serves it) and `tools/browser.mjs` has `phone()` (a pretend phone that collects errors).
 - From 02 (1 January 2027): mqtt and noble must not make the first download pass 300 KB (it's 205). If they do, fetch the connection when someone taps Start or Join.
+- From 03 (1 January 2027): `src/net/store.ts` (and `store.web.ts`) are made, as CONTRACTS says: wait for `store.ready` once, then `get` is instant. `App.tsx` already waits for it. The names `lounge`, `light` and `lang` are taken.
+- From 03 (1 January 2027): when `pics.ts` exists, call `photosFrom({ get, hear })` from `src/ui/photos.ts` once at the start. Every `Face` with a `ph` then shows the photo when it arrives, and the portrait or first letter until then.
+- From 03 (1 January 2027): `TopBar` takes the room's clock: `clock={{ end, dur, paused, left }}` and `now={() => your shared time}`.

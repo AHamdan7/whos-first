@@ -31,3 +31,5 @@ The small sounds, taps you can feel, and movements that make the difference betw
 ## Notes from earlier tasks
 - From 02 (1 January 2027): `src/ui/feel.ts` has the type with every name in CONTRACTS, and does nothing. Home can't import Reanimated (see 03's notes on the 300 KB limit), so nothing in `moves` may be used there unless it has a `.web.tsx` without it.
 - From 02 (1 January 2027): going back is a hard cut in Expo Go, and next to Safari, where the page slides with your finger, it looks abrupt. In `src/ui/Edge.tsx` let the page follow the finger and slide away, and slide the same way for the button on the screen. The swipe itself hasn't been tried on a real phone.
+- From 03 (1 January 2027): `src/ui/theme/motion.ts` has the times and the spring, and `useCalm()` is true when someone asked for less movement. `Press` calls `feel('tap')`, and `Now` calls `feel('turn')` when it becomes your move. Don't add them again.
+- From 03 (1 January 2027): `Ease` (fade, slide, shrink) has a phone and a browser version and costs nothing to download. Use it before reaching for `moves`. Add your movements to the gallery.

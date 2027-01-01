@@ -3,6 +3,8 @@ import { Figtree_400Regular } from '@expo-google-fonts/figtree/400Regular';
 import { Figtree_500Medium } from '@expo-google-fonts/figtree/500Medium';
 import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
 import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
+import { Platform, type TextStyle } from 'react-native';
+import { type, type Kind } from './tokens';
 
 // On the web, letters show at once in the phone's own font and change when Figtree arrives, instead of being invisible meanwhile.
 const soon = (uri: number | string): FontSource => ({ uri, display: FontDisplay.SWAP });
@@ -10,5 +12,20 @@ export const FONTS: Record<string, FontSource> = {
   Figtree_400Regular: soon(Figtree_400Regular), Figtree_500Medium: soon(Figtree_500Medium),
   Figtree_600SemiBold: soon(Figtree_600SemiBold), Figtree_700Bold: soon(Figtree_700Bold),
 };
+const web = Platform.OS === 'web', own = (name: string) => web ? `${name}, System` : name;
 /** Weights are chosen by font name, never by `fontWeight`: Android smears it otherwise. */
-export const font = { 400: 'Figtree_400Regular', 500: 'Figtree_500Medium', 600: 'Figtree_600SemiBold', 700: 'Figtree_700Bold' } as const;
+export const font = { 400: own('Figtree_400Regular'), 500: own('Figtree_500Medium'), 600: own('Figtree_600SemiBold'), 700: own('Figtree_700Bold') } as const;
+
+const ARABIC = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
+export const hasArabic = (s: string) => ARABIC.test(s);
+/** The style for one kind of text. Arabic letters come from the phone itself, sit taller, and are never spaced out. `times` is the person's own text size, on the web. */
+export function letters(kind: Kind, arabic: boolean, times = 1, bold = false): TextStyle {
+  const [size, line, thin, spacing] = type[kind], weight = bold ? Math.max(thin, 600) as 600 | 700 : thin, fontSize = Math.round(size * times * 2) / 2;
+  return arabic
+    ? { ...(web ? { fontFamily: 'System' } : null), fontWeight: `${weight}`, fontSize, lineHeight: Math.round(Math.max(line, size * 1.4) * times), letterSpacing: 0 }
+    : { fontFamily: font[weight], fontSize, lineHeight: Math.round(line * times), letterSpacing: spacing * times };
+}
+/** The first letter on a face without a picture. It fits the circle, so it doesn't follow the person's text size. */
+export const onFace = (circle: number, arabic: boolean): TextStyle => ({ ...(arabic ? { ...(web ? { fontFamily: 'System' } : null), fontWeight: '600' } : { fontFamily: font[600] }), fontSize: Math.round(circle * .42), lineHeight: Math.round(circle * .62) });
+/** Room between the digits of a code being typed. */
+export const codeGap: TextStyle = { letterSpacing: 6, fontVariant: ['tabular-nums'] };

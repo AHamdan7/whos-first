@@ -12,6 +12,7 @@
     <link rel="icon" type="image/svg+xml" href="./logo.svg" />
     <link rel="apple-touch-icon" href="./icon-180.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
+    <script>try { var l = JSON.parse(localStorage.getItem('gn2-light')); if (l) document.documentElement.dataset.light = l; } catch (e) {}</script>
     <style id="expo-reset">
       html, body { height: 100%; margin: 0; background: #0f0e0c; }
       body { overflow: hidden; -webkit-tap-highlight-color: transparent; }
@@ -20,9 +21,11 @@
       #boot { margin: auto; width: 88px; }
       #boot .a { fill: #f5eee0; } #boot .b { fill: #5476d6; } #boot .c { fill: #e3ba6f; }
       @media (prefers-color-scheme: light) {
-        html, body { background: #f3eee4; }
-        #boot .a { fill: #8fa2c9; } #boot .b { fill: #27418a; } #boot .c { fill: #ad8532; }
+        html:not([data-light=dark]), html:not([data-light=dark]) body { background: #f3eee4; }
+        html:not([data-light=dark]) #boot .a { fill: #8fa2c9; } html:not([data-light=dark]) #boot .b { fill: #27418a; } html:not([data-light=dark]) #boot .c { fill: #ad8532; }
       }
+      html[data-light=light], html[data-light=light] body { background: #f3eee4; }
+      html[data-light=light] #boot .a { fill: #8fa2c9; } html[data-light=light] #boot .b { fill: #27418a; } html[data-light=light] #boot .c { fill: #ad8532; }
     </style>
   </head>
   <body>

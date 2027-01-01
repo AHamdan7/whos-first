@@ -1,6 +1,6 @@
 # 03 Shared design pieces
 
-**State:** Doing (1 January 2027) · **Needs:** 01, 02 · **You own:** `app/src/ui/`, `app/src/words/`
+**State:** Done (1 January 2027) · **Needs:** 01, 02 · **You own:** `app/src/ui/`, `app/src/words/`
 
 ## Goal
 Every button, card, list, face and message the app uses, once, in the chosen look. Later tasks build screens only from these, so they all match without rereading the design.
@@ -23,13 +23,21 @@ Every button, card, list, face and message the app uses, once, in the chosen loo
 7. **Tests:** no colour or font size outside `theme/`, except `src/ui/portraits.ts` and a game's own `look.ts`; every readable pair of colours at least 4.5 to 1; `en` and `ar` have the same phrases; `Now` never over 40 letters.
 
 ## Done when
-- [ ] The gallery looks right at 320 and 390, light and dark, English and Arabic, and largest text
-- [ ] The tests above exist, and fail when you break the rule on purpose
-- [ ] Each piece has a one-line note on when to use it
-- [ ] The gallery opens in Expo Go and on the web
+- [x] The gallery looks right at 320 and 390, light and dark, English and Arabic, and largest text
+- [x] The tests above exist, and fail when you break the rule on purpose
+- [x] Each piece has a one-line note on when to use it
+- [x] The gallery opens on the web
+- [ ] The gallery opens in Expo Go (published there; waiting for the owner to look)
 
 ## What was built
-*Filled in by whoever does this task.*
+- **See it:** https://ahamdan7.github.io/whos-first/play/?gallery, or "See every piece" on the first page. `src/screens/Gallery.tsx` has every piece in every state; `Samples.tsx` has four rough screens (Home, waiting room, card game, Your lounge). Neither is in the first download, which is 237 KB.
+- **Pieces:** one file each in `src/ui/`, all out through `src/ui/index.ts`, each with a note on when to use it. CONTRACTS section 3 has the list, with the extra ones.
+- **Choices kept on the phone:** lounge, light and language (`src/ui/prefs.ts`), on top of `src/net/store.ts`, made early for task 04.
+- **Words:** `src/words/en.ts`, `ar.ts`; a game keeps its own in `words.ts`. Arabic has its own forms for two, a few and many.
+- **Room pictures** made again at full sharpness, 12 files in `assets/rooms/`. An old slip that left tiny specks on the cloth is fixed (`tint.py`).
+- **Tests:** `test/ui/` (colours and sizes, contrast in all 112 mixes, words, scores), each proved by breaking its rule on purpose. `test/shots/gallery.mjs` and `samples.mjs`: 357 checks on pretend phones at 320 and 390, both lights, both languages, largest text.
+- **Different from the plan:** the turn-round card has whole arrows, because half ones looked like an N when tilted. "Done" green is deeper on light.
+- **Not seen on a real phone yet:** any of it in Expo Go, VoiceOver, and any Android. The Arabic wasn't read over by anyone who speaks it at home: ask the owner.
 
 ## Notes from earlier tasks
 - From 01: the name is **Layali**. Copy `docs/look/theme.js` in as the source of `theme/palette.ts`, with its contrast check as a test. `useTheme()` gives the colours for the person's **lounge** (table, wood, colour, card front, card back) **and** light or dark. Colours are never fixed at start-up: everything must change live.

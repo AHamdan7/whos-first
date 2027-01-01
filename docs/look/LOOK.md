@@ -74,7 +74,8 @@ In the light version the main button is a deep version of the table's colour. In
 ### Colours that never change with the lounge
 They carry meaning, so they stay put:
 - **The four signs** (cards, quiz answers): heart `#BF3A2A`, circle `#E3A72F` with dark text `#231703` (on ivory cards `#8F5F0C`), triangle `#17756E` (on ivory cards `#17706A`), square `#3A4CB0`. On Night cards: `#F0806F`, `#EDB650`, `#56BDB2`, `#8C9DF5`. Always the sign as well as the colour.
-- **Done or saved:** `#6FCF97` on dark, `#1C7A46` on light, always with a tick. Green means nothing else, except as a table.
+- **Done or saved:** `#6FCF97` on dark, `#15653A` on light, always with a tick. Green means nothing else, except as a table.
+- **Something's wrong, or can't be undone:** `#F59A8B` on dark, `#A3301D` on light, always with words.
 - **Each portrait's own background.**
 
 ## Pictures that take any colour
@@ -82,7 +83,7 @@ They carry meaning, so they stay put:
 - `table`: straight down, 390 by 844, the middle of the table at 195, 345. The edge is 141.5 across and 231.5 down from there, shape power 2.35 (`edgePath` in `source/page2.js`).
 - `room`: 390 by 470, the top of Home. Fades out between 62% and 88% of its height.
 - `bowl`: 390 by 844. The ball and the back wall take the colour. Task 20 draws its own moving lane; this is the light and material to match.
-- These are 1.5 times size, for choosing. For the app make them again at 3 times: `lounge.py … 40 3`, a few minutes each, in the background.
+- These are 1.5 times size, for choosing. The app has its own at 3 times, in `app/assets/rooms/` (`lounge.py … 40 3`, then `save()` in `tint.py`).
 - Load the current one first. Until it's there show `surf2`, never the bare table colour.
 
 ## Type
@@ -93,6 +94,7 @@ Figtree for Latin, the phone's own letters for Arabic, letter spacing 0 in Arabi
 | The one big thing on a screen | 36 / 39 (room code 44, its digits equal width) | 700 | -0.02 |
 | Screen title | 28 / 32 | 700 | -0.02 |
 | Question | 30 / 33 | 700 | -0.02 |
+| A heading inside a page | 21 / 26 | 700 | -0.01 |
 | Row title, answers | 17 to 18 / 24 | 600 | 0 |
 | Body | 15 / 21 | 400 | 0 |
 | Small, the least allowed | 13 / 17 | 500 | 0 |

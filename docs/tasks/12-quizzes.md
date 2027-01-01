@@ -39,3 +39,4 @@ The other three work differently today:
 
 ## Notes from earlier tasks
 *None yet.*
+- From 03 (1 January 2027): questions use `<Peek kind="ask" {...both('q')} />` or `{ en, ar }` from the question itself. Answer tiles use `<Sign n tile />`.
