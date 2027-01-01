@@ -33,14 +33,16 @@ export const serve = (dir, port = 0) => new Promise(ok => {
 });
 
 export const FIRST_KB = 300;
-/** Builds the website into `dir`, with the drawing engine's own file beside it. */
-export async function buildWeb(dir) {
+/** Builds the website into `dir`, with the drawing engine's own file beside it. `clean` takes 15 s longer and is a must for publishing:
+ *  otherwise the builder remembers the last copy's name and date, and the page says the wrong ones. */
+export async function buildWeb(dir, { clean = false } = {}) {
   copyFileSync(path.join(APP, 'node_modules/canvaskit-wasm/bin/full/canvaskit.wasm'), path.join(APP, 'public/canvaskit.wasm'));
-  await run('npx', ['expo', 'export', '--platform', 'web', '--output-dir', dir], { env: { CI: '1', EXPO_NO_TELEMETRY: '1', EXPO_OFFLINE: '1' } });
+  await run('npx', ['expo', 'export', '--platform', 'web', '--output-dir', dir, ...(clean ? ['--clear'] : [])], { env: { CI: '1', EXPO_NO_TELEMETRY: '1', EXPO_OFFLINE: '1' } });
   // What has to arrive before anything shows. Old phones feel every bit of it, so it may not grow without somebody noticing.
   const first = [...readFileSync(path.join(dir, 'index.html'), 'utf8').matchAll(/<script src="([^"]+)"/g)].map(m => path.join(dir, m[1].slice(BASE.length)));
   const kb = Math.round(first.reduce((n, f) => n + gzipSync(readFileSync(f)).length, 0) / 1024);
   if (kb > FIRST_KB) throw new Error(`The first download is ${kb} KB and may be ${FIRST_KB}. Something heavy is imported by a screen that shows at the start (Reanimated, Gesture Handler or Skia?). Fetch it when it's needed: lazy(() => import(…))`);
+  if (clean && !first.some(f => readFileSync(f, 'utf8').includes(copyName()))) throw new Error('The build doesn’t carry its own copy number');
   return kb;
 }
 
