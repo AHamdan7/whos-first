@@ -1,6 +1,6 @@
 # 13 Quiz writer
 
-**State:** To do · **Needs:** 12 · **You own:** `app/src/screens/Writer*`, `app/src/rules/quizfile.js`
+**State:** Done, 1 January 2027 · **Needs:** 12 · **You own:** `app/src/screens/Writer*`, `app/src/rules/quizfile.js`
 
 ## Goal
 A relative opens a link, writes a quiz or a set of votes on their phone or computer, and sends it back without anyone else seeing the answers. They managed it in version 1; make it a pleasure.
@@ -19,13 +19,19 @@ A relative opens a link, writes a quiz or a set of votes on their phone or compu
 8. Works well on a computer too: this is the one screen people use at a desk.
 
 ## Done when
-- [ ] A quiz with 15 questions and 6 pictures, written, sent both ways, and played by 6 phones
-- [ ] A version 1 file opens with nothing lost
-- [ ] The master sees the number of questions and who wrote it, never the contents
-- [ ] Losing signal or closing the page half way loses nothing
+- [x] A quiz with 15 questions and 6 pictures, written, sent both ways, and played by 6 phones
+- [x] A version 1 file opens with nothing lost
+- [x] The master sees the number of questions and who wrote it, never the contents
+- [x] Losing signal or closing the page half way loses nothing
 
 ## What was built
-*Filled in by whoever does this task.*
+- **The writer** (`Writer`, `WriterCard`, `WriterList`, `WriterSee`, `WriterSend`, `WriterDraft`, `WriterIdeas`): one question at a time, numbers along the top with a mark for finished or not, a list to move and delete with undo, and the question as it will look in the game, before and after. At a desk all three sit side by side.
+- **Saved with every letter,** and it says so, or warns if this browser won't keep it. Closing it half way loses nothing.
+- **Three ways to the host:** by itself when the writer joins the room; a WhatsApp link; a file when there are pictures or it's long. The page says which, in one line.
+- **For the host,** on the game's page: whose it is, how many and how many pictures have come, and never what's in it. Ask someone to write one, write one, open a file, paste a link.
+- **Extra:** ideas to start from, twelve ready-made votes, a question may be in both languages, the last quiz can be brought back, and a played one doesn't come along to the next evening.
+- **Tested** on simulated phones: `test/rules/writer.test.mjs`, `test/ui/back.test.mjs`, `npm run sim -- writer-web` (15 questions and 6 pictures, closed half way, played by 6), `npm run shots -- writer` and `bring`. Not on a real phone: the photo picker, WhatsApp and the share sheet.
+- **Different from the plan:** the extras are four small buttons under the answers, not hidden under "More".
 
 ## Notes from earlier tasks
 - From 02 (1 January 2027): `pack`, `unpack` and `picIds` are in `src/rules/quizfile.js`, squeezed by fflate. Tested: links open both ways between version 1 and 2. `toFile` and `fromFile` were not brought.

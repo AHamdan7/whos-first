@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useSession } from '../net';
 import { known, me } from '../net/me';
+import { openWriter, ready as myQuiz, useWriter } from '../net/quizbox';
 import { holdBack } from '../ui/back';
 import { Mark, prepare, Say, Screen, space, toast, useTheme } from '../ui';
 import { useT } from '../words';
@@ -17,17 +18,21 @@ import { MeForm } from './MeForm';
 import * as words from './room.words';
 import { RoomSheets, type Open } from './RoomSheets';
 import { useScreen, type Ask } from './useScreen';
+import { WriterHere } from './Writer';
 
 export { default as Profile } from './Profile';       // in the same part, because they share nearly everything (see App.tsx)
 export { default as Rankings } from './Rankings';
+export { WriterPage } from './Writer';
+export { QuizIn } from './QuizIn';
 
 /** From the door onwards. The room itself decides what's on screen: this only asks who you are, and says what's wrong. */
 export default function Inside() {
-  const { ask, home } = useScreen(), { t } = useT(words), s = useSession(), [how, setHow] = useState<Ask | undefined>(ask), [ready, setReady] = useState(known), [sheet, open] = useState<Open>(null), [keen, setKeen] = useState(false), [choosing, pick] = useState(false), code = useRef('');
+  const { ask, home, back } = useScreen(), { t } = useT(words), s = useSession(), [how, setHow] = useState<Ask | undefined>(ask), [ready, setReady] = useState(known), [sheet, open] = useState<Open>(null), [keen, setKeen] = useState(false), [choosing, pick] = useState(false), code = useRef('');
   const begin = (a = how) => {
     setHow(a); if (!a) return home();
     if (a.how === 'link') s.look(me(), a.where);
     else if (a.how === 'back') { if (!s.S && !s.back(me())) home(); }
+    else if (a.how === 'try') { const z = myQuiz(a.fun); if (!z) return back(); s.tryQuiz({ ...me(), name: me().name || z.name }, z, a.fun); }
     else if (a.how !== 'code' && known()) a.how === 'start' ? s.create(me()) : s.practise(me(), 4);
   };
   useEffect(() => { if (s.mode && !s.trouble && ask?.how === 'link') s.leave(); begin(ask); }, [ask]);
@@ -36,18 +41,20 @@ export default function Inside() {
   useEffect(() => { if (s.looking && s.key && known() && (seat || typed || keen)) { setKeen(false); s.sit(me()); } }, [s.looking, s.key, seat, typed, keen]);
   useEffect(() => { if (!inn) return; holdBack.ask = () => open('leave'); return () => { holdBack.ask = null; }; }, [inn]);
   useEffect(() => { if (!inn) return; prepare(); const w = setTimeout(() => import('../stage/load').then(m => m.loadStage()).catch(() => {}), 3000); return () => clearTimeout(w); }, [inn]);      // the drawing engine, fetched quietly for the sports
-  useEffect(() => { if (inn && s.isMaster && how?.how !== 'start' && how?.how !== 'alone' && how?.how !== 'back') toast(t('crowned.you'), 'crown'); }, [s.isMaster]);
-  const out = () => { holdBack.ask = null; home(); };
+  useEffect(() => { if (inn && s.isMaster && how?.how !== 'start' && how?.how !== 'alone' && how?.how !== 'back' && how?.how !== 'try') toast(t('crowned.you'), 'crown'); }, [s.isMaster]);
+  const trying = how?.how === 'try', out = () => { holdBack.ask = null; trying ? back() : home(); }, writing = useWriter();
 
   const trouble = s.trouble && <JoinTrouble why={s.trouble} typed={typed} onHome={() => { s.clear(); out(); }} onAgain={() => {
     const why = s.trouble; s.clear(); if (why === 'twin') return begin({ how: 'back' }); setKeen(why === 'full' || why === 'out'); if (!typed) begin(how); else if (why !== 'none' && why !== 'wait') s.look(me(), code.current); }} />;
   const phase = s.S?.phase, shelf = () => pick(true);
-  useEffect(() => { if (phase === 'game') { pick(false); } }, [phase]);
+  useEffect(() => { if (phase === 'game') { pick(false); openWriter(null); } }, [phase]);
+  useEffect(() => () => openWriter(null), []);
+  useEffect(() => { if (trying && inn && (phase === 'lobby' || phase === 'final')) { s.leave(); out(); } }, [phase]);       // stopped before it began
   if (s.trouble) return trouble;
-  if (inn) return <>{phase === 'game' ? <Room open={open} /> : choosing ? <Shelf close={() => pick(false)} /> : phase === 'board' ? <Results open={open} shelf={shelf} /> : phase === 'final' ? <Final open={open} /> : <Lobby open={open} shelf={shelf} />}<RoomSheets at={sheet} open={open} out={out} /></>;
+  if (inn) return <>{phase === 'game' ? <Room open={open} /> : writing !== null ? <WriterHere fun={writing} close={() => openWriter(null)} /> : choosing ? <Shelf close={() => pick(false)} /> : phase === 'board' ? <Results open={open} shelf={shelf} back={trying ? () => { s.leave(); out(); } : undefined} /> : phase === 'final' ? <Final open={open} /> : <Lobby open={open} shelf={shelf} />}<RoomSheets at={sheet} open={open} out={out} /></>;
   if (typed && (!s.key || known())) return <JoinCode busy={!!s.mode} onBack={out} onCode={where => { code.current = where; s.look(me(), where); }} />;
   if (how?.how === 'link' || typed) return <JoinDoor onBack={() => { s.leave(); out(); }} />;
-  if (!ready && how?.how !== 'back') return <Screen glow onBack={out} title={t('who')}><MeForm act={t(how?.how === 'start' ? 'open' : 'go')} onDone={() => { setReady(true); begin(); }} /></Screen>;
+  if (!ready && how?.how !== 'back' && !trying) return <Screen glow onBack={out} title={t('who')}><MeForm act={t(how?.how === 'start' ? 'open' : 'go')} onDone={() => { setReady(true); begin(); }} /></Screen>;
   return <Moment text={t(how?.how === 'back' ? 'backing' : 'opening')} onBack={() => { s.leave(); out(); }} />;
 }
 

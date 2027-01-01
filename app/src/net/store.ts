@@ -15,4 +15,6 @@ export const store = {
     if (value === null || value === undefined) { kept.delete(name); AsyncStorage.removeItem(IN + name).catch(() => {}); return; }
     const text = JSON.stringify(value); kept.set(name, text); AsyncStorage.setItem(IN + name, text).catch(() => {});
   },
+  /** Will this still be here after the app closes? */
+  safe: (name: string) => kept.has(name),
 };

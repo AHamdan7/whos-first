@@ -15,6 +15,11 @@ export async function pickPhoto(from: 'camera' | 'photos'): Promise<Photo | null
   try { const i = await load(src), s = Math.min(1, 1280 / Math.max(i.naturalWidth, i.naturalHeight)), w = Math.max(1, Math.round(i.naturalWidth * s)), h = Math.max(1, Math.round(i.naturalHeight * s)), { c, g } = sheet(w, h); g.drawImage(i, 0, 0, w, h); return { uri: c.toDataURL('image/jpeg', .92), w, h }; }
   catch { return 'bad'; } finally { URL.revokeObjectURL(src); }
 }
+const SHRINK = [[720, .78], [720, .6], [600, .55], [480, .5], [360, .45], [280, .4]];
+/** A whole picture for a quiz, small enough to go from phone to phone: 62 KB at most, as base64. */
+export async function shrinkPhoto(p: Photo): Promise<string> {
+  const i = await load(p.uri); let b = ''; for (const [edge, q] of SHRINK) { const s = Math.min(1, edge / Math.max(p.w, p.h)), w = Math.max(1, Math.round(p.w * s)), h = Math.max(1, Math.round(p.h * s)), { c, g } = sheet(w, h); g.drawImage(i, 0, 0, w, h); b = c.toDataURL('image/jpeg', q).split(',')[1]; if (b.length * .75 <= 62000) break; } return b;
+}
 /** The chosen square, 256 by 256 and at most 20 KB, as base64. */
 export async function cutPhoto(p: Photo, { x, y, side }: Cut): Promise<string> {
   const i = await load(p.uri), { c, g } = sheet(EDGE, EDGE); g.drawImage(i, x, y, side, side, 0, 0, EDGE, EDGE); let b = '';

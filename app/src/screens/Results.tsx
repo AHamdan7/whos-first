@@ -15,9 +15,9 @@ import type { Open } from './RoomSheets';
 import { One, Tile } from './Shelf';
 
 /** After a game: who won, in five seconds or less. Then the night so far, and for the master what to play next. */
-export function Results({ open, shelf }: { open(at: Open): void; shelf(): void }) {
+export function Results({ open, shelf, back }: { open(at: Open): void; shelf(): void; /** I was only trying out my own quiz. */ back?(): void }) {
   const s = useSession(), S = s.S!, L0 = S.last, { t, L } = useT(words), { width } = useWindowDimensions(), [tab, setTab] = useState<'this' | 'night'>('this'), [touched, touch] = useState(false), [pick, setPick] = useState<Game | null>(null), [show, setShow] = useState(false), host = s.master?.name ?? '';
-  const win = S.players.filter(p => L0?.win.includes(p.id)), mine = !!L0?.win.includes(s.me), gain = (L0?.gain ?? {}) as Record<string, number>, any = Object.keys(gain).length > 0, nights = S.night.length > 1 && S.players.some(p => p.pts > 0), here = S.players.filter(p => p.on).length, next = s.isMaster ? suggest(S) : [], wide = (Math.min(width, size.page) - 2 * space.side - 2 * space.gap) / 3;
+  const win = S.players.filter(p => L0?.win.includes(p.id)), mine = !!L0?.win.includes(s.me), gain = (L0?.gain ?? {}) as Record<string, number>, any = Object.keys(gain).length > 0, nights = S.night.length > 1 && S.players.some(p => p.pts > 0), here = S.players.filter(p => p.on).length, next = s.isMaster && !back ? suggest(S) : [], wide = (Math.min(width, size.page) - 2 * space.side - 2 * space.gap) / 3;
   const last = gameOf(L0?.id), { t: n } = useT(last?.words), fun = !!last && !factsOf(last.id).cap;
   useEffect(() => { if (mine) feel('win'); }, [S.night.length]);
   useEffect(() => { setTab('this'); if (!nights) return; const w = setTimeout(() => setTab('night'), 6000); return () => clearTimeout(w); }, [S.night.length]);      // moves on by itself once, unless someone has chosen
@@ -25,10 +25,10 @@ export function Results({ open, shelf }: { open(at: Open): void; shelf(): void }
   const list = at === 'this' ? S.players.filter(p => L0?.in?.includes(p.id) || gain[p.id]).map(p => ({ p, pts: gain[p.id] ?? 0 })) : S.players.map(p => ({ p, pts: p.pts }));
   return (
     <>
-      <Screen glow foot={s.isMaster ? <><Btn onPress={shelf}>{t('more.g')}</Btn><View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space.group }}><Link tone="mut" onPress={() => s.room.lobby()}>{t('lobby')}</Link><Link tone="mut" onPress={() => open('finish')}>{t('finish')}</Link></View></> : <Btn kind="quiet" icon="heart" onPress={shelf}>{S.wish[s.me] && gameOf(S.wish[s.me]) ? t('wished', { name: word(S.wish[s.me], L) }) : t('wish')}</Btn>}>
+      <Screen glow foot={back ? <Btn onPress={back}>{t('try.back')}</Btn> : s.isMaster ? <><Btn onPress={shelf}>{t('more.g')}</Btn><View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space.group }}><Link tone="mut" onPress={() => s.room.lobby()}>{t('lobby')}</Link><Link tone="mut" onPress={() => open('finish')}>{t('finish')}</Link></View></> : <Btn kind="quiet" icon="heart" onPress={shelf}>{S.wish[s.me] && gameOf(S.wish[s.me]) ? t('wished', { name: word(S.wish[s.me], L) }) : t('wish')}</Btn>}>
         <View style={{ gap: space.gap }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.small, zIndex: 10 }}><Say kind="h3" tone="mut" style={{ flex: 1 }} lines={1} most={1.1}>{last ? n('name' as never) : ''}</Say>{S.players.length > 1 && <ReactBtn />}<Round icon="more" label={t('menu')} onPress={() => open('menu')} /></View>
-          <RoomLine />{s.isMaster ? <Now state="do">{t('now.choose')}</Now> : <Now state="wait">{t('now.pick', { name: host })}</Now>}
+          <RoomLine />{back ? <Now state="do">{t('now.tried')}</Now> : s.isMaster ? <Now state="do">{t('now.choose')}</Now> : <Now state="wait">{t('now.pick', { name: host })}</Now>}
         </View>
         <Winners of={win} title={title} />
         {any && <View style={{ gap: space.gap }}>{nights && <Seg label={t('night')} of={[{ k: 'this', label: t('this') }, { k: 'night', label: t('night') }]} at={at} onPick={k => { touch(true); setTab(k); }} />}<Board key={at} of={list} me={s.me} climb={at === 'this'} /></View>}

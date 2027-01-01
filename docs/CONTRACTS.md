@@ -64,7 +64,7 @@ export const count: Game = {
   how: [Mine, Guess, Win],               // up to 3 small moving pictures, 120 by 80: Pic, Bit, Tap, Txt, Head, shows(), fades() from ../how
   cfg: { rounds: 3 }, Options,           // what it starts with, and up to 4 rows (Choice and Rounds in ../Options). The last settings are remembered
   Screen: CountUs,                       // drawn from the same late part as everything else. Sports: load: () => import('./Screen') instead; loadStage() is done for you
-  // also: Lobby (something to do beforehand, shown in the lobby), not(S) → a phrase saying why it can't start yet, table (the card table behind it),
+  // also: Lobby (something to do beforehand, shown in the lobby), Extra (more on its page on the shelf, for the host: where its questions come from), not(S) → a phrase saying why it can't start yet, table (the card table behind it),
   //       keep(g) (what the screen is kept by, if not each round and step), role: 'giver' | 'cap' (with the phrases `role`, and `role.is` with {name})
   //       see(g, me, look) (what this person sees, if it isn't the same for everyone: two tables. It may set `title`), due(g, me) (is it their turn? The last five seconds tick only for them)
 };
@@ -83,14 +83,14 @@ Then add it to `SHELF` in `src/games/index.ts`, and take `soon` out of its rules
 ## 3. Shared pieces (`src/ui`, built in task 03)
 | Name | Use |
 |---|---|
-| `Screen` | Page with safe edges. `tone="room"` in a game. `title`, `onBack`, `foot` (stays at the bottom), `bar`, `behind` (a picture), `glow` |
+| `Screen` | Page with safe edges. `tone="room"` in a game. `title`, `onBack`, `foot` (stays at the bottom), `bar`, `behind` (a picture), `glow`, `most` (how wide it may grow at a desk) |
 | `Say` | All text. `kind`: hero, code (room codes), ask (a question), h1, h2, h3, body, button, meta. `tone` is a colour's name. `num` for digits that don't jump, `bold`, `center`, `lines`, `most` (how much it may grow for people who like large text) |
 | `Now` | **The one line that says what to do.** `state`: `'do'` (your move, lit), `'wait'`, `'watch'`. `who`: the people we wait for. Always directly under the top bar. 40 letters at most |
 | `TopBar` | Game name, round, time left (`clock={{ end, dur, paused, left }}`, and `now` for the room's clock), and the menu. The room draws it, not the game |
 | `Btn`, `Round` | `kind`: main (one a screen), quiet, danger. `big` for use in a hurry, `off` with `why`. If `onPress` returns a promise it waits for it. `Round` has only a drawing, and a `label` to read aloud |
 | `Link`, `Stepper`, `QR` (from `src/ui/QR`) | Quiet words to tap; a small number with minus and plus; the square to scan |
 | `Press` | What all of them are made of: gives a little, and can't be pressed twice by accident |
-| `Card`, `Row`, `Seg`, `Chip` in `Chips`, `Toggle`, `Field` (`code` for digits), `Sheet`, `toast('Copied', 'tick')`, `Empty` | As in the owner's other apps |
+| `Card`, `Row`, `Seg`, `Chip` in `Chips`, `Toggle`, `Field` (`code` for digits, `lead` a mark inside it, `quiet` its label only read aloud), `Sheet`, `toast('Copied', 'tick')`, `Empty` | As in the owner's other apps |
 | `Face` | A person's picture: portrait or photo. `size`, `ring` (their colour), `away`, `badge` |
 | `Faces` | Overlapping faces with a count |
 | `Board` | Top three and "you", with points. Never a last place |
@@ -156,11 +156,14 @@ Import from `src/net` only in screens that are fetched with `lazy()`, never on t
 - **An invite link** is `https://ahamdan7.github.io/whos-first/play/#<six digits>.<room key, 43 letters>`. Nothing after `#` reaches a web server.
 - `now()` is matched to the master's clock all the time, to within about 30 ms. `S.g.end` is on it.
 - **Pictures** (`src/net/pics.ts`): `pics.add(jpeg as base64, locked?) → { p, pk? }`, `pics.show(id, key?)` → an address for an `Image`, or nothing while it's on its way. Any id mentioned in `S` (a player's `ph`, a quiz's or baby's picture) is fetched by itself from whoever has it, scrambled.
-- **Storage** (`src/net/store.ts`): `store.get(name)`, `store.set(name, value)`. Saved as `gn2-<name>`. Taken: `lounge light lang host hostTab last tries used teams fquiz fvotes baby pic-… me text faces titles games queue cloudgames profiles`; and in `safe.ts` (the phone's locked place in the app, the same storage on the web): `fam famok user`.
+- **Storage** (`src/net/store.ts`): `store.get(name)`, `store.set(name, value)`. Saved as `gn2-<name>`. Taken: `lounge light lang host hostTab last tries used teams fquiz fvotes baby pic-… me text faces titles games queue cloudgames profiles myquiz myvotes myquiz-old myvotes-old qpics`; `store.safe(name)` says whether it will still be here tomorrow (not in a private window, or when the phone is full). And in `safe.ts` (the phone's locked place in the app, the same storage on the web): `fam famok user`.
 - **Sign-in and scores** (`src/net/cloud.ts`, task 07): `useCloud()` draws again when something changes. `cloud.user` (`{ uid, name, av }` or null), `fam` (the family key, or null: never show it, except in the family link), `adopt(key)`, `signUp`, `signIn`, `signOut`, `people()`, `known`, `games` (every saved game this phone knows, in version 1's form), `read()`, `waiting`. Errors say why in one word: `whyOf(e)` → `offline taken pin wait other`.
 - **After each game** `src/net/family.ts` keeps the scores, the titles, and everyone's latest picture, and passes the key round the room. A game only has to end: nothing to call. `lookOf(name, av)` gives someone's picture when they're not in a room.
 - **A family link** is `…/play/#family-<key>`, as in version 1. `readFamily(text)` finds it.
 - **Photos of people** (`src/net/photo.ts`, `photo.web.ts`): `pickPhoto('camera' | 'photos')`, then `cutPhoto(photo, { x, y, side })` → base64, 256 by 256, 20 KB at most, with nothing hidden in it. Call `pickPhoto` straight from a tap, or a browser refuses.
+- **Quizzes** (`src/net/quizbox.ts`, task 13): `draft(fun)` and `keepDraft` (being written here), `ready(fun)` (the finished part of it), `keepSent(z, fun)` and `theirs(fun)` (somebody's, for the night), `openFile(text)`, `openWriter(fun)` (opens the writer over a room; null closes it). `fun` always means the votes. A finished one goes to the host by itself, waits while somebody else's hasn't been played, and doesn't come back once it has (`S.quiz.done`).
+- **Its links:** `#write`, `#votes`, `#quiz-…`, `#votes-…`, as in version 1. `readWrite(text)` and `readQuiz(text)` in `invite.ts` find them, and `special()` in `useScreen.tsx` is the one place that decides which page a link opens.
+- **Anything people typed** may be in both languages with a dot between, "Who is late? · من يتأخر؟". Show it with `both(x)` or `one(x, L)` from `src/games/say.ts`.
 - **Testing with scores:** `test/help/firebase.mjs` is a stand-in with the real rules; `test/help/family.mjs` a made-up family. Add `&fb=<its address>,<PRINT>` to the page. Never use the real one.
 
 ## 7. Commands (in `app/`)

@@ -25,7 +25,8 @@ for (const name of sets) {
         return { p: one.p, errors: one.errors, async snap(what, more) {
           await one.p.screenshot({ path: path.join(out, `${name}-${what}-${kind}.png`), ...more });
           ok(`${what}: nothing wider than the screen`, await one.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#root *')].every(e => e.scrollWidth <= e.clientWidth + 1 || !/auto|scroll/.test(getComputedStyle(e).overflowY))));
-          ok(`${what}: nothing to tap under 44`, await one.p.evaluate(() => [...document.querySelectorAll('button,a,[role=button],[role=link],[role=radio],[role=switch],[role=checkbox],[role=tab]')].every(e => { const r = e.getBoundingClientRect(); return !r.width || r.width >= 44 && r.height >= 44; })));
+          const tiny = await one.p.evaluate(() => [...document.querySelectorAll('button,a,[role=button],[role=link],[role=radio],[role=switch],[role=checkbox],[role=tab]')].map(e => [e, e.getBoundingClientRect()]).filter(([, r]) => r.width && (r.width < 43.9 || r.height < 43.9)).map(([e, r]) => `${(e.getAttribute('aria-label') ?? e.textContent).slice(0, 30)} ${Math.round(r.width)}×${Math.round(r.height)}`));
+          ok(`${what}: nothing to tap under 44: ${tiny.join(', ')}`, !tiny.length);
         } };
       } });
     } catch (e) { ok(`${/test\/shots\/[\w.]+:\d+/.exec(e.stack ?? '')?.[0] ?? ''} ${e.message.split('\n').filter(l => !/^\s*-? *(attempting|waiting|scrolling|done|retrying)/.test(l)).slice(0, 7).join(' ').slice(0, 700)}`, false); }

@@ -34,3 +34,5 @@ Don't switch over yet. Task 29 does, after the rehearsal.
 - From 07 (1 January 2027): Version 1's key, sign-in and scores are in `lamma-fam`, `lamma-famok`, `lamma-user`, `lamma-games`, `lamma-queue`. Give them to `cloud.adopt()`, `safe.set('user', …)` (only `uid name av refresh`), `cloud.keep(list, true)`. The family database is the same one, so scores saved there show up by themselves.
 - From 07 (1 January 2027): The old family link for version 1 works in version 2 as it is, with `/play/` in place of `/lamma/`.
 - From 12 (1 January 2027): The family quiz and the votes look for `S.quiz` and `S.votes`. Quizzes saved by version 1 have the same shape, so they can be given with `giveQuiz`.
+- From 13 (1 January 2027): Bring version 1’s `lamma-myquiz` and `lamma-myvotes` over as `gn2-myquiz` and `gn2-myvotes`: each question also needs an `i` (any short unique text) and four places in `o`. Note each picture with `note(id)` from `quizbox.ts`, or it’s never tidied away.
+- From 13 (1 January 2027): `#write`, `#votes`, `#quiz-…` and `#votes-…` already open in version 2, and a file from version 1 opens with nothing lost (`test/rules/writer.test.mjs`).

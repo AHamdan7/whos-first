@@ -38,3 +38,4 @@ Rules, finished and tested: `letters` and `words` in `src/rules/games/`. Version
 - From 10 (1 January 2027): `Glide` in `src/ui/moves` is the easiest way to move something: give it a new `to`.
 - From 12 (1 January 2027): `src/ui/quiz` has `Page`, `Answered`, `Won` and `Leaders`, which suit any game where everyone answers at once. `useLow()` says when the screen is short.
 - From 12 (1 January 2027): The picture tests now show the watcher at 390 by 664, which is how tall a page is in a phone’s browser with its bars showing.
+- From 13 (1 January 2027): `S.quiz` and `S.votes` may now have `done`. Alone, a room gets five sample questions and the ready-made votes, so every quiz game can be tried. `Game.Extra` puts more on a game’s page for the host, as Family Quiz does.

@@ -9,4 +9,6 @@ export const store = {
     gone ? spare.delete(k) : spare.set(k, text);
     try { gone ? localStorage.removeItem(k) : localStorage.setItem(k, text); } catch { /* full, or refused */ }
   },
+  /** Will this still be here after the page closes? Not in some private windows, nor when the browser's space is full. */
+  safe: (name: string) => { try { return localStorage.getItem(IN + name) === spare.get(IN + name); } catch { return false; } },
 };

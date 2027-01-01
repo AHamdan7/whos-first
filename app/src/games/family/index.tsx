@@ -5,6 +5,7 @@ import { Circle, Cloth, G, M, Path, Rect, Shade } from '../art';
 import { Bit, Pic, Pict, shows, Tap, Txt } from '../how';
 import { Quiz } from '../quiz/Screen';
 import type { Cfg, Game } from '../types';
+import { Bring, Mine } from './Bring';
 import * as words from './words';
 
 // A notebook someone wrote in by hand, and the pen.
@@ -23,4 +24,4 @@ export function Times({ cfg, set }: { cfg: Cfg; set(c: Cfg): void }) {
   return <View style={{ gap: space.small }}>{row('read', 0, 60, 2)}{row('secs', 5, 120, 5)}{row('gap', 0, 60, 5)}</View>;
 }
 export const TIMES: Cfg = { read: 12, secs: 30, gap: 0 };
-export const family: Game = { id: 'family', group: 'quiz', words, art: Art, how: [Read, Pick, Run], cfg: TIMES, Options: Times, not: S => S.quiz ? null : 'none', keep: g => String(g.round), Screen: Quiz };
+export const family: Game = { id: 'family', group: 'quiz', words, art: Art, how: [Read, Pick, Run], cfg: TIMES, Options: Times, Extra: ({ close }) => <Bring fun={false} close={close} />, Lobby: () => <Mine fun={false} />, not: S => S.quiz ? null : 'none', keep: g => String(g.round), Screen: Quiz };

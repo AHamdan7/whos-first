@@ -80,7 +80,7 @@ export class Room {
     const z = cleanQuiz(fun ? onlyVotes(x) : x); if (!z) return false;
     this[fun ? 'vhave' : 'have'] = 0; this[fun ? 'vq' : 'fq'] = { ...z, by: by ?? null, name: this.players.find(p => p.id === by)?.name ?? z.name }; this.touch(); return true;
   }
-  about(q, have) { return q && { by: q.by, name: q.name, n: q.list.length, t: q.t, pics: q.list.map(x => x.p).filter(Boolean), have }; }
+  about(q, have) { return q && { by: q.by, name: q.name, n: q.list.length, t: q.t, pics: q.list.map(x => x.p).filter(Boolean), have, ...(q.done ? { done: 1 } : {}) }; }
   writer() { return this.players.filter(p => this.fq && (p.id === this.fq.by || this.fq.name && norm(p.name) === norm(this.fq.name))).map(p => p.id); }
 
   // Baby photos: only their scrambled names go round before the game, and nobody is told whose is whose.
@@ -238,6 +238,7 @@ export class Room {
     const alone = G.seats?.some(s => !s.who.length) && G.seats.flatMap(s => s.who).length < 2;       // practice against the computer never counts
     if (G.seats?.some(s => s.who.length > 1) && win.length) { const w = G.seats.filter(s => s.who.some(id => win.includes(id))); if (w.length < G.seats.length) this.last.side = w.map(s => s.n); }
     if (G.id === 'baby') this.baby = {};
+    const own = G.id === 'family' && G.round >= G.of && !this.test && this[G.fun ? 'vq' : 'fq']; if (own) own.done = 1;      // played to the end: another one may take its place
     const teams = this.teamsOn ? teamList(this.places) : [], tm = {};
     for (const p of this.players) { const x = teams.find(x => x.id === p.team); if (x) tm[p.id] = [x.c, x.n]; }
     if (max > 0) this.night.push({ id: G.id, gain, win, cap: logic.cap, t: Date.now(), in: this.players.map(p => p.id).filter(id => G.in[id] || gain[id]), ...(this.test || alone ? { x: 1 } : {}), ...(Object.keys(tm).length ? { tm } : {}) });

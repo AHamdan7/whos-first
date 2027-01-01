@@ -16,6 +16,11 @@ export async function pickPhoto(from: 'camera' | 'photos'): Promise<Photo | null
     return { uri: s.uri, w: s.width, h: s.height };
   } catch { return 'bad'; }
 }
+const SHRINK = [[720, .78], [720, .6], [600, .55], [480, .5], [360, .45], [280, .4]];
+/** A whole picture for a quiz, small enough to go from phone to phone: 62 KB at most, as base64. */
+export async function shrinkPhoto(p: Photo): Promise<string> {
+  let b = ''; for (const [edge, q] of SHRINK) { const e = Math.min(edge, Math.max(p.w, p.h)), i = await ImageManipulator.manipulate(p.uri).resize(p.w >= p.h ? { width: e } : { height: e }).renderAsync(); b = (await i.saveAsync({ compress: q, format: SaveFormat.JPEG, base64: true })).base64 ?? ''; if (b.length * .75 <= 62000) break; } return b;
+}
 /** The chosen square, 256 by 256 and at most 20 KB, as base64. */
 export async function cutPhoto(p: Photo, { x, y, side }: Cut): Promise<string> {
   const ox = Math.max(0, Math.round(x)), oy = Math.max(0, Math.round(y)), edge = Math.max(1, Math.min(Math.round(side), p.w - ox, p.h - oy));

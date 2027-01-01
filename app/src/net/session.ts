@@ -1,8 +1,10 @@
+import { QUIZ } from '../rules/content/quiz.js';
 import { GAMES } from '../rules/games.js';
 import { newer, Room as Rules } from '../rules/room.js';
 import { seatOf } from '../rules/seats.js';
 import { teamList } from '../rules/teams.js';
-import { shuffle, uid } from '../rules/util.js';
+import { norm, shuffle, uid } from '../rules/util.js';
+import { sampleVotes } from '../rules/votes.js';
 import { before, type Before } from './before';
 import { hex } from './bytes';
 import { Clock, mono, slept } from './clock';
@@ -10,6 +12,7 @@ import { readInvite } from './invite';
 import { onLife, stayAwake } from './life';
 import { answer, answerAt, doorOf, knock, knocker, knockOf, newKey, openJson, readAnswer, roomOf, sealJson } from './lock';
 import { okPic, pics } from './pics';
+import { note as quizPic, toBring, wasPlayed, type Quiz } from './quizbox';
 import { random } from './random';
 import { Relays } from './relay';
 import { Half, Spare } from './spare';
@@ -32,7 +35,7 @@ const BOT = 'bot-', NAMES = ['Teta', 'Sami', 'Lulu', 'Nour', 'Rami', 'Dana', 'Ja
 
 export class Session {
   S: RoomState | null = null; room: any = null; mode: Mode = null; self: Me = { id: '', name: '', av: 200 };
-  code = ''; key = ''; joined = false; finding = false; catching = false; trouble: Trouble = null; tryout: string | false = false;
+  code = ''; key = ''; joined = false; finding = false; catching = false; trouble: Trouble = null; /** Trying out my own quiz. */ tryout = false;
   onReact: ((r: { id: string; k: number }) => void) | null = null; onFam: ((f: any) => void) | null = null;
   clock = new Clock(); bots: { id: string; name: string }[] = [];
   private store: Store; private relays: string[]; private net: Relays | null = null; private at: { base: string; key: Uint8Array } | null = null;
@@ -124,8 +127,14 @@ export class Session {
     this.begin('demo', me, { code: '', key: '' }); this.clock.keep();
     const room = new Room({ ...this.opts(), hostId: me.id }); room.pace = 'normal'; room.test = true; room.join(me);
     this.bots = shuffle(NAMES).slice(0, crowd).map((name: string) => ({ id: BOT + uid(), name })); this.bots.forEach(b => room.join(b as any));
+    const tell = ([, q, o]: any) => ({ q: q.join(' · '), o: o.map((x: string[]) => x[0] === x[1] ? x[0] : x.join(' · ')) });
+    room.setQuiz({ name: this.bots[0]?.name, t: 1, list: shuffle((QUIZ as any[]).filter(([, q, o]) => q.join(' · ').length <= 160 && o.every((x: string[]) => x.join(' · ').length <= 70))).slice(0, 5).map(tell) }, this.bots[0]?.id ?? null); this.readyVotes(room);      // something to play with in the two games that need it
     set?.(room, this.bots); this.run(room);
   }
+  /** My quiz, as the family will see it: I play it with four pretend players. */
+  tryQuiz(me: Me, z: Quiz, fun = false) { this.practise(me, 4, room => room.setQuiz({ ...z, name: '' }, null, fun)); this.tryout = true; this.room.start(fun ? 'votes' : 'family', { read: 5, secs: 30, gap: 0 }); }
+  /** Votes for when nobody has written any. */
+  readyVotes(room = this.room) { return !!room?.setQuiz(sampleVotes(''), null, true); }
   /** Pretend players in a real room, so a few people can try a game that needs more. While any are here nothing counts. */
   pretend(n: number) {
     const r = this.room; if (!r) return;
@@ -220,7 +229,7 @@ export class Session {
   private take(s: RoomState) {
     const old = this.S?.g, had = this.S?.baby?.pics ?? [], my = this.store.get<any>('baby');
     if (s.g?.tok !== old?.tok) for (const [k, v] of this.box) if (!v.keep) this.box.delete(k);
-    this.S = s; this.read(s);
+    this.S = s; this.read(s); this.quizDone(s);
     if (s.g?.id === 'baby' && my) this.store.set('baby', null);                     // baby photos are forgotten as soon as the game is over
     if (s.g?.id !== 'baby') for (const p of had) if (!s.baby?.pics.includes(p) && p !== my?.p) pics.drop(p);
     this.changed();
@@ -277,7 +286,7 @@ export class Session {
     else if (m.k === 'act') { room.hear(id); room.act(id, m.tok, m.a); this.unsaved = true; reply({ k: 'ack', n: m.n }); }
     else if (m.k === 'got') this.spare.heard(id, m);
     else if (m.k === 'quiz' || m.k === 'votes') { const fun = m.k === 'votes'; if (room.players.some((p: any) => p.id === id) && room.setQuiz(m.quiz, id, fun)) this.store.set(fun ? 'fvotes' : 'fquiz', { ...m.quiz, by: id }); reply({ k: 'ack', n: m.n }); }
-    else if (m.k === 'pic') { const o = this.owners().find(x => x.p === m.p); if (o && !pics.get(m.p) && room.players.some((p: any) => p.id === id)) { pics.put(m.p, m.c, true); this.changed(); } }
+    else if (m.k === 'pic') { const o = this.owners().find(x => x.p === m.p); if (o && !pics.get(m.p) && room.players.some((p: any) => p.id === id)) { pics.put(m.p, m.c, true); if (!room.players.some((p: any) => p.ph === m.p)) quizPic(m.p); this.changed(); } }
     else if (m.k === 'want' && Array.isArray(m.ids)) { for (const p of m.ids.slice(0, 4)) if (okPic(p) && !this.wants.has(p) && pics.get(p)) this.wants.set(p, 0); }
     else if (m.k === 'fam') { if (!room.fam) this.onFam?.(m.f); }
     else if (m.k === 'bye') room.leave(id);
@@ -328,9 +337,27 @@ export class Session {
   /** A quiz opened from a link waits on this phone until its owner is running a room. */
   private fetchQuiz(room = this.room) { for (const fun of [0, 1]) { const z = this.store.get<any>(fun ? 'fvotes' : 'fquiz'); if (room && this.mode === 'host' && z && (z.t ?? 0) >= (room[fun ? 'vq' : 'fq']?.t ?? 0)) room.setQuiz(z, z.by, fun); } }
   giveQuiz(z: any, fun = false) {
+    for (const [k, v] of this.box) if (v.msg.k === (fun ? 'votes' : 'quiz')) this.box.delete(k);      // the newest only
     if (this.room) { this.store.set(fun ? 'fvotes' : 'fquiz', { ...z, by: this.me }); return this.room.setQuiz(z, this.me, fun); }
     const n = ++this.n, msg = { k: fun ? 'votes' : 'quiz', id: this.me, n, quiz: z }; this.box.set(n, { msg, at: mono(), keep: true, gap: 1000 }); this.send('h', msg); return true;
   }
+  /** Somebody's quiz, from a link or a file, for the room this phone is running. */
+  useSent(z: Quiz, fun: boolean) { if (this.mode === 'host') this.store.set(fun ? 'fvotes' : 'fquiz', { ...z, by: null }); return !!this.room?.setQuiz(z, null, fun); }
+  /** The quiz the room has is mine: I gave it, or sent it before I came. */
+  owns(at: { by?: string | null; name: string } | null | undefined) { return !!at && (at.by === this.me || !at.by && !!at.name && norm(at.name) === norm(this.self.name)); }
+  /** The writer is open: what's being typed doesn't go anywhere yet. */
+  writing = false;
+  // A quiz written on this phone comes along by itself. It waits while somebody else's hasn't been played, and while mine isn't finished.
+  private quizSit() {
+    const S = this.S; if (this.writing || !S || S.phase === 'game' || this.mode === 'demo' || !this.every('quiz', 2000)) return;
+    for (const fun of [false, true]) { const at = fun ? S.votes : S.quiz, own = this.owns(at); if (at && !at.done && !own) continue; const z = toBring(fun, this.store); if (z && !(own && at!.t >= z.t)) this.giveQuiz(z, fun); }
+  }
+  // Played to the end: it doesn't come along to the next evening.
+  private quizDone(s: RoomState) {
+    if (this.mode === 'demo') return;
+    for (const fun of [false, true]) { const at = fun ? s.votes : s.quiz, k = fun + ':' + at?.t; if (!at?.done || this.past.has(k)) continue; this.past.add(k); if (this.room) this.store.set(fun ? 'fvotes' : 'fquiz', null); if (this.owns(at)) wasPlayed(fun, at.t, this.store); }
+  }
+  private past = new Set<string>();
   addBaby(x: { p: string; pk: string } | null) { const old = this.store.get<any>('baby'); this.store.set('baby', x && { ...x, code: this.code }); if (old && old.p !== x?.p) pics.drop(old.p); this.act({ baby: x }, 'baby'); this.changed(); }
   // My baby photo didn't reach the master, or the master changed: offer it again.
   private babySit() { const x = this.store.get<any>('baby'); if (x && x.code === this.code && this.S && this.S.phase !== 'game' && !this.S.baby?.pics.includes(x.p) && this.every('baby', 4000)) this.act({ baby: { p: x.p, pk: x.pk } }, 'baby'); }
@@ -376,7 +403,7 @@ export class Session {
     const g = this.S.g; if (!g?.lost) this.lostAt = t; else if (t - this.lostAt > 400) this.peer(700);
     if (this.behind && t - this.behind > 250) this.peer(350);
     if (g?.id === 'sketch' && (g.step === 'sketch' || g.step === 'reveal')) { const ops = this.ops, hole = ops.findIndex(o => !o), from = hole < 0 ? ops.length : hole; if ((hole >= 0 || from < Math.max(g.no ?? 0, this.inkNo)) && this.every('ops', 800)) this.send('h', { k: 'ops', id: this.me, from }); }
-    this.babySit();
+    this.babySit(); this.quizSit();
     const gone = pics.missing(this.pictures()).filter(p => p !== this.self.ph);       // fetched ahead of time, the one on screen first
     if (gone.length && this.every('want', 2000)) this.send('h', { k: 'want', id: this.me, ids: [...gone.filter(p => p === g?.p), ...gone.filter(p => p !== g?.p)].slice(0, 4) });
     if (this.silence > 2.5 && this.every('echo', 1000)) this.send('p/' + this.me, { k: 'echo' });
@@ -390,7 +417,7 @@ export class Session {
     if (this.doubt) { if (!this.net?.up && t - this.doubt < 6000) { this.doubt = Math.max(this.doubt, t + 800); return; } if (t < this.doubt) return; this.doubt = 0; const ms = this.gap; this.gap = 0; if (ms > 0) room.slept(ms); this.dirty = true; }
     if (this.bots.length) this.play(t);
     room.tick(); if (!this.room) return;
-    this.carry();
+    this.carry(); this.quizSit();
     if (this.every('rank', 1000) || room.G && room.count !== this.counted) { this.counted = room.count; this.rank(); if (this.net) room.G ? this.spare.beat(room.parts(), room.next, (id, m) => this.send('p/' + id, m)) : this.spare.stop(); }
     // Whatever changed goes out at once, and twice more a moment later in case it was lost.
     if (this.dirty && t - this.flushed > 50) this.flush();

@@ -43,3 +43,4 @@ Words come from `content/words.js`, which task 14 owns and will make longer: onl
 - From 06 (1 January 2027): `Lobby` is a card shown in the lobby and after a game without points: adding a baby photo goes there.
 - From 07 (1 January 2027): Baby photos can use `pickPhoto('photos')` from `src/net/photo.ts` and `pics.add(base64, true)`, which locks it. `cutPhoto` gives a square of 256: a baby photo wants to be larger, so add a size to it.
 - From 12 (1 January 2027): Baby Photo is a question with a picture and people to choose from: `Picture`, `People` and `Answers` in `src/ui/quiz` do all of it.
+- From 13 (1 January 2027): Quiz pictures are noted in `qpics`, and `tidyPics()` lets go of those that no quiz here uses. If Baby Photo keeps pictures of its own, don’t add them there. To shrink one: `shrinkPhoto(photo)` in `src/net/photo.ts`, 720 wide and 62 KB at most.

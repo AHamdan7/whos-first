@@ -1,5 +1,6 @@
 import { Cloth, Ellipse, G, M, Path, Rect, Shade } from '../art';
 import { Read, Times, TIMES } from '../family';
+import { Bring, Mine } from '../family/Bring';
 import { Bit, Head, Pic, shows, Tap, Txt } from '../how';
 import { Quiz } from '../quiz/Screen';
 import type { Game } from '../types';
@@ -15,4 +16,4 @@ const Vote = () => <Pic>{[28, 60, 92].map((x, i) => <Bit key={x} x={x} y={42} w=
 // Bars with their numbers, and a mark where a face would be: nobody is shown.
 const Totals = () => <Pic>{[['5', 74, 22], ['3', 46, 40], ['1', 18, 58]].map(([n, w, y], i) => <Bit key={n} x={16 + (w as number) / 2} y={y as number} w={w as number} h={12} r={6} c={i ? 'mut' : 'cta'} go={[{ at: 0, opacity: 0, x: -20 }, { at: .1 + i * .08, opacity: 0, x: -20 }, { at: .34 + i * .08 }, { at: .96 }, { at: 1, opacity: 0 }]} />)}{[['5', 102, 22], ['3', 76, 40], ['1', 48, 58]].map(([n, x, y], i) => <Bit key={n} x={x as number} y={y as number} w={16} h={18} go={shows(.4 + i * .08, 0)}><Txt>{n as string}</Txt></Bit>)}</Pic>;
 
-export const votes: Game = { id: 'votes', group: 'party', words, art: Art, how: [Read, Vote, Totals], cfg: TIMES, Options: Times, not: S => S.votes ? null : 'none', keep: g => String(g.round), Screen: Quiz };
+export const votes: Game = { id: 'votes', group: 'party', words, art: Art, how: [Read, Vote, Totals], cfg: TIMES, Options: Times, Extra: ({ close }) => <Bring fun close={close} />, Lobby: () => <Mine fun />, not: S => S.votes ? null : 'none', keep: g => String(g.round), Screen: Quiz };

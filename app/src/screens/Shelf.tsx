@@ -56,6 +56,7 @@ export function One({ g, open, here, shut, asked }: { g: Game; open: boolean; he
       <View style={{ gap: 4 }}><Say kind="h3">{t('line')}</Say><Say tone="mut">{`${f.max === 15 ? p('for1', { a: f.min }) : p('for', { a: f.min, b: f.max })} · ${p('mins', { n: f.mins })}`}</Say></View>
       {who.length > 0 && <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.small }}><Faces of={who} size={28} on="surf" /><Say tone="mut" style={{ flex: 1 }}>{p('likes', { n: who.length })}</Say></View>}
       {here > f.max && <Say tone="mut">{p('upto', { n: f.max })}</Say>}
+      {s.isMaster && g.Extra && <g.Extra close={shut} />}
       {s.isMaster && g.Options && <g.Options cfg={cfg} set={setCfg} />}
       {how ? <How g={g} /> : <Chips><Chip icon="play" onPress={() => setHow(true)}>{p('how')}</Chip></Chips>}
     </Sheet>

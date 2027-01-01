@@ -7,6 +7,7 @@ import { useCloud } from '../net/cloud';
 import { tidy } from '../net/derive';
 import { titles } from '../net/family';
 import { useMe } from '../net/me';
+import { draft, ready } from '../net/quizbox';
 import { BottomBar, Btn, Card, Chip, Chips, Face, Hear, Icon, Link, LoungePicker, Press, Row, Say, Screen, Seg, Sheet, space, toast } from '../ui';
 import { setPref, TEXT, usePrefs } from '../ui/prefs';
 import { one } from '../games/say';
@@ -31,6 +32,7 @@ export default function Profile() {
   useEffect(() => { const a = nav.ask; if (a?.how !== 'family') return; if (!c.adopt(a.key)) return toast(t('key.bad')); toast(t('key.ok'), 'tick'); if (!c.user) open('in'); }, [nav.ask]);
   const date = copy.date ? new Date(copy.date).toLocaleDateString(L === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long' }) : '', mine = lines(c.games).find(l => l.k === tidy(c.user?.name ?? my.name));
   const won = Object.values(titles().reduce((m, x) => { const k = x.title[0]; m[k] = { title: x.title, n: (m[k]?.n ?? 0) + 1 }; return m; }, {} as Record<string, { title: [string, string]; n: number }>)).reverse();
+  const wrote = (fun: boolean) => { const d = draft(fun), n = ready(fun)?.list.length ?? 0; return d?.played ? t('w.played') : n ? t('w.n', { n }) : t(fun ? 'w.vb' : 'w.qb'); };
   const title = now === 'me' ? t('edit') : now === 'in' ? t('in.t') : now === 'look' ? t('look.t') : now === 'lounge' ? t('lounge') : now === 'send' ? t('send') : t('out');
   return (
     <Screen glow title={t('you')} bar={<BottomBar at="me" go={tabs(nav)} />}>
@@ -42,6 +44,10 @@ export default function Profile() {
       {c.user
         ? <Card rows><Row start={<Icon name="tick" tone="acc" />} title={t('in.as', { name: c.user.name })} sub={c.waiting ? t('in.wait', { n: c.waiting }) : t('in.ok')} /><Row start={<Icon name="share" />} title={t('send')} sub={t('send.b')} more onPress={() => open('send')} /><Row start={<Icon name="leave" />} title={t('out')} more onPress={() => open('out')} /></Card>
         : <Card><Say kind="h2">{t('in.t')}</Say><Say tone="mut">{t('in.b')}</Say><Btn onPress={() => open('in')}>{t('in.go')}</Btn></Card>}
+      <View style={{ gap: space.gap }}>
+        <Say kind="h2">{t('w.t')}</Say>
+        <Card rows>{([false, true] as const).map(fun => <Row key={String(fun)} start={<Icon name={fun ? 'smile' : 'edit'} />} title={t(fun ? 'w.v' : 'w.q')} sub={wrote(fun)} more onPress={() => nav.go('writer', { how: 'write', fun })} />)}</Card>
+      </View>
       <View style={{ gap: space.gap }}>
         <Say kind="h2">{t('settings')}</Say>
         <Card rows><Row start={<Icon name="moon" />} title={t('lounge')} sub={t('lounge.s')} more onPress={() => open('lounge')} /></Card>

@@ -8,7 +8,7 @@ export type GameState = {
   dur: number; end: number; left: number; timed: boolean; paused: boolean;
   got: string[]; sit: string[]; seats?: { n: any; c?: string; who: string[]; cap?: string; giver?: string }[]; mine?: any; [k: string]: any;
 };
-export type About = { by: string | null; name: string; n: number; t: number; pics: string[]; have: number };
+export type About = { by: string | null; name: string; n: number; t: number; pics: string[]; have: number; /** Played to the end. */ done?: 1 };
 export type RoomState = {
   epoch: number; seq: number; host: string; owner: string; next: string[]; phase: 'lobby' | 'game' | 'board' | 'final';
   players: Player[]; lock: boolean; pace: 'calm' | 'normal' | 'quick'; wish: Record<string, string>; nightId: string; started: number;

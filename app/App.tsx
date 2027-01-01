@@ -16,7 +16,7 @@ import { Toasts } from './src/ui/Toast';
 import { Way } from './src/ui/Way';
 import { useT } from './src/words';
 
-const Inside = lazy(() => import('./src/screens/Inside')), Profile = lazy(() => import('./src/screens/Inside').then(m => ({ default: m.Profile }))), Rankings = lazy(() => import('./src/screens/Inside').then(m => ({ default: m.Rankings }))), Gallery = lazy(() => import('./src/screens/Gallery'));
+const Inside = lazy(() => import('./src/screens/Inside')), Profile = lazy(() => import('./src/screens/Inside').then(m => ({ default: m.Profile }))), Rankings = lazy(() => import('./src/screens/Inside').then(m => ({ default: m.Rankings }))), WriterPage = lazy(() => import('./src/screens/Inside').then(m => ({ default: m.WriterPage }))), QuizIn = lazy(() => import('./src/screens/Inside').then(m => ({ default: m.QuizIn }))), Gallery = lazy(() => import('./src/screens/Gallery'));
 const web = Platform.OS === 'web';
 if (testing) import('./src/screens/Inside');      // pretend phones are driven straight through the session in it. Never import('./src/net') by itself: what two late parts share moves into the first download
 
@@ -38,5 +38,5 @@ export default function App() {
 function Place() {
   const { at } = useScreen();
   useAhead(() => { import('./src/screens/Inside').catch(() => {}); });       // so that joining is instant
-  return at === 'home' ? <Home /> : <Suspense fallback={<Screen glow>{null}</Screen>}>{at === 'inside' ? <Inside /> : at === 'profile' ? <Profile /> : at === 'rankings' ? <Rankings /> : <Gallery />}</Suspense>;
+  return at === 'home' ? <Home /> : <Suspense fallback={<Screen glow>{null}</Screen>}>{at === 'inside' ? <Inside /> : at === 'profile' ? <Profile /> : at === 'rankings' ? <Rankings /> : at === 'writer' ? <WriterPage /> : at === 'quizin' ? <QuizIn /> : <Gallery />}</Suspense>;
 }

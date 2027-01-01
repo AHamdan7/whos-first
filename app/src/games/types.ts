@@ -19,6 +19,7 @@ export type Game = {
   /** Up to three small moving pictures, each with a line of eight words or fewer (`how1` to `how3`). */ how: ComponentType[];
   /** The settings it starts with, and up to four rows to change them. Kept on the master's phone. */ cfg?: Cfg; Options?: ComponentType<{ cfg: Cfg; set(c: Cfg): void }>;
   /** Something to do beforehand, shown in the lobby and the results: adding a baby photo. */ Lobby?: ComponentType;
+  /** More on its page for whoever is hosting: where its questions come from. `close` closes the page. */ Extra?: ComponentType<{ close(): void }>;
   /** Why it can't be started yet, as the name of one of its phrases: no quiz, too few photos. */ not?(S: RoomState): string | null;
   /** Drawn here at once, or fetched when needed (sports, which wait for the drawing engine). */ Screen?: ComponentType<GameProps>; load?(): Promise<{ default: ComponentType<GameProps> }>;
   /** The card table behind it, rather than the soft light. */ table?: boolean;
