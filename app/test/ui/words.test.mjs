@@ -1,4 +1,5 @@
 // Both languages say the same things, and the line that says what to do always fits.
+import '../load.mjs';
 import assert from 'node:assert/strict';
 import { globSync } from 'node:fs';
 import path from 'node:path';
