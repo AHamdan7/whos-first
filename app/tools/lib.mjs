@@ -1,6 +1,6 @@
 // What the other commands share.
 import { execFileSync, spawn } from 'node:child_process';
-import { copyFileSync, createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
+import { copyFileSync, createReadStream, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { createGzip, gzipSync } from 'node:zlib';
@@ -42,7 +42,7 @@ export async function buildWeb(dir, { clean = false } = {}) {
   const first = [...readFileSync(path.join(dir, 'index.html'), 'utf8').matchAll(/<script src="([^"]+)"/g)].map(m => path.join(dir, m[1].slice(BASE.length)));
   const kb = Math.round(first.reduce((n, f) => n + gzipSync(readFileSync(f)).length, 0) / 1024);
   if (kb > FIRST_KB) throw new Error(`The first download is ${kb} KB and may be ${FIRST_KB}. Something heavy is imported by a screen that shows at the start (Reanimated, Gesture Handler or Skia?). Fetch it when it's needed: lazy(() => import(…))`);
-  if (clean && !first.some(f => readFileSync(f, 'utf8').includes(copyName()))) throw new Error('The build doesn’t carry its own copy number');
+  if (clean && !readdirSync(path.join(dir, '_expo'), { recursive: true }).some(f => f.endsWith('.js') && readFileSync(path.join(dir, '_expo', f), 'utf8').includes(copyName()))) throw new Error('The build doesn’t carry its own copy number');
   return kb;
 }
 
