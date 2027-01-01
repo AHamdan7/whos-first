@@ -40,3 +40,4 @@ Fix everything serious, then repeat the part that found it. List what's left, ho
 - From 19 (1 January 2027): Look at all seven sports side by side: same size of words, same light. `test/shots/<sport>.mjs` also runs the largest text by itself.
 - From 21 (1 January 2027): After changing any hole of Mini Golf: `node tools/golf/check.mjs`, then `--ways`.
 - From 22 (1 January 2027): Basketball has only been played by made-up people and a mouse. Try the flick on a real phone: `FLICK` and `help` in `src/games/hoops/World.ts`.
+- From 23 (1 January 2027): Ramp Roll on a real phone: is a flick for the fifty easy to repeat? `FLICK` and `FURTHER` in `src/games/ramp/World.ts`.

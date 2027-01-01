@@ -1,0 +1,36 @@
+import { View } from 'react-native';
+import { course } from '../../rules/courses/ramp.js';
+import { sport, type Under } from '../../stage/Sport';
+import { radius, Say, useTheme } from '../../ui';
+import { Glide, Keys } from '../../ui/moves';
+import { Way } from '../../ui/Way';
+import { useT } from '../../words';
+import { Circle, Cloth, Ellipse, G, M, Path, Rect, Shade } from '../art';
+import { Bit, Pic, Txt } from '../how';
+import type { Game } from '../types';
+import * as words from './words';
+
+// --- the shelf: the rings from the front, and a ball on its way ---
+const Art = () => <Cloth><Path d="M92 196 L78 10 L222 10 L208 196 Z" fill={M.woodLo} /><Path d="M100 196 L88 18 L212 18 L200 196 Z" fill={M.brick} /><G fill="none" stroke={M.brassLo} strokeWidth={7}><Ellipse cx={150} cy={106} rx={48} ry={42} /><Ellipse cx={150} cy={102} rx={31} ry={27} /><Ellipse cx={150} cy={98} rx={15} ry={13} /><Ellipse cx={150} cy={42} rx={15} ry={13} /><Ellipse cx={107} cy={34} rx={11} ry={9.5} /><Ellipse cx={193} cy={34} rx={11} ry={9.5} /></G><G fill="none" stroke={M.brassHi} strokeWidth={4}><Ellipse cx={150} cy={104} rx={48} ry={42} /><Ellipse cx={150} cy={100} rx={31} ry={27} /><Ellipse cx={150} cy={96} rx={15} ry={13} /><Ellipse cx={150} cy={40} rx={15} ry={13} /><Ellipse cx={107} cy={32} rx={11} ry={9.5} /><Ellipse cx={193} cy={32} rx={11} ry={9.5} /></G>{[[150, 98, 8, 7], [150, 42, 8, 7], [107, 34, 6, 5], [193, 34, 6, 5], [150, 119, 7, 5], [150, 139, 7, 5]].map(([x, y, a, b]) => <Ellipse key={y * 9 + x} cx={x} cy={y} rx={a} ry={b} fill={M.coal} />)}<Path d="M97 158 L203 158 L206 196 L94 196 Z" fill={M.wood} /><Rect x={95} y={155} width={110} height={5} rx={2} fill={M.brass} /><Shade x={170} y={182} w={34} /><Circle cx={168} cy={166} r={18} fill={M.ivory} /><Path d="M151 160 C160 153 176 153 185 160 M150 169 C160 162 177 162 186 169" stroke={M.red} strokeWidth={2.6} fill="none" /></Cloth>;
+
+// --- how to play ---
+const Ring = ({ x = 60, y, d }: { x?: number; y: number; d: number }) => <><Bit x={x} y={y} w={d} h={d} r={d} fill={M.brass} /><Bit x={x} y={y} w={d - 6} h={d - 6} r={d} c="surf" /></>;
+const B = (p: Partial<Parameters<typeof Bit>[0]>) => <Bit x={60} y={70} w={13} h={13} r={7} fill={M.brick} {...p} />;
+const Flick = () => <Pic><Bit x={60} y={40} w={58} h={78} r={6} fill={M.wood} /><Ring y={34} d={34} /><Ring y={12} d={16} /><B go={[{ at: 0 }, { at: .1 }, { at: .24, y: -36 }, { at: .3, y: -36, scale: .5, opacity: 0 }, { at: .48, opacity: 0 }, { at: .52 }, { at: .6 }, { at: .74, y: -58 }, { at: .8, y: -58, scale: .5, opacity: 0 }, { at: 1, y: -58, scale: .5, opacity: 0 }]} /><Bit x={102} y={60} w={5} h={12} r={3} c="ink" go={[{ at: 0, opacity: .2 }, { at: .08 }, { at: .4 }, { at: .46, opacity: .2 }, { at: 1, opacity: .2 }]} /><Bit x={102} y={46} w={5} h={40} r={3} c="ink" go={[{ at: 0, opacity: .2 }, { at: .54, opacity: .2 }, { at: .58 }, { at: .94 }, { at: 1, opacity: .2 }]} /></Pic>;
+const Points = () => <Pic>{([[24, 42, '20'], [62, 32, '50']] as const).map(([x, d, n], i) => <View key={n}><Ring x={x} y={44} d={d} /><Bit x={x} y={44} w={d} h={d} r={d} go={[{ at: 0, scale: .6, opacity: 0 }, { at: .08 + i * .12, scale: .6, opacity: 0 }, { at: .16 + i * .12, scale: 1.15 }, { at: .22 + i * .12 }, { at: .94 }, { at: 1, opacity: 0 }]}><Txt>{n}</Txt></Bit></View>)}<Ring x={99} y={44} d={24} /><Bit x={99} y={44} w={38} h={24} r={12} c="cta" go={[{ at: 0, scale: .4, opacity: 0 }, { at: .5, scale: .4, opacity: 0 }, { at: .6, scale: 1.25 }, { at: .68 }, { at: .94 }, { at: 1, opacity: 0 }]}><Txt tone="ctai">100</Txt></Bit></Pic>;
+const Gold = () => <Pic>{[0, 1, 2, 3, 4, 5, 6, 7].map(i => <Bit key={i} x={22 + i * 10.8} y={62} w={8.4} h={8.4} r={5} fill={M.brick} go={[{ at: 0 }, { at: .05 + i * .05 }, { at: .09 + i * .05, y: -6 }, { at: .13 + i * .05, opacity: .3 }, { at: .95, opacity: .3 }, { at: 1 }]} />)}<Bit x={60} y={26} w={34} h={34} r={17} fill={M.gold} line="ring" go={[{ at: 0, scale: .7 }, { at: .48, scale: .7 }, { at: .6, scale: 1.2 }, { at: .68 }, { at: .95 }, { at: 1, scale: .7 }]}><Txt>×2</Txt></Bit></Pic>;
+
+// --- the old number wheels over the cabinet ---
+const TALL = 34;
+const Wheel = ({ d, off }: { d: number; off: boolean }) => <View style={{ width: 25, height: TALL, overflow: 'hidden', borderRadius: 4, backgroundColor: M.ivory, opacity: off ? .55 : 1 }}><Glide to={{ x: 0, y: -d * TALL, turn: 0, scale: 1 }} ms={520}>{[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => <View key={n} style={{ height: TALL, alignItems: 'center', justifyContent: 'center' }}><Say kind="h1" num most={1} style={{ color: M.coal }}>{String(n)}</Say></View>)}</Glide><View style={{ position: 'absolute', start: 0, end: 0, top: 0, height: 7, backgroundColor: M.coal, opacity: .16 }} /><View style={{ position: 'absolute', start: 0, end: 0, bottom: 0, height: 7, backgroundColor: M.coal, opacity: .22 }} /></View>;
+const Wheels: Under = ({ hud, list, total }) => {
+  const { t } = useT(words), s = String(total).padStart(4, '0'), first = s.search(/[1-9]/);
+  return <View accessible testID="score" accessibilityLabel={t('score', { n: total, list: list.join(', ') || '0' })} style={{ alignSelf: 'center' }}><Way scene style={{ flexDirection: 'row', gap: 3, padding: 5, borderRadius: radius.small, backgroundColor: M.woodLo, borderWidth: 1.5, borderColor: M.brass }}>{[...s].map((d, i) => <Wheel key={i} d={+d} off={i < (first < 0 ? 3 : first)} />)}</Way>{hud.add > 0 && <Keys again={hud.n} frames={[{ y: 6, opacity: 0, scale: .6 }, { at: .15, scale: 1.15 }, { at: .25 }, { at: .8 }, { y: -6, opacity: 0 }]} ms={1300} style={{ position: 'absolute', start: '108%', top: 10 }}><Say bold num tone="acc" most={1.1}>{`\u200e+${hud.add}`}</Say></Keys>}</View>;
+};
+// --- and my nine balls under it ---
+const Nine: Under = ({ list }) => {
+  const { color: c } = useTheme(), { t } = useT(words);
+  return <View testID="balls" accessible accessibilityLabel={t('balls', { n: Math.min(9, list.length + 1) })} style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 7, borderRadius: radius.btn, backgroundColor: c.surf + 'E6', borderWidth: 1, borderColor: c.line }}>{Array.from({ length: 9 }, (_, i) => { const on = i < list.length, now = i === list.length, gold = i === 8, v = list[i], big = on && v >= (gold ? 100 : 50); return <View key={i} style={{ flex: 1, maxWidth: 34, minWidth: 0, aspectRatio: 1, overflow: 'hidden', borderRadius: 17, alignItems: 'center', justifyContent: 'center', borderWidth: now ? 2 : 1, borderColor: now || gold ? c.ring : c.line, backgroundColor: big ? c.cta : on ? c.surf2 : undefined }}>{on ? <Say kind="meta" bold num most={1} tone={big ? 'ctai' : 'ink'} style={{ position: 'absolute' }}>{String(v)}</Say> : gold ? <Say kind="meta" tone="mut" num most={1} style={{ position: 'absolute' }}>{'\u200e×2'}</Say> : null}</View>; })}</View>;
+};
+const Best = (v: number, t: (k: string, a?: Record<string, string | number>) => string) => v >= 10000 ? t('best.hundred') : t('best', { n: Math.floor(v / 1000) * 10 });
+export const ramp: Game = { id: 'ramp', group: 'sports', words, art: Art, how: [Flick, Points, Gold], load: sport(course, m => m.Fair, { words, Over: Wheels, Under: Nine, sounds: ['deal', 'whoosh', 'hit', 'cup', 'bell', 'good'], best: Best }), keep: g => String(g.round), due: () => false };

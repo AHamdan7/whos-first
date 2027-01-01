@@ -29,7 +29,7 @@ Sixty seconds of shooting, where getting into a rhythm feels wonderful.
 
 ## What was built
 - **The ball** is in `ball.ts`: three dimensions, steps of 1/120 s, each cut into five near the ring. The ring is a true ring rather than small balls: the nearest point on it is found at every step, so it can roll right round. 5,000 throws against a version forty times as careful: 99% the same, and the rest were balls dancing on the iron.
-- **Made-up people**, `test/help/hoops.mjs`: 1,000 minutes of play. Beginners 17, ordinary people about 38, good ones about 77; a beginner with easier aim about 38. Flicking as hard as you can, or always straight up, gets nowhere.
+- **Made-up people**, `test/help/hoops.mjs`: 1,000 minutes of play. Beginners about 15, ordinary people 35, good ones 74; a beginner with easier aim 33. Flicking as hard as you can, or always straight up, gets nowhere.
 - **Everyone flicks differently**, so what's ordinary for *this* person slowly becomes the ordinary throw. Only uneven flicks miss.
 - **The net**: twelve strings tied in diamonds, held together round each row so they hug the ball. As the ball leaves, the hem flips up. The ring dips when it's hit.
 - **Help** for a near-right throw gets weaker with each one in a row, and is much stronger with "Easier aim".

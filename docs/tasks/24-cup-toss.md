@@ -35,3 +35,5 @@ Toss a ball into cups of lemonade across a long table (cup pong, for families).
 - From 21 (1 January 2027): `feel("splash")` is there.
 - From 22 (1 January 2027): `needs()` in Basketball finds the throw that lands exactly somewhere, by trying the real ball. Cheaper than working out the air by hand.
 - From 22 (1 January 2027): Let what is ordinary for this person become the ordinary throw (`usual` in Basketball): beginners were far happier.
+- From 23 (1 January 2027): Draw a thing that can hold a ball in two halves, as with the rings on the ramp: far half, ball, near half.
+- From 23 (1 January 2027): `room` ends above the "Easier aim" button. Something in the middle may reach about 34 points lower: the button is at one side.
