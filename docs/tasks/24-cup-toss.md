@@ -33,3 +33,5 @@ Toss a ball into cups of lemonade across a long table (cup pong, for families).
 - From 02 (1 January 2027): fill in `src/rules/games/cups.js`. Take `soon: true` out when it works: until then the room can't start it and the shelf doesn't show it.
 - From 19 (1 January 2027): Two throws for the same number would be too easy to copy from each other: seed the rack, not the hand. `src/stage/README.md` is the how-to.
 - From 21 (1 January 2027): `feel("splash")` is there.
+- From 22 (1 January 2027): `needs()` in Basketball finds the throw that lands exactly somewhere, by trying the real ball. Cheaper than working out the air by hand.
+- From 22 (1 January 2027): Let what is ordinary for this person become the ordinary throw (`usual` in Basketball): beginners were far happier.
