@@ -32,3 +32,4 @@ Sixty seconds of shooting, where getting into a rhythm feels wonderful.
 
 ## Notes from earlier tasks
 - From 02 (1 January 2027): fill in `src/rules/games/hoops.js`. Take `soon: true` out when it works: until then the room can't start it and the shelf doesn't show it.
+- From 19 (1 January 2027): `shots: null` for a game against the clock. `p.at()` and `p.shot()` can be called as often as you like: what's sent is limited in `Sport.tsx`.

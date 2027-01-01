@@ -13,7 +13,7 @@ export const odd = {
   min: 1, max: 15, mins: 2,
   late() {},          // joins at once: nothing to hand out
   played: (G, id) => G.hits[id] > 0,
-  cap: 50, first: 'play', paced: [],
+  cap: 50, first: 'play', paced: [], quiet: () => true,
   init: cfg => ({ of: int(cfg.rounds, 1, 3, 1), n: 0 }),
   enter(G, step, env) {
     if (step === 'play') { G.seed = Math.floor(env.rnd() * 1e9); G.hits = {}; return 28000; }     // the first 3 seconds are the countdown

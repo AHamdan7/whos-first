@@ -194,7 +194,7 @@ export class Room {
     if (fresh) this.got.push(id);
     if (r.cut && this.endAt) { const e = this.now() + r.cut; if (e < this.endAt) { this.endAt = e; this.dur = r.cut; this.tv++; } }
     if (r.go) this.go(r.go);
-    else if (fresh || r.cut || !(a.d || a.s || a.op || a.n !== undefined && this.G.id === 'odd')) this.touch();   // drafts don't need announcing
+    else if (fresh || r.cut || !(a.d || a.s || a.op || this.logic.quiet?.(a))) this.touch();   // drafts don't need announcing
     if (a.op) this.onink?.(a.i);
     this.early();
     return true;

@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { Board, BottomBar, Btn, Card, CardBack, CardFront, Chip, Chips, Empty, Face, Faces, Field, Icon, Mark, Name, Now, Peek, RoomPicture, Round, Row, Say, Screen, Seg, Sheet, Sign, space, toast, Toggle, TopBar, useLounge, useTheme, type Person } from '../ui';
-import { closesFirst } from '../ui/back';
 import { ICONS } from '../ui/Icon';
 import { justParts, type Light, type Lounge } from '../ui/prefs';
 import { Look } from '../ui/theme';
@@ -12,7 +11,6 @@ import { GalleryMoves } from './GalleryMoves';
 import { useScreen } from './useScreen';
 
 const GalleryInk = lazy(() => import('./Inside').then(m => ({ default: m.GalleryInk })));
-const TryLane = lazy(() => import('./TryLane'));       // a try of the drawing engine, until task 19
 const four = (['layali', 'classic', 'desert', 'smoke'] as const).map(k => ({ k, parts: justParts(LOUNGES.find(l => l.k === k) as unknown as Lounge) }));
 /** Made-up people. One has a name as long as names may be, one writes in Arabic, and two have no picture. */
 const PEOPLE: (Person & { id: string })[] = [
@@ -22,9 +20,7 @@ const PEOPLE: (Person & { id: string })[] = [
 
 /** Every shared piece in every state. Look here before making anything new, and add to it when you do. */
 export default function Gallery() {
-  const { back } = useScreen(), { t, L } = useT(words), { light, name, set, setLight } = useLounge(), [lane, show] = useState(false);
-  useEffect(() => lane ? closesFirst(() => show(false)) : undefined, [lane]);
-  if (lane) return <Suspense fallback={null}><TryLane back={() => show(false)} /></Suspense>;
+  const { back } = useScreen(), { t, L } = useT(words), { light, name, set, setLight } = useLounge();
   return (
     <Screen title={t('title')} onBack={back} glow>
       <Card>
@@ -35,7 +31,6 @@ export default function Gallery() {
         <Chips>{four.map(l => <Chip key={l.k} on={name === l.k} onPress={() => set(l.parts)}>{t(`ready.${l.k}`)}</Chip>)}</Chips>
       </Card>
       <Words /><Nows /><Buttons /><Lists /><Writing /><People /><Extras /><Drawings /><Suspense fallback={null}><GalleryInk /></Suspense><GalleryMoves />
-      <Btn kind="quiet" onPress={() => show(true)}>Roll a ball</Btn>
     </Screen>
   );
 }

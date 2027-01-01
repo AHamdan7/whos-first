@@ -16,18 +16,19 @@ import { Sides } from './Sides';
 
 /** A game that's on. The bar at the top, the line that says what to do, reactions and watching are the same for all of them; the game draws its own middle. */
 export function Room({ open }: { open(at: Open): void }) {
-  const s = useSession(), g = s.S!.g!, game = gameOf(nameOf(s.S!)), menu = () => open('menu'), extra = s.S!.players.length > 1 ? <ReactBtn /> : undefined;
+  const s = useSession(), g = s.S!.g!, game = gameOf(nameOf(s.S!)), menu = () => open('menu'), sport = !!game?.load; useEffect(() => { if (sport) loadStage().then(() => game!.load!()).catch(() => {}); }, [sport]);       // the drawing engine is on its way while people say they're in
+  const extra = s.S!.players.length > 1 ? <ReactBtn /> : undefined;
   if (!game) return <Broken />;
   return <>{g.step === 'who' ? <Ready game={game} menu={menu} extra={extra} /> : g.step === 'intro' ? <Sides game={game} menu={menu} extra={extra} /> : <Playing key={game.id} game={game} menu={menu} extra={extra} />}{game.table && (g.step === 'who' || g.step === 'intro') && <TableSoon />}<Floating /></>;
 }
 
 function Playing({ game, menu, extra }: { game: Game; menu(): void; extra?: ReactNode }) {
-  const s = useSession(), S = s.S!, [look, setLook] = useState<number | null>(null), g = game.see ? game.see(S.g!, s.me, look) : S.g!, { t } = useT(words), { t: n } = useT(game.words), { dark } = useTheme(), Play = useMemo(() => game.Screen ?? late(game), [game]), me = s.me;
-  const props: GameProps = { S: S as GameProps['S'], g, dark, me, role: s.role, mine: s.mine, boss: s.isMaster, act: (a, slot) => s.act(a, slot), now: s.now, out: () => s.clock.err, look, setLook }, key = `${g.tok.split('.')[1]}.${game.keep ? game.keep(g) : g.round + g.step}`;
+  const s = useSession(), S = s.S!, [look, setLook] = useState<number | null>(null), [behind, back] = useState<ReactNode>(null), g = game.see ? game.see(S.g!, s.me, look) : S.g!, { t } = useT(words), { t: n } = useT(game.words), { dark } = useTheme(), Play = useMemo(() => game.Screen ?? late(game), [game]), me = s.me;
+  const props: GameProps = { S: S as GameProps['S'], g, dark, me, role: s.role, mine: s.mine, boss: s.isMaster, act: (a, slot) => s.act(a, slot), now: s.now, out: () => s.clock.err, look, setLook, back }, key = `${g.tok.split('.')[1]}.${game.keep ? game.keep(g) : g.round + g.step}`;
   useTicks(g, game.due ? game.due(g, s.me) : !g.got.includes(s.me));
   return (
-    <Screen tone="room" glow={!game.table} behind={game.table ? <TableFloor /> : undefined}>
-      <View style={{ gap: space.small, zIndex: 10 }}><TopBar game={n(g.title ?? 'name', { n: g.n ?? 0 })} round={g.round} of={g.of} clock={g.timed ? { end: g.end, dur: g.dur, paused: g.paused, left: g.left } : null} now={s.now} onMenu={menu} extra={extra} /><RoomLine /></View>
+    <Screen tone="room" glow={!game.table && !behind} behind={game.table ? <TableFloor /> : behind}>
+      <View style={{ gap: space.small, zIndex: 10 }}><TopBar game={n(g.title ?? 'name', { n: g.n ?? 0 })} round={g.round} of={g.of} clock={g.timed && g.step !== 'best' ? { end: g.end, dur: g.dur, paused: g.paused, left: g.left } : null} now={s.now} onMenu={menu} extra={extra} /><RoomLine /></View>
       <View style={{ flex: 1, gap: space.gap }}>
         {g.paused ? <Paused /> : <Guard key={key} t={t}><Suspense fallback={<Coming />}><Play {...props} /></Suspense></Guard>}
       </View>

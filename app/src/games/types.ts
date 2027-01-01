@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import type { GameState, RoomState } from '../net/types';
 import type { Phrase } from '../words';
 
@@ -10,6 +10,7 @@ export type GameProps = {
   /** Sends a move, and keeps sending until the master has it. A newer one with the same `slot` replaces it. */ act(a: object, slot?: string): void;
   /** The room's clock, the same on every phone. */ now(): number; /** About how many ms that may be out on this phone: for a race. */ out(): number;
   /** Which of several things someone is looking at, for a game with `see`. */ look?: number | null; setLook?(n: number | null): void;
+  /** Puts something behind the whole screen, the bar at the top included: a sport's scene. `null` takes it away. */ back?(node: ReactNode): void;
 };
 export type Book = Record<'name' | 'line' | 'how1' | 'how2' | 'how3', Phrase> & Record<string, Phrase>;
 /** One game, for the shelf, the rules in pictures, and playing. Its rules are in src/rules/games. */

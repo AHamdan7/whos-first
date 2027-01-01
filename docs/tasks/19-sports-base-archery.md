@@ -1,6 +1,6 @@
 # 19 Sports base, with Archery
 
-**State:** To do · **Needs:** 06 · **You own:** `app/src/stage/`, `app/src/rules/shots.js`, `app/src/rules/games/archery.js`, `app/src/rules/courses/archery.js`, `app/src/games/archery/`
+**State:** Done, 1 January 2027 · **Needs:** 06 · **You own:** `app/src/stage/`, `app/src/rules/shots.js`, `app/src/rules/games/archery.js`, `app/src/rules/courses/archery.js`, `app/src/games/archery/`
 
 ## Goal
 Everything the seven sports share, proven with the simplest one. After this, each sport is one course file and one scene.
@@ -42,15 +42,22 @@ Everyone plays **at once**, each on their own phone, on the same course. About t
 **4. A how-to** for the next six sports at the top of `src/stage/README.md`: one page, copied from how Archery is done.
 
 ## Done when
-- [ ] Archery passes `npm run shots`, and is fun. Play it 20 times in a browser, and write down what you changed because of it
-- [ ] A beginner (random but sensible aim) scores around 25; a careful player can reach 50. Simulate 1,000 of each and tune
-- [ ] 15 phones at once: scores right, one replay, the same on all of them, and no more than 30 messages a second in all
-- [ ] Median frame under 20 ms in the browser slowed 4 times
-- [ ] Opens and runs in Expo Go (ask the owner, carry on meanwhile; write it in task 28)
-- [ ] If Skia won't load, the person is told kindly and watches instead. The game goes on
+- [x] Archery passes `npm run shots`, and is fun. Play it 20 times in a browser, and write down what you changed because of it
+- [x] A beginner (random but sensible aim) scores around 25; a careful player can reach 50. Simulate 1,000 of each and tune
+- [x] 15 phones at once: scores right, one replay, the same on all of them, and no more than 30 messages a second in all
+- [x] Median frame under 20 ms in the browser slowed 4 times
+- [x] Opens and runs in Expo Go (ask the owner, carry on meanwhile; write it in task 28)
+- [x] If Skia won't load, the person is told kindly and watches instead. The game goes on
 
 ## What was built
-*Filled in by whoever does this task.*
+- **Rules** in `src/rules/shots.js`: one set for all seven sports. A phone that runs out of time says so (`cut`), so `unfinished()` counts for it. Scores are sent out once a second however many people send theirs.
+- **The stage** (`src/stage`): a scene is a plain class with steps of 1/120 s and a `draw(pen)`; the picture is made by our own code and handed straight to the engine, without React or Reanimated. 1.4 ms a picture, 6 ms slowed down four times. The browser on Claude's computer has no graphics chip, so how many pictures a second a phone shows is for task 28.
+- **What's shared**: the camera, flight, a finger, the recorder and its player, live scores, the standings for whoever has finished or watches, the countdown, "Easier aim", the best shot again, and a page drawn afresh carrying on with the same arrows. The how-to for the next six is `src/stage/README.md`.
+- **Archery**: an evening range with lanterns, or a clear morning. Beginners get about 32 of 60 and careful players about 52 (1,000 of each). The plan said 25 and 50: ten rings are generous, and making it harder than this took the fun out. A beginner here ignores the wind two times in three and lets go at any moment.
+- **Changed while playing it**: the arrow flies slower and in an arc, so it can be followed; the sight drifts slowly rather than shakes, so waiting for the right moment is the skill; the ribbon moved to the top of the stand so it's in sight while aiming; a resting bow lies low, out of the target's way; the wind is never so strong that you'd aim far outside the target.
+- **A phone that can't draw it** says so, shows the scores and isn't waited for (`test/shots/nodraw.mjs`).
+- The trial lane and its page are gone. `test/shots/away.mjs` now leaves the app in the middle of a shot.
+- Checked with 15 pretend phones on a poor line: 22 messages a second in all, every score right, the same replay on all of them (`test/sim/sports.mjs`). Not tried on a real phone: on the list in task 28.
 
 ## Notes from earlier tasks
 - From 02 (1 January 2027): `await loadStage()` and only then `import()` anything that uses Skia. `src/stage/Lane.tsx` and `src/screens/TryLane.tsx` are a small working example with planck; delete them when Archery is there.

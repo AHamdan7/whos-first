@@ -30,3 +30,4 @@ The fairground game of rolling balls up a ramp into rings (skee ball). Our name 
 
 ## Notes from earlier tasks
 - From 02 (1 January 2027): fill in `src/rules/games/ramp.js`. Take `soon: true` out when it works: until then the room can't start it and the shelf doesn't show it.
+- From 19 (1 January 2027): `throwBall()` and `fly()` in `src/stage/flight.ts` are tested. `Finger.speed()` gives points a second over the last 80 ms.

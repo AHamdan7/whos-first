@@ -28,11 +28,12 @@ export const faults = (p, { small = [], cut = [], off = [] } = {}) => p.evaluate
 /** `crowd`: how many others. `cfg`: its settings. `before(room)`: what it needs first. `steps`: how many steps to go through at most.
  *  `large`: with the largest text, on the small phones only; give it a name of its own with `as`.
  *  `kind(room)`: a few letters more for the name of a step, when a game has several sorts of round: each is then looked at.
+ *  `seldom`: seconds between two pictures of a moving scene: eight of them at once are too much for a computer without a graphics chip.
  *  `play`: what this person does at each step, or null for what a pretend player would. `rest`: also waits this long, for movement to end. `each({ p, step, snap, ok })`: more to look at. */
-export const game = (id, { crowd = 5, cfg = {}, before, steps = 14, play, rest = 500, small, cut, off, each, watch = true, me = { id: 'me', name: 'Yara', av: 201 }, mid = {}, skip = [], kind = () => '', large = false, as = id } = {}) => async function ({ open, ok, dark, width }) {
+export const game = (id, { crowd = 5, cfg = {}, before, steps = 14, play, rest = 500, small, cut, off, each, watch = true, me = { id: 'me', name: 'Yara', av: 201 }, mid = {}, skip = [], kind = () => '', large = false, as = id, seldom = 0 } = {}) => async function ({ open, ok, dark, width }) {
   if (large && width !== 320) return;
   await Promise.all((watch ? ['player', 'watcher'] : ['player']).map(async role => {
-    const L0 = dark === (width > 350) ? 'en' : 'ar', { p, snap } = await open('?relay=ws://127.0.0.1:1', ...set({ L: L0, me, large })), done = new Map(); p.setDefaultTimeout(8000); if (role === 'watcher' && width === 390) await p.setViewportSize({ width: 390, height: 664 });       // as tall as it is in a phone's browser, with its bars showing
+    const L0 = dark === (width > 350) ? 'en' : 'ar', { p, snap } = await open('?relay=ws://127.0.0.1:1', ...set({ L: L0, me, large })), done = new Map(); p.setDefaultTimeout(seldom ? 20000 : 8000); if (seldom) await p.evaluate(s => { globalThis.seldom = s; }, seldom); if (role === 'watcher' && width === 390) await p.setViewportSize({ width: 390, height: 664 });       // as tall as it is in a phone's browser, with its bars showing
     await p.getByText(L0 === 'ar' ? 'العب وحدك' : 'Play on your own', { exact: true }).click(); await p.waitForFunction(() => globalThis.gn?.session.S);
     // A room that stands still: the pretend players answer when they're told to, and a step lasts until it's been looked at.
     await p.evaluate(`(async () => { const s = gn.session, r = s.room; while (s.bots.length) r.remove(s.bots.pop().id); r.gone = {}; const A = ['Karim', 'سلمى', 'Abdulrahman Aziz', 'Farah', 'زياد', 'Lina', 'Omar', 'Noor', 'Sami', 'Huda', 'Rami', 'Dana', 'Tala', 'Jad'];
@@ -47,7 +48,7 @@ export const game = (id, { crowd = 5, cfg = {}, before, steps = 14, play, rest =
       if (k === 1 && !skip.includes(at)) {
         await look(key);
         if (role === 'player') { const did = await p.evaluate(`(() => { const r = gn.session.room, was = r.tok, a = (${play ?? (() => undefined)})(r, 'me') ?? r.logic.bot?.(r.G, 'me', r.env, 9); if (!a || r.step === 'intro' && !a.ok) { if (r.step === 'intro') return r.act('me', r.tok, { ok: 1 }); return false; } const early = r.early; r.early = () => {}; const y = r.act('me', r.tok, a); r.early = early; return y && r.tok === was; })()`); if (did) await look(key + '-after'); }
-        for (const f of [].concat(mid[at] ?? [])) { if (await p.evaluate(`(${f})(gn.session.room, 'me')`) !== false) await look(key + '-mid'); }
+        let m = 0; for (const f of [].concat(mid[at] ?? [])) { m++; if (await p.evaluate(`(${f})(gn.session.room, 'me')`) !== false) await look(key + '-mid' + (m > 1 ? m : '')); }
       }
       // The others answer, and it moves on.
       await p.evaluate(at => { const r = gn.session.room, early = r.early; r.early = () => {}; for (const x of r.players) for (let i = 0; i < 9 && r.phase === 'game' && r.step === at && x.id !== 'me' && !r.got.includes(x.id) && !r.G.sit.includes(x.id); i++) { const a = at === 'intro' ? { ok: 1 } : r.logic.bot?.(r.G, x.id, r.env, i + 1); if (a) r.act(x.id, r.tok, a); else break; } r.early = early; if (r.phase === 'game' && r.step === at) r.advance(); }, at);

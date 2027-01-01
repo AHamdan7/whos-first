@@ -31,3 +31,4 @@ Ten-pin bowling from behind the ball: a polished lane, a heavy ball, and pins th
 ## Notes from earlier tasks
 - From 01: the ball and back wall take the person's table colour, the lane their wood (LOOK.md, `bowl`). Each phone shows its own; replays of others' shots use your colours too.
 - From 02 (1 January 2027): fill in `src/rules/games/bowling.js`. Take `soon: true` out when it works: until then the room can't start it and the shelf doesn't show it.
+- From 19 (1 January 2027): **Start with `app/src/stage/README.md`**, then copy Archery. Use `Recorder` for the pins (`test/rules/shots.test.mjs` shows ten tumbling pins fit), and give things that don't move too: they cost a few letters, and then the replay knows which pins were standing.

@@ -131,23 +131,19 @@ One set of rules runs every sport. Each sport is a **course** and a **scene**.
   add(list, cfg) {},                     // the score from the list of shots so far: strikes, streaks
   unfinished(sc, n, cfg) {} }            // optional: the score of someone who didn't finish. Golf adds 8 for each hole not played
 
-// src/games/<id>/Scene.tsx: one phone's own game
-type SceneProps = {
-  course; cfg; seed;
-  score: number; shot: number;           // mine so far
-  locked: boolean;                       // time's up or paused: no new shot
-  now: () => number; start: number;      // the room's clock, and when play began on it. Everything that moves by itself follows these
-  dark: boolean; easy: boolean;          // light or dark scene; this person's "easier aim"
-  others: { id, sc, n, at?, done }[];    // everyone else, about once a second
-  onShot(r: { v: number; path: Path }): void;
-  onAt(at: number[]): void;              // optional: where I am, for others to see (golf ball, height in Bounce). 4 whole numbers at most
-  replay?: Path;                         // set: play this back instead
-};
+// src/games/<id>/World.ts: one phone's own game. No React and no Skia in it. The full how-to is src/stage/README.md
+class Alley extends World {              // this.p is what the room gives it (type Play in src/stage/World.ts)
+  step(dt) {}                            // 1/120 s, always
+  draw(pen) {}                           // one picture, from the back to the front
+  down(x, y, t) {} move() {} up() {} cancel() {}
+  things() {} watch(path) {}             // what to remember of a shot, and showing it again
+}
+// when a shot is over: this.p.shot(worth, path). In words: this.p.hud({ now: 'now.aim' })
 ```
-- `v` is what one shot was worth. It picks the best shot of the game; the earlier one if equal.
-- **What a phone sends:** `act({ sc, n, at })`, the total so far and how many shots it took, at most once a second. Then `act({ end: sc, n, best: v })`. **Totals, not steps:** the master takes any `n` higher than the last, so a lost message mends itself with the next.
-- **The path** follows in `act({ path })`, only if that phone's best beats or equals `S.g.best.v`. `Path` is `{ dt: 66, p: { ball: { f, v: [x, y, z, dx, dy, dz, …] }, pin3: {…} } }`: whole numbers, first place then differences, and only for things that moved, starting at step `f`. 24 KB at most.
-- From `src/stage`: `Stage` (canvas, size, lighting for light and dark), `camera()` (a point in space → the screen), `useAim()` (drag or swipe → angle, power, curl), `throwBall()` (flight with gravity and wind), `useWorld()` (planck, fixed 1/120 s steps), `Recorder`, `Replay`, `LiveScores`.
+- The worth of one shot picks the best shot of the game; the earlier one if equal. 0 is never shown.
+- **What a phone sends:** `act({ sc, n, at })`, the total so far and how many shots it took, at most once a second (less often in a large room). Then `act({ end: sc, n, best, cut })`; `cut` means time ran out. **Totals, not steps:** the master takes any `n` higher than the last, so a lost message mends itself with the next.
+- **The path** follows in `act({ path })`, only from the phone whose shot is `S.g.best`, and only until `best.got`. `Path` is `{ dt: 66, p: { ball: { f, v: [x, y, z, dx, dy, dz, …], n } } }`: whole numbers, first the place and then differences, `n` numbers for each place (3 if left out), moving from step `f`. 24 KB at most. A shot that can be worked out again from a few numbers sends only those.
+- `quiet(a)` in a game's rules: an action for which nothing is sent out at once, because the game's `tick` does that once a second.
 
 ## 6. Connection (`src/net`, built in task 04)
 Import from `src/net` only in screens that are fetched with `lazy()`, never on the first screen (it's 35 KB).

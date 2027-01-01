@@ -33,3 +33,4 @@ One thumb, one ball, one more go. Tap to keep a ball going up through turning ri
 
 ## Notes from earlier tasks
 - From 02 (1 January 2027): fill in `src/rules/games/bounce.js`. Take `soon: true` out when it works: until then the room can't start it and the shelf doesn't show it.
+- From 19 (1 January 2027): `course.done` can end a game early (the ball falls). `p.at([height])` shows the others how high someone is.

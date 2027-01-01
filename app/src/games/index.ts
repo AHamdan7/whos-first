@@ -1,5 +1,6 @@
 import type { RoomState } from '../net/types';
 import { GAMES } from '../rules/games.js';
+import { archery } from './archery';
 import { baby } from './baby';
 import { blink } from './blink';
 import { buzz } from './buzz';
@@ -20,7 +21,7 @@ import { secret } from './words';
 import { votes } from './votes';
 
 /** Every game that can be played, in the order of the shelf. A new one: add its line here, and take `soon` out of its rules. */
-export const SHELF: Game[] = [cards, family, sketch, charades, forehead, letters, secret, quiz, votes, blindDraw, baby, proverb, forecast, buzz, blink, odd, count];
+export const SHELF: Game[] = [cards, family, sketch, charades, forehead, letters, secret, quiz, votes, blindDraw, baby, proverb, forecast, buzz, blink, odd, count, archery];
 const by = new Map(SHELF.map(g => [g.id, g]));
 export const gameOf = (id?: string) => by.get(id ?? '');
 type Facts = { min: number; max: number; mins: number; cap: number };
