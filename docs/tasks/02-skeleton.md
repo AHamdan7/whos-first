@@ -1,6 +1,6 @@
 # 02 Empty app in Expo Go and on the web
 
-**State:** To do · **Needs:** nothing · **You own:** `app/` set-up files, `play/` · **The owner is needed once:** to paste an Expo access key into a secure form
+**State:** Doing (1 January 2027) · **Needs:** nothing · **You own:** `app/` set-up files, `play/` · **The owner is needed once:** to paste an Expo access key into a secure form
 
 ## Goal
 A nearly empty app that opens on the owner's iPhone in Expo Go and as a website, with version 1's rules inside it and their tests passing. And two commands that publish it.
