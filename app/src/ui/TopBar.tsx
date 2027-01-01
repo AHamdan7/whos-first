@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { useT } from '../words';
 import { Round } from './Btn';
 import { Ease } from './Ease';
@@ -12,13 +12,13 @@ const LAST = 10;       // seconds: from here it's a number
 
 /** Game, round, time left and the menu. The room draws it above every game; a game never does. */
 export function TopBar({ game, round, of, clock, now = Date.now, onMenu, onLeave, extra }: { game: string; round?: number; of?: number; clock?: Clock | null; now?: () => number; onMenu?(): void; onLeave?(): void; /** Another button, before the menu. */ extra?: ReactNode }) {
-  const { color: c } = useTheme(), { t } = useT(), secs = useSecs(clock, now), line = clock?.paused ? t('now.paused') : round && of && of > 1 ? t('round', { n: round, of }) : '';
+  const { color: c } = useTheme(), { t } = useT(), { width } = useWindowDimensions(), secs = useSecs(clock, now), line = clock?.paused ? t('now.paused') : round && of && of > 1 ? t('round', { n: round, of }) : '';
   return (
     <View style={{ gap: space.small }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.small, zIndex: 2 }}>
         {onLeave && <Round icon="x" label={t('leave')} onPress={onLeave} />}
         <View style={{ flex: 1, paddingHorizontal: onLeave ? 0 : 4 }}>
-          <Say kind="h3" lines={1}>{game}</Say>
+          <Say kind={width < 360 && game.length > 14 ? 'body' : 'h3'} bold lines={1} most={width < 360 ? 1 : 1.3}>{game}</Say>
           {line ? <Say kind="meta" tone="mut" lines={1} num most={secs !== null && secs <= LAST ? 1 : 1.3}>{line}</Say> : null}
         </View>
         {secs !== null && secs <= LAST && (

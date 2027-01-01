@@ -177,6 +177,7 @@ export class Room {
     }
     if (tok !== this.tok) return false;
     if (this.step === 'who') return typeof a.in !== 'number' ? false : this.say(id === this.hostId && this.players.some(p => p.id === a.who) ? a.who : id, !!a.in);
+    if (a.next) { if (id !== this.hostId || !this.logic.tap?.includes(this.step)) return false; this.skip(); return true; }        // "Next question"
     const sits = this.G.sit.includes(id); if (sits && a.join) return this.enter(id);
     if (sits && !(id === this.hostId && this.step !== 'intro' && this.logic.master?.(this.G, a))) return false;      // the master may be watching, and still has the job of moving it on
     // While the rules are on screen, sides can be reshuffled by the master, and anyone can offer to give the clues or be captain.

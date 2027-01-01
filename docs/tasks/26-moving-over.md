@@ -33,3 +33,4 @@ Don't switch over yet. Task 29 does, after the rehearsal.
 - From 04 (1 January 2027): version 1's pictures have 16-byte keys; `pics.show(id, key)` opens them. Copy `lamma-pic-<id>` to `gn2-pic-<id>` as JSON text.
 - From 07 (1 January 2027): Version 1's key, sign-in and scores are in `lamma-fam`, `lamma-famok`, `lamma-user`, `lamma-games`, `lamma-queue`. Give them to `cloud.adopt()`, `safe.set('user', …)` (only `uid name av refresh`), `cloud.keep(list, true)`. The family database is the same one, so scores saved there show up by themselves.
 - From 07 (1 January 2027): The old family link for version 1 works in version 2 as it is, with `/play/` in place of `/lamma/`.
+- From 12 (1 January 2027): The family quiz and the votes look for `S.quiz` and `S.votes`. Quizzes saved by version 1 have the same shape, so they can be given with `giveQuiz`.

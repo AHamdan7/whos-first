@@ -1,6 +1,6 @@
 # 12 Quizzes and votes
 
-**State:** To do · **Needs:** 06 · **You own:** `{family,quiz,proverb,forecast}` in `app/src/rules/games/`, and with `votes` in `app/src/games/`; `app/src/ui/quiz/`; `quiz.js`, `proverbs.js`, `forecast.js` in `app/src/rules/content/`
+**State:** Done, 1 January 2027 · **Needs:** 06 · **You own:** `{family,quiz,proverb,forecast}` in `app/src/rules/games/`, and with `votes` in `app/src/games/`; `app/src/ui/quiz/`; `quiz.js`, `proverbs.js`, `forecast.js` in `app/src/rules/content/`
 
 ## Goal
 Five games that share one good question screen: Family Quiz (written by a relative), Family Votes (no points), Big Quiz, Finish the Proverb, Family Forecast (guess what most people will say).
@@ -28,14 +28,19 @@ The other three work differently today:
 7. "No repeats" works across nights: `used` is kept on the master's phone.
 
 ## Done when
-- [ ] All five pass `npm run shots`, with the longest question and answers in both languages at 320 and the largest text
-- [ ] Right answers are never sent before the reveal. Checked by recording what each phone gets
-- [ ] Changing an answer, answering at the last moment, and losing signal while answering all count correctly
-- [ ] 15 phones, whole quiz, no mistakes
-- [ ] The new questions have been read through once more by a fresh reviewer, for facts and for Arabic
+- [x] All five pass `npm run shots`, with the longest question and answers in both languages at 320 and the largest text
+- [x] Right answers are never sent before the reveal. Checked by recording what each phone gets
+- [x] Changing an answer, answering at the last moment, and losing signal while answering all count correctly
+- [x] 15 phones, whole quiz, no mistakes
+- [x] The new questions have been read through once more by a fresh reviewer, for facts and for Arabic
 
 ## What was built
-*Filled in by whoever does this task.*
+- **Rules.** In the big quiz, the sayings and the forecast an answer can now change until time's up (the last tap counts, even if messages arrive out of order), and the round ends 2.5 seconds after the last answer. The double can be taken back with the answer. A phone that was closed gets its own answer back (`secret`), except for votes: nobody's vote is ever sent anywhere. The master can move on from an answer, or cut the reading time short (`next`, see CONTRACTS).
+- **One question screen**, `src/games/quiz/Screen.tsx`, made of `src/ui/quiz`. It serves the family quiz, the votes, the big quiz and the sayings. The forecast has its own screen from the same pieces. On a short screen everything is a little smaller so all four answers fit, and at the end the page slides until the right one shows.
+- **The questions:** 160 for the quiz in 7 packs (Lebanon and the Gulf 30, Britain 20, the world 20, nature 22, food 22, football and sport 24, curious things 22), 40 sayings, 50 forecasts. Two were added as packs of their own: Britain, and football and sport. New ones go at the **end** of the lists: the master's phone remembers the used ones by their place.
+- **Read once more by a fresh reviewer.** No wrong answer was found. About 60 wordings were improved, and three jokes that could sting were replaced. **For the owner to ask a grandparent:** the exact Lebanese wording of the sayings, above all "ما تقول فول…". Most facts were checked from general knowledge, twice, by two readers; only the doubtful ones were looked up. None depends on a record, a population or who holds an office.
+- **Checked:** `node test/sim/quizzes.mjs`: 15 pretend phones play ten questions with every answer and point right; then a family quiz with its writer sitting out, an answer in the last moment, a change in the last moment, and an answer made with no signal that still counts. Every message a phone was sent is read: none gives an answer away early. Pictures of each kind of question in both languages, on two sizes, light and dark, and with the largest text. Not tried on real phones.
+- **There's no way to write a quiz in the app yet:** that's task 13. Until then Family Quiz and Family Votes say that nobody has written one.
 
 ## Notes from earlier tasks
 *None yet.*

@@ -1,0 +1,2 @@
+// What the quiz's questions are about: [English, Arabic]. In a file of its own, because screens need it without the questions.
+export const PACKS = { home: ['Lebanon and the Gulf', 'لبنان والخليج'], britain: ['Britain', 'بريطانيا'], world: ['World', 'العالم'], nature: ['Nature', 'الطبيعة'], food: ['Food', 'الطعام'], sport: ['Football and sport', 'كرة القدم والرياضة'], curious: ['Curious', 'غرائب'] };

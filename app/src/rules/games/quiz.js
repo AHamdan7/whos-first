@@ -5,7 +5,7 @@ import { QUIZ, PACKS } from '../content/quiz.js';
 export const quiz = {
   min: 1, max: 15, mins: 5,
   late() {},          // joins at once: nothing to hand out
-  cap: 100, first: 'ask', paced: ['ask'],
+  cap: 100, first: 'ask', paced: ['ask'], grace: 2500, tap: ['reveal'],       // a moment to change a slip, and the master may move on from the answer
   init(cfg, env) {
     const packs = Object.keys(PACKS).filter(p => (cfg.packs ?? Object.keys(PACKS)).includes(p));
     const own = (Array.isArray(cfg.own) ? cfg.own : []).slice(0, 30).map(q => ['own', [String(q.q).slice(0, 140), ''], q.o.slice(0, 4).map(o => [String(o).slice(0, 60), ''])]);
@@ -27,16 +27,19 @@ export const quiz = {
     return 8000;
   },
   next: G => G.step === 'ask' ? 'reveal' : 'round',
+  // An answer can change until time is up, and so can the double. The last one tapped counts, even if messages arrive out of order.
   act(G, id, a) {
-    if (G.step !== 'ask' || G.pick[id] || !(a.c >= 0 && a.c < G.o.length)) return false;
-    const x2 = !!a.x2 && !G.dbl[id];
-    if (x2) G.dbl[id] = G.round;
-    G.pick[id] = { c: a.c | 0, x2 };
+    if (G.step !== 'ask' || !(a.c >= 0 && a.c < G.o.length)) return false;
+    const was = G.pick[id], at = Number.isFinite(a.ms) ? a.ms : 0, c = a.c | 0, mine = G.dbl[id] === G.round, x2 = !!a.x2 && (mine || !G.dbl[id]);
+    if (was && (at < was.at || was.c === c && was.x2 === x2)) return false;
+    if (x2) G.dbl[id] = G.round; else if (mine) delete G.dbl[id];
+    G.pick[id] = { c, x2, at };
     return 'in';
   },
+  secret: (G, id) => { const p = G.pick?.[id]; return p ? { c: p.c, ...(p.x2 ? { x2: 1 } : {}) } : null; },       // my own answer, for a phone that was closed and opened again
   view(G) {
     const v = { pack: G.pack, q: G.q, o: G.o, dbl: Object.keys(G.dbl).filter(id => G.dbl[id] < G.round || G.step === 'reveal') };
-    if (G.step === 'reveal') Object.assign(v, { c: G.c, right: G.right, n: tally(G.o.length, Object.values(G.pick).map(p => p.c)) });
+    if (G.step === 'reveal') Object.assign(v, { c: G.c, right: G.right, pts: G.pts, n: tally(G.o.length, Object.values(G.pick).map(p => p.c)) });
     return v;
   },
   bot: (G, id, env) => G.step === 'ask' ? { c: env.rnd() < .55 ? G.c : Math.floor(env.rnd() * G.o.length), x2: env.rnd() < .15 } : null,

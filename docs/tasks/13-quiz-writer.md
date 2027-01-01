@@ -30,3 +30,5 @@ A relative opens a link, writes a quiz or a set of votes on their phone or compu
 ## Notes from earlier tasks
 - From 02 (1 January 2027): `pack`, `unpack` and `picIds` are in `src/rules/quizfile.js`, squeezed by fflate. Tested: links open both ways between version 1 and 2. `toFile` and `fromFile` were not brought.
 - From 07 (1 January 2027): Quiz pictures: `pickPhoto('photos')`, then shrink. Don't import `expo-image-picker` anywhere but `src/net/photo.ts`; the website doesn't need it.
+- From 12 (1 January 2027): A quiz is given with `session.giveQuiz(quiz, fun)` and then Family Quiz and Family Votes can be started. `test/help/quizzes.mjs` has one question of each kind, and `give(list, by, fun)` puts them in a room for a test.
+- From 12 (1 January 2027): To show a question while it is being written, use the pieces in `src/ui/quiz` (`Question`, `Picture`, `Answers`, `Tile`), so it looks as it will in the game. They are not in `ui/index`, and must not be.

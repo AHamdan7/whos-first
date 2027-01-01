@@ -36,3 +36,5 @@ Rules, finished and tested: `letters` and `words` in `src/rules/games/`. Version
 *None yet.*
 - From 06 (1 January 2027): The sides, and who gives the clues (`role: 'giver'`), are chosen in `src/screens/Sides.tsx`: only the phrases `role` and `role.is` are yours.
 - From 10 (1 January 2027): `Glide` in `src/ui/moves` is the easiest way to move something: give it a new `to`.
+- From 12 (1 January 2027): `src/ui/quiz` has `Page`, `Answered`, `Won` and `Leaders`, which suit any game where everyone answers at once. `useLow()` says when the screen is short.
+- From 12 (1 January 2027): The picture tests now show the watcher at 390 by 664, which is how tall a page is in a phone’s browser with its bars showing.

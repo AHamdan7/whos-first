@@ -30,7 +30,7 @@ export const family = {
   min: 2, max: 15, mins: 10,
   late() {},          // joins at once: nothing to hand out
   played: G => G.list[G.round - 1].k !== 'vote',       // joining in with a bonus vote never counts as playing for 0
-  cap: 100, first: 'read', paced: [], grace: 2500,       // a moment to change a slip once the last answer is in
+  cap: 100, first: 'read', paced: [], tap: ['read', 'reveal'], grace: 2500,       // a moment to change a slip once the last answer is in
   init(cfg) { const z = cleanQuiz(cfg.quiz) ?? { list: [], secs: 20 }; return { of: z.list.length, list: z.list, read: timed('read', cfg.read), secs: timed('secs', cfg.secs), gap: timed('gap', cfg.gap), by: z.name ?? '', run: {} }; },
   enter(G, step, env) {
     const Q = G.list[G.round - 1];
@@ -72,6 +72,8 @@ export const family = {
     G.pick[id] = { c: a.c | 0, ms: Number.isFinite(a.ms) ? Math.min(here, Math.max(0, a.ms)) : here, at };
     return 'in';
   },
+  // My own answer, for a phone that was closed and opened again. Never a vote: nobody's is sent anywhere.
+  secret: (G, id) => { const p = G.pick?.[id]; return p && G.list[G.round - 1].k !== 'vote' ? p.v === undefined ? { c: p.c } : { v: p.v } : null; },
   view(G) {
     const { k, x2, p, pk, blur, note, a, who } = G.list[G.round - 1], v = { q: G.q, by: G.by, k, x2, p, pk, blur, who };
     if (G.step !== 'read') v.o = G.o;

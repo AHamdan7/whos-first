@@ -51,6 +51,7 @@ export const mygame = {
 **Who plays** (`src/rules/room.js`): every game starts with the step `who`: `room.ask(id, cfg)`. People send `{ in: 1 }` or `{ in: 0 }`, the master also `{ who: id, in }`, and it begins a second after the last answer, or after 30 seconds if `min` is reached. No answer is watching. `S.g` then has `yes, no, min, max, again`. Only then are seats made and `init` called, so **`env.on` is only the people playing**; `env.all` is everyone in the room, and `G.sit` the watchers. `intro` (the sides) comes next only if a side has more than one person. More than `max`: the first to tick play, the others are in `S.g.full` and come first next time.
 - `late`: someone watching, or someone new, may join halfway (`{ join: 1 }`). Without it they wait for the next game. `S.g.late` says so.
 - `master(G, a)`: true for a move the master may make even while watching (judging, the next question).
+- `tap: ['reveal']`: the steps where the master may move everyone on with `act({ next: 1 })`, playing or watching. Used by the "Next question" button.
 - `S.played` is how often each game was played tonight; `S.last` is `{ id, win, gain, in, side?, pc? }`.
 
 ## 2. A game's screens (`src/games/<id>/index.tsx`)
@@ -73,7 +74,7 @@ Then add it to `SHELF` in `src/games/index.ts`, and take `soon` out of its rules
 `Screen` gets `GameProps`: `S` (the room as this phone sees it; `S.g` is `view()` plus `id, round, of, step, seats, got` (who has answered), `sit` (who is watching), `dur, end, left, paused`), `g` (the same `S.g`), `me`, `role` ('player' or 'watcher'), `mine` (my `secret()`, or null while it's on its way), `boss` (is this the master's phone), `dark`, `act(a, slot?)` (sends a move, and repeats until the master has it), `now()`.
 - It must handle **every step, for a player and a watcher**, in both languages, and return its `<Now>` line first in every one. `useWho(S, me)` in `../who` gives `waiting` and `line` ("Waiting for Yara").
 - It's in a column with room between: use `<ScrollView style={{ flex: 1 }}>` for the middle and a `Btn big` under it.
-- **Test:** `test/shots/<id>.mjs` with `game(id, { crowd, cfg, before, play, each, mid, small, cut })` from `test/help/game.mjs`. It draws every step for a player and a watcher in both languages, and fails if the `Now` line is missing, text is cut off, or something to tap is too small or off the screen. `small` and `cut` are exceptions: give the reason beside them.
+- **Test:** `test/shots/<id>.mjs` with `game(id, { crowd, cfg, before, play, each, mid, small, cut, kind, large, as })` from `test/help/game.mjs`. It draws every step for a player and a watcher in both languages, and fails if the `Now` line is missing, text is cut off, or something to tap is too small or off the screen. `small` and `cut` are exceptions: give the reason beside them.
 
 **A player** in `S.players`: `{ id, name, av, ph, on, pts, team }`. `av` is a portrait's **number** (200 to 239), because version 1, the room and the scores database all expect a whole number. `ph` is the id of their photo, or missing. Show people with `<Face p={player} />`, never by hand.
 
@@ -113,6 +114,8 @@ Movements shared by games are in `src/ui/moves`: `Fly` (`from`, `to`, `delay`), 
 **The card table** is in `src/ui/table`: `place(w, h, n, watch)` says where everything goes (`seats`, `deck`, `pile`, `fan(i, many)`, `cards(many, off)`), as large as fits with nothing overlapping. `Seat`, `Hand`, `Middle`, `EdgeLight`, `Turns`, `Tile`, `Lying`, `Landing`, `Mark` are drawn from it. A game with `table: true` gets the picture of the table behind it. Import them from `ui/table`, never from `ui/index`.
 
 **Two tables** for another game made for one table: `twoTables(one, most)` in `src/rules/tables.js`, as `rules/games/cards.js` does it. The one-table game needs `left(hand)` (what's left, for the places) and `stop(G)` (ends it now). `env.pace` is the room's pace; `G.shut` closes the door to latecomers. Moves carry `no`. `Now` takes `sub`, a second line, and `over` when it lies on a picture.
+
+**A question and its answers** are in `src/ui/quiz`: `Page` (the middle of the screen: it slides, fades at its end, and `show(top, end)` brings something into view), `Question`, `Picture`, `Story`, `Answers` (`of`, `at`, `onPick`, then `right`, `n`, `who`, `bars`), `People` (choose a person), `Line` (the nearest numbers), `Answered` (faces of who has answered, never what), `Won` (what I just earned), `Leaders` (the top three in one line), `Gather` (faces that come one by one), `Letter` and `Tile` for the start of an answer, `useLow()` (a short screen: make things smaller). Import them from `ui/quiz`, never from `ui/index`. The screen for four of the games is `src/games/quiz/Screen.tsx`.
 
 **A layer over other things** takes `through` from `src/ui` in its `style`, so what's behind can still be tapped. `pointerEvents: 'box-none'` written straight into a style does nothing in a browser.
 
@@ -194,4 +197,5 @@ So that chats working at the same time don't edit the same file.
 | `src/ui/portraits.ts` | 03 makes it with a few, 08 fills it |
 | `src/ui/feel.ts`, `src/ui/moves/` | 09 |
 | `src/ui/table/` | 10 |
+| `src/ui/quiz/` | 12 |
 | `src/stage/`, `src/rules/shots.js` | 19 |

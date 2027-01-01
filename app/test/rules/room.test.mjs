@@ -133,7 +133,7 @@ test('buzzer: the earlier tap wins even if it arrives second, and near ties are 
 
 test('repeats, late answers and strangers change nothing', () => {
   const { room } = setup(3); room.start('quiz'); room.advance(); const tok = room.tok;
-  assert.ok(room.act('p1', tok, { c: 1 })); assert.equal(room.act('p1', tok, { c: 2 }), false); assert.equal(room.G.pick.p1.c, 1);
+  assert.ok(room.act('p1', tok, { c: 1, ms: 900 })); assert.equal(room.act('p1', tok, { c: 1, ms: 900 }), false, 'the same again'); assert.equal(room.act('p1', tok, { c: 2, ms: 400 }), false, 'an older one that arrives late'); assert.equal(room.G.pick.p1.c, 1);
   assert.equal(room.act('zz', tok, { c: 1 }), false); room.advance(); assert.equal(room.act('p2', tok, { c: 1 }), false);
 });
 

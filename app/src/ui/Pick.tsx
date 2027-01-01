@@ -40,11 +40,11 @@ export function Chips({ children, slide }: { children: React.ReactNode; slide?: 
   return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.side, flexGrow: 0 }} contentContainerStyle={{ gap: space.small, paddingHorizontal: space.side }}>{children}</ScrollView>;
 }
 
-/** A small number with minus and plus. `less` and `plus` are read aloud. */
-export function Stepper({ n, min = 0, max, onChange, less, plus }: { n: number; min?: number; max: number; onChange(n: number): void; less: string; plus: string }) {
+/** A small number with minus and plus. `less` and `plus` are read aloud. `by`: how much each tap changes it. `show`: words in place of the number. */
+export function Stepper({ n, min = 0, max, by = 1, show, onChange, less, plus }: { n: number; min?: number; max: number; by?: number; show?: string; onChange(n: number): void; less: string; plus: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-      <Round again icon="minus" label={less} off={n <= min} onPress={() => onChange(n - 1)} /><View style={{ minWidth: 30 }}><Say kind="h3" num center most={1.2}>{n}</Say></View><Round again icon="plus" label={plus} off={n >= max} onPress={() => onChange(n + 1)} />
+      <Round again icon="minus" label={less} off={n <= min} onPress={() => onChange(Math.max(min, n - by))} /><View style={{ minWidth: show ? 74 : 30 }}><Say kind="h3" num center most={1.2}>{show ?? n}</Say></View><Round again icon="plus" label={plus} off={n >= max} onPress={() => onChange(Math.min(max, n + by))} />
     </View>
   );
 }

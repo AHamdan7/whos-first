@@ -27,7 +27,7 @@ export function Results({ open, shelf }: { open(at: Open): void; shelf(): void }
     <>
       <Screen glow foot={s.isMaster ? <><Btn onPress={shelf}>{t('more.g')}</Btn><View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space.group }}><Link tone="mut" onPress={() => s.room.lobby()}>{t('lobby')}</Link><Link tone="mut" onPress={() => open('finish')}>{t('finish')}</Link></View></> : <Btn kind="quiet" icon="heart" onPress={shelf}>{S.wish[s.me] && gameOf(S.wish[s.me]) ? t('wished', { name: word(S.wish[s.me], L) }) : t('wish')}</Btn>}>
         <View style={{ gap: space.gap }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.small, zIndex: 10 }}><Say kind="h3" tone="mut" style={{ flex: 1 }} lines={1}>{last ? n('name' as never) : ''}</Say>{S.players.length > 1 && <ReactBtn />}<Round icon="more" label={t('menu')} onPress={() => open('menu')} /></View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.small, zIndex: 10 }}><Say kind="h3" tone="mut" style={{ flex: 1 }} lines={1} most={1.1}>{last ? n('name' as never) : ''}</Say>{S.players.length > 1 && <ReactBtn />}<Round icon="more" label={t('menu')} onPress={() => open('menu')} /></View>
           <RoomLine />{s.isMaster ? <Now state="do">{t('now.choose')}</Now> : <Now state="wait">{t('now.pick', { name: host })}</Now>}
         </View>
         <Winners of={win} title={title} />
