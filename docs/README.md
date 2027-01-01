@@ -44,7 +44,7 @@ The Expo access key from task 02 is saved in the cloud environment called **Laya
 | 25 | [Bounce](tasks/25-bounce.md) | 19 | Done |
 | | **D. Ready for the night** | | |
 | 26 | [Moving over from version 1](tasks/26-moving-over.md) | 07, 13 | Done |
-| 27 | [Full check](tasks/27-full-check.md) | everything above | To do |
+| 27 | [Full check](tasks/27-full-check.md) | everything above | Done |
 | 28 | [Rehearsal](tasks/28-rehearsal.md) | 27 | To do |
 | 29 | [Game night](tasks/29-game-night.md) | 28 | To do |
 | | **Any time** | | |
@@ -59,4 +59,7 @@ The Expo access key from task 02 is saved in the cloud environment called **Laya
 - [CONTRACTS](CONTRACTS.md): the agreed shapes that let tasks be done apart
 - [REVIEW](REVIEW.md): what game night 1 and its code taught us
 - [DECISIONS](DECISIONS.md): what was chosen and why
+- [CHECK](CHECK.md): what was tested before anyone else saw it, and what couldn't be
+- [REHEARSAL](REHEARSAL.md): the fifteen minutes with three or four relatives, ready to use
+- [NIGHT](NIGHT.md): messages, running orders and the host's card, and how to go back to version 1
 - `reference/`: a small tested Expo app and the simulated-phone tools

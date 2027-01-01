@@ -6,9 +6,9 @@ Done on 1 January 2027, on the website and its rules, with pretend phones. **No 
 | What | How | Result |
 |---|---|---|
 | **A whole evening** | 15 phones, mixed languages, every game once. One message in five lost, slow lines, a line lost for half a minute in every game, people coming, going and watching, and the host's phone dying twice | Every score added up, on every phone |
-| **Every screen** | About @@SHOTS@@ checks of pictures: 320 and 390 wide, light and dark, English and Arabic, and the largest text. Nothing off the screen, on top of something else, cut, or too small to tap | All pass |
-| **Every button** | A visitor that goes through the app by itself and presses what it finds | @@TOUR@@ |
-| **The rules** | @@TESTS@@ small tests: scoring, turns, ties, leaving, joining halfway, all 500 Bounce courses. Every golf hole was played thousands of ways in task 21 | All pass |
+| **Every screen** | About 8,000 checks of pictures: 320 and 390 wide, light and dark, English and Arabic, and the largest text. Nothing off the screen, on top of something else, cut, or too small to tap | All pass. Two that measure time failed while the computer was busy, and passed by themselves |
+| **One long sitting** | Four different phones in one room, all 24 games one after another, nothing reloaded, two people changing language halfway | 888 screens looked at, nothing wrong on any |
+| **The rules** | 327 small tests: scoring, turns, ties, leaving, joining halfway, all 500 Bounce courses. Every golf hole was played thousands of ways in task 21 | All pass |
 | **Secrets** | What's sent to each phone in a game of every kind, and what's on the relay | Nobody is sent a hand, word, answer or photo that isn't theirs. Nothing readable on the relay |
 | **An old phone** | 320 by 568, the processor 4 and 6 times slower | First screen in 0.8 and 0.9 seconds (the limit was 2). Every game opens within a quarter of a second. A tap is answered within a fifth |
 | **Moving over from version 1** | A phone with a full history, the switch on and off again | Nothing lost, every old link opens the right place |

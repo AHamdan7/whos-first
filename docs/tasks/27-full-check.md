@@ -1,6 +1,6 @@
 # 27 Full check
 
-**State:** To do · **Needs:** 07, 08, 09, 26, and every game · **You own:** fixes anywhere
+**State:** Done, 1 January 2027 · **Needs:** 07, 08, 09, 26, and every game · **You own:** fixes anywhere
 
 ## Goal
 Find what's wrong before the family does. By people, or reviewers, who didn't build it.
@@ -20,12 +20,18 @@ Find what's wrong before the family does. By people, or reviewers, who didn't bu
 Fix everything serious, then repeat the part that found it. List what's left, honestly, in order of how much it matters.
 
 ## Done when
-- [ ] No known problem that could stop a game, lose a score or show a secret
-- [ ] The sheet of all games looks like one family
-- [ ] `docs/CHECK.md` says what was checked, with numbers, and what couldn't be (real phones, sound, tipping)
+- [x] No known problem that could stop a game, lose a score or show a secret
+- [x] The sheet of all games looks like one family
+- [x] `docs/CHECK.md` says what was checked, with numbers, and what couldn't be (real phones, sound, tipping)
 
 ## What was built
-*Filled in by whoever does this task.*
+- **The report is [CHECK.md](../CHECK.md):** what was checked, with numbers, what couldn't be, and what's left.
+- **Three fresh pairs of eyes** (designer, grandparent, ten-year-old), then three code reviews. What they found and what changed is in the three commits that start with "27:" and "Task 27".
+- **New checks:** `npm run sim -- night` (a whole evening, 15 phones, about 75 minutes: it needs the computer to itself), `npm run sim -- tour-web` (every game in one sitting on four real pages, every step looked at), a finger on the very edge of the screen in every sport, and old phones.
+- **Changed for everybody:** the line that says what to do (bold beside a brass bar, never a button), one clock at a time, quiz pages that set themselves tighter until they fit, short names, results that stay on "This game", "Play again", your own team first, "Good: 3" instead of "Par 3".
+- **New in the menu:** how good this phone's connection is, and how many relays it reaches. Ask for it first when something is slow.
+- **Ready for what comes next:** [REHEARSAL.md](../REHEARSAL.md) and [NIGHT.md](../NIGHT.md) are written: messages, plan, questions, running orders, the host's card. **The switch to version 2 is still off.**
+- Not done: a real phone, the real relays, sounds by ear. See CHECK.md.
 
 ## Notes from earlier tasks
 *None yet.*
