@@ -8,5 +8,5 @@ export default sport('archery', { best: 101, sc: 90, path: { dt: 66, p: { shot: 
   ok('the master has the total', await p.evaluate(() => gn.session.room.G.p.me.sc === sport.play.list.reduce((a, b) => a + b, 0)));
   await p.evaluate(() => gn.session.room.pause()); await p.waitForTimeout(400); await p.evaluate(() => { delete globalThis.sport; gn.session.room.pause(); }); await p.waitForFunction(() => globalThis.sport); ok('a pause loses nothing', await p.evaluate(() => sport.play.list.length === 2));
   for (const at of [[9, 9], [0, 0], [-.3, .2], [0, 0]]) await shoot(at); const r = await p.evaluate(() => ({ l: sport.play.list, me: gn.session.room.G.p.me })); ok(`six arrows, and it knows it’s the end: ${r.l}`, r.l.length === 6 && r.me.done === 1 && r.me.sc === r.l.reduce((a, b) => a + b, 0)); ok('aimed past the target, it misses', r.l[2] === 0);
-  await p.getByTestId('standings').waitFor(); await p.screenshot({ path: 'test/shots/out/archery-live-390-dark.png' });
+  await p.getByTestId('standings').waitFor(); await p.evaluate(() => { globalThis.seldom = .5; }); await p.screenshot({ path: 'test/shots/out/archery-live-390-dark.png' });
 } });

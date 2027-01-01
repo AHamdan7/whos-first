@@ -140,6 +140,8 @@ class Alley extends World {              // this.p is what the room gives it (ty
 }
 // when a shot is over: this.p.shot(worth, path). In words: this.p.hud({ now: 'now.aim' })
 ```
+- `course.secs` may be a number or `secs(cfg)`; every phone is told `S.g.secs`.
+- `shot(worth, path, rank)`: `rank` if how good a shot was isn't simply what it was worth (a spare from two pins far apart beats a strike).
 - The worth of one shot picks the best shot of the game; the earlier one if equal. 0 is never shown.
 - **What a phone sends:** `act({ sc, n, at })`, the total so far and how many shots it took, at most once a second (less often in a large room). Then `act({ end: sc, n, best, cut })`; `cut` means time ran out. **Totals, not steps:** the master takes any `n` higher than the last, so a lost message mends itself with the next.
 - **The path** follows in `act({ path })`, only from the phone whose shot is `S.g.best`, and only until `best.got`. `Path` is `{ dt: 66, p: { ball: { f, v: [x, y, z, dx, dy, dz, …], n } } }`: whole numbers, first the place and then differences, `n` numbers for each place (3 if left out), moving from step `f`. 24 KB at most. A shot that can be worked out again from a few numbers sends only those.

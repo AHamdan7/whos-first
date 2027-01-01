@@ -33,3 +33,4 @@ Little handmade holes, seen from above at a slight angle, with a putt that feels
 ## Notes from earlier tasks
 - From 02 (1 January 2027): fill in `src/rules/games/golf.js`. Take `soon: true` out when it works: until then the room can't start it and the shelf doesn't show it.
 - From 19 (1 January 2027): A moving gate must follow `this.p.now() - this.p.start`. `lower: true` and `unfinished()` are ready and tested in `shots.js`; the standings and live scores turn round by themselves.
+- From 20 (1 January 2027): `feel("putt")` is there for the stroke, and `cup` for the hole. planck lives in the late part: import it only from files that `all.ts` reaches.

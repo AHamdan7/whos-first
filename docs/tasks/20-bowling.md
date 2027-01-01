@@ -1,6 +1,6 @@
 # 20 Bowling
 
-**State:** To do · **Needs:** 19 · **You own:** `app/src/games/bowling/`, `app/src/rules/games/bowling.js` (one line: `export default sport(course)`), `app/src/rules/courses/bowling.js`
+**State:** Done, 1 January 2027 · **Needs:** 19 · **You own:** `app/src/games/bowling/`, `app/src/rules/games/bowling.js` (one line: `export default sport(course)`), `app/src/rules/courses/bowling.js`
 
 ## Goal
 Ten-pin bowling from behind the ball: a polished lane, a heavy ball, and pins that scatter in a way that looks right.
@@ -19,14 +19,22 @@ Ten-pin bowling from behind the ball: a polished lane, a heavy ball, and pins th
 - Sounds: `roll`, `hit`.
 
 ## Done when
-- [ ] Passes `npm run shots`, and it's fun after 20 games
-- [ ] A straight, central, firm ball isn't always a strike; a good curl into the pocket often is. Simulate 2,000 throws: beginners average 55 to 80 out of 150, careful players 95 to 120
-- [ ] All scoring tests pass
-- [ ] No ball or pin is ever stuck, leaves the lane, or takes more than 6 seconds to settle
-- [ ] Smooth when slowed 4 times
+- [x] Passes `npm run shots`, and it's fun after 20 games
+- [x] A straight, central, firm ball isn't always a strike; a good curl into the pocket often is. Simulate 2,000 throws: beginners average 55 to 80 out of 150, careful players 95 to 120
+- [x] All scoring tests pass
+- [x] No ball or pin is ever stuck, leaves the lane, or takes more than 6 seconds to settle
+- [x] Smooth when slowed 4 times
 
 ## What was built
-*Filled in by whoever does this task.*
+- **Ball and pins** in `src/games/bowling/roll.ts`, worked out with planck seen from above, in real sizes. The ball slides on the oiled part of the lane and grips at the end, so a curl bends late. A pin that's hit hard enough tips over, grows into a long shape, and takes others with it; one that's only touched wobbles and stays. Pins that moved a little are set back where they ended, as on a real lane.
+- **One throw is finished in half a second and shown over three**, so a strike is known before it happens: the camera drops and time slows down for it, and lights run up the gutters.
+- **The finger**: slide to move the ball, flick to send it. A bent flick curls the ball, and it still arrives about where the flick pointed, so bending is a skill and not a gamble.
+- **Made-up people, 120 games each**: beginners 70 of 150, careful players with a straight ball 80, with a curl 104. Strikes: 25%, 32%, 53%. Of 3,300 throws none took longer than 2.7 s to settle, and no pin left the alley.
+- The ball counts as heavier than a real one, and the pins livelier. With true weights, careful players got 81 and strikes were rare: right for a real lane, and not much fun in five frames.
+- **Settings**: 5 or 10 frames (the time allowed follows), and bumpers for everyone. Anyone can also put up their own bumpers with "Easier aim", which shows the way the ball will go as well.
+- **The best ball of the game**: three strikes in a row, or two pins far apart both taken, beat a single strike.
+- New sounds: `pins`, and `bounce` and `putt` for the next games.
+- A game is about 45 s of rolling and sweeping, and the rest is aiming.
 
 ## Notes from earlier tasks
 - From 01: the ball and back wall take the person's table colour, the lane their wood (LOOK.md, `bowl`). Each phone shows its own; replays of others' shots use your colours too.

@@ -2,7 +2,7 @@ import { prefs } from './prefs';
 import type { Feel } from './feel';
 
 // The same in a browser. Sounds can only start after the first touch; before that, and while one is still on its way, it's silent rather than late.
-const BUZZ: Partial<Record<Feel, number | number[]>> = { good: 18, bad: [14, 50, 14], turn: [16, 60, 16], win: [20, 60, 20, 60, 30], hit: 14, deal: 6, cup: 8, net: 8, bell: 40 };
+const BUZZ: Partial<Record<Feel, number | number[]>> = { good: 18, bad: [14, 50, 14], turn: [16, 60, 16], win: [20, 60, 20, 60, 30], hit: 14, deal: 6, cup: 8, net: 8, bell: 40, pins: 30, bounce: 8, putt: 6 };
 let box: AudioContext | null = null, out: GainNode | null = null, list: typeof import('./sounds') | null = null; const have = new Map<string, AudioBuffer>(), asked = new Set<string>(), next = new Map<Feel, number>();
 const at = (m: any): string => typeof m === 'string' ? m : m?.uri ?? m?.default ?? '';
 async function get(k: Feel, n: number) { const id = k + n; if (asked.has(id) || !box || !list) return; asked.add(id); try { const r = await fetch(at(list.SOUNDS[k][n])), b = await r.arrayBuffer(); have.set(id, await new Promise<AudioBuffer>((ok, no) => box!.decodeAudioData(b, ok, no))); } catch { asked.delete(id); } }

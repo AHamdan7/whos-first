@@ -1,0 +1,5 @@
+// The alley, in the evening and by day. The lanes are the person's wood; the ball, the wall over the pins and the curtain are their cloth.
+export const LOOK = {
+  dark: { room: '#0B0A0D', floor: '#17130F', side: '#121015', wall: '#1D1920', pit: '#060506', gutter: ['#0D0B0B', '#2A2522', '#0D0B0B'], rail: '#3A3029', glow: '#FFC98A', lamp: '#FFF1D6', strip: '#FFD9A0', shade: '#000000', pin: ['#FFFDF6', '#F3EBDB', '#B9AB93'], pinDark: '#8E7F68', band: '#B23A2A', line: '#00000040', dart: '#2A1C12', wood: '#F2C48C', bar: '#2B2528', barHi: '#5A4E4A', hole: '#07080C', shine: '#FFFFFF' },
+  light: { room: '#EFE7D8', floor: '#D9CCB4', side: '#E4DAC7', wall: '#F4EDDF', pit: '#5E5346', gutter: ['#8C806E', '#C3B7A2', '#8C806E'], rail: '#B9AA90', glow: '#FFE7C0', lamp: '#FFFDF5', strip: '#FFFFFF', shade: '#4A3A22', pin: ['#FFFFFF', '#FBF5E9', '#CDBFA6'], pinDark: '#A39478', band: '#BE4532', line: '#3A2A1828', dart: '#5A3F28', wood: '#FFE3B8', bar: '#8A7B68', barHi: '#C9BCA6', hole: '#14161E', shine: '#FFFFFF' },
+};

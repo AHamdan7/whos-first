@@ -34,6 +34,12 @@ const all = {
   roll: () => { const secs = 1.3, over = .2, raw = brushed(secs + over, 125, .5, (x, t) => .8 + .2 * Math.sin(TAU * t * 3 / secs)), low = brushed(secs + over, 420, 1.1, () => .22), o = blank(secs), n = Math.round(over * SR); for (let i = 0; i < o.length; i++) { const w = Math.min(1, i / n), at = j => raw[j] + low[j]; o[i] = at(i) * Math.sqrt(w) + (w < 1 ? at(o.length + i) * Math.sqrt(1 - w) : 0); } return o; },
   // A brass bell on a hotel's desk: the only thing here that rings.
   bell: () => add(struck(.8, 1568, [[1, 1, .25], [1.006, .5, .28], [2.71, .5, .16], [5.18, .22, .06]], .0008), brushed(.03, 3600, .9, puff(.001, .005)), 0, .3),
+  // Ten wooden pins going over: many small knocks, close together and then further apart.
+  pins: () => { const o = add(blank(.6), struck(.16, 190, [[1, 1, .03], [2.2, .5, .016]], .001), 0, 1.1); for (let i = 0; i < 17; i++) { const at = Math.min(.46, .01 + (i / 17) ** 1.5 * .44 + rnd() * .02), hz = 520 + rnd() * 560; add(o, struck(.13, hz, [[1, 1, .022], [2.43, .55, .013], [4.1, .25, .007]], .0006), at, (1 - i / 22) * (.5 + rnd() * .5)); } return o; },
+  // A full, soft ball on a wooden floor.
+  bounce: () => add(struck(.2, 92, [[1, 1, .045], [1.9, .5, .025], [3.6, .18, .012]], .002), brushed(.05, 900, .8, puff(.001, .01)), 0, .35),
+  // A putter and a small hard ball.
+  putt: () => add(struck(.09, 1240, [[1, 1, .012], [1.7, .5, .008], [2.9, .25, .005]], .0005), struck(.07, 320, [[1, 1, .012]], .001), 0, .5),
 };
 const HOW_MANY = { deal: 4, flip: 3, hit: 4, cup: 3 }, LOUD = { bell: .15, tap: .1, tick: .12, pick: .15, roll: .13, win: .2 };
 /** The loudest 30 ms. That's what an ear calls loud, more than the highest peak. */
