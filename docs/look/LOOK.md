@@ -99,6 +99,12 @@ Figtree for Latin, the phone's own letters for Arabic, letter spacing 0 in Arabi
 | Body | 15 / 21 | 400 | 0 |
 | Small, the least allowed | 13 / 17 | 500 | 0 |
 
+**The line that says what to do** is the same on every screen of every game: under the top bar, 21 bold beside a 5 by 26 brass bar when it's your move, 21 bold alone for what just happened, 15 in full ink beside a small clock or eye when you wait or watch. It has no edge and no background, so nobody takes it for a button.
+
+**One number for the time.** If the game shows the seconds large, the bar at the top shows only its line.
+
+**Letters must always fit.** A question's page sets itself more tightly until its answers fit. A name is cut to its first part before it's made small.
+
 ## Shape and space
 - Steps of 4. Sides of a page 24; 14 over a full-screen game. Between groups 24, inside a group 10 to 12.
 - Corners: main buttons and the bar fully round (28, 31), panels 20, small pictures 12, cards 8, answer signs 13.

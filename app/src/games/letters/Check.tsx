@@ -26,7 +26,7 @@ export function Check({ g, S, me, role, act, boss }: GameProps) {
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: space.small, paddingBottom: space.gap }}>
         {piles.length ? <Arrive gap={60}>{piles.map(([k, rows]) => {
-          const r = rows[0], own = rows.some(x => x.id === me), was = r.d.includes(me), on = mine[k] ?? was, n = r.d.length + (on === was ? 0 : on ? 1 : -1), need = g.need - n, wrong = r.bad || r.short, out = r.p === 0, can = role === 'player' && !own && !wrong, live = boss && !own || can, show = open === k && boss && !own, people = rows.map(x => who(x.id)).filter(p => !!p);
+          const r = rows[0], own = rows.some(x => x.id === me), was = r.d.includes(me), on = mine[k] ?? was, n = r.d.length + (on === was ? 0 : on ? 1 : -1), need = g.need - n, wrong = r.bad || r.short, out = r.p === 0, can = role === 'player' && !own && !wrong, live = boss || can, show = open === k && boss, alone = own && rows.length < 2, people = rows.map(x => who(x.id)).filter(p => !!p);
           const why = r.fx ? null : r.bad ? t('notl', { l: ls }) : r.short ? t('short') : n >= g.need ? t('out') : n > 0 ? t('more', { n: need }) : null;
           const inside = (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.gap }}>
@@ -42,7 +42,7 @@ export function Check({ g, S, me, role, act, boss }: GameProps) {
           return <View key={k}>{live && !show
             ? <Press again label={`${r.t.trim()}. ${people.map(p => p.name).join(', ')}. ${why ?? ''}`} hint={boss ? t('tapme') : t('sure')} state={boss ? undefined : { selected: on }} onPress={() => boss ? setOpen(k) : doubt(k, r, !on)} look={look}>{inside}</Press>
             : <View style={look}>{show ? <Press again still label={r.t.trim()} onPress={() => setOpen(null)}>{inside}</Press> : inside}
-              {show && <><Seg label={r.t.trim()} of={[{ k: 'yes', label: t('yes') }, { k: 'vote', label: t('vote') }, { k: 'no', label: t('no') }]} at={r.fx ? r.p ? 'yes' : 'no' : 'vote'} onPick={x => act({ fix: r.id, p: x === 'vote' ? null : x === 'no' ? 0 : rows.length > 1 ? 5 : 10 }, 'fix' + k)} />
+              {show && <><Seg<'yes' | 'vote' | 'no'> label={r.t.trim()} of={[...(alone ? [] : [{ k: 'yes' as const, label: t('yes') }]), { k: 'vote', label: t('vote') }, { k: 'no', label: t('no') }]} at={r.fx ? r.p ? 'yes' : 'no' : 'vote'} onPick={x => act({ fix: r.id, p: x === 'vote' ? null : x === 'no' ? 0 : rows.length > 1 ? 5 : 10 }, 'fix' + k)} />
                 {can && <Chips><Chip many on={on} onPress={() => doubt(k, r, !on)}>{t('mine')}</Chip></Chips>}</>}</View>}</View>;
         })}</Arrive> : <Say kind="h3" tone="mut" center style={{ marginTop: space.big }}>{t('nobody')}</Say>}
         {boss && piles.length > 0 && open === null && <Say kind="meta" tone="mut" center>{t('tapme')}</Say>}

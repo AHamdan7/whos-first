@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { useT } from '../../words';
-import { Face, type Person } from '../Face';
+import { Face, Faces, type Person } from '../Face';
 import { Icon } from '../Icon';
 import { Count, Keys } from '../moves';
 import { grouped, places } from '../places';
@@ -13,8 +13,8 @@ import * as words from './words';
 
 /** Under the answers: the faces of everyone who has answered so far, and never what they said. */
 export function Answered({ of, all, end }: { of: Person[]; all: number; /** Something small to press, at the end of the line. */ end?: ReactNode }) {
-  const { t } = useT(words);
-  return <View style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: space.gap }}>{of.length > 0 && <Gather of={of} on="bg" d={30} most={end ? 3 : 6} delay={0} />}<Say kind="meta" tone="mut" num most={1.3} style={{ flex: 1 }}>{of.length ? t('in', { n: of.length, of: all }) : t('none.in')}</Say>{end}</View>;
+  const { t } = useT(words), { width } = useWindowDimensions(), small = !!end && width < 370, said = of.length ? t('in', { n: of.length, of: all }) : t('none.in');
+  return <View style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: space.gap }}>{of.length > 0 && <Gather of={of} on="bg" d={30} most={small ? 2 : end ? 3 : 6} delay={0} />}<Say kind="meta" tone="mut" num most={1.3} accessibilityLabel={said} style={{ flex: 1 }}>{small && of.length ? `\u2066${of.length}/${all}\u2069` : said}</Say>{end && <View style={{ flexShrink: 0 }}>{end}</View>}</View>;
 }
 
 /** What this person just won, and what they have. Always in the same place, whatever is above it. */
@@ -45,11 +45,12 @@ export function Double({ on, onPress }: { on: boolean; onPress(): void }) {
 
 /** The three in the lead, in one line. */
 export function Leaders({ of, me }: { of: { p: Person & { id: string }; pts: number }[]; me?: string }) {
-  const { color: c } = useTheme(), { t } = useT(words), { t: w } = useT(), { top } = places(of.map(x => ({ ...x, id: x.p.id })), me);
+  const { color: c } = useTheme(), { t } = useT(words), { t: w } = useT(), { top } = places(of.map(x => ({ ...x, id: x.p.id })), me), many = top.length > 4, steps = [...new Set(top.map(x => x.pts))];
   return (
     <Keys frames={[{ y: 14, opacity: 0 }, {}]} ms={360} delay={700}>
       <View style={{ gap: space.small }}><Say kind="meta" bold tone="mut">{t('of.top')}</Say>
-        <View style={{ flexDirection: 'row', gap: space.small }}>{top.map(x => <View key={x.id} accessible accessibilityRole="image" accessibilityLabel={[x.place && w('place', { n: x.place }), x.id === me ? w('you') : x.p.name, w('points', { n: x.pts })].filter(Boolean).join(', ')} style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, paddingHorizontal: 4, borderRadius: radius.panel, backgroundColor: c.surf, borderWidth: 1, borderColor: x.place === 1 ? c.ring : c.line }}>
+        {many ? <View style={{ paddingHorizontal: space.near, paddingVertical: 6, borderRadius: radius.panel, backgroundColor: c.surf, borderWidth: 1, borderColor: c.line }}>{steps.map(v => <View key={v} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 42 }}><Faces of={top.filter(x => x.pts === v).map(x => x.p)} size={32} most={6} on="surf" /><Say bold num>{grouped(v)}</Say></View>)}</View> : null}
+        <View style={{ flexDirection: 'row', gap: space.small }}>{(many ? [] : top).map(x => <View key={x.id} accessible accessibilityRole="image" accessibilityLabel={[x.place && w('place', { n: x.place }), x.id === me ? w('you') : x.p.name, w('points', { n: x.pts })].filter(Boolean).join(', ')} style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, paddingHorizontal: 4, borderRadius: radius.panel, backgroundColor: c.surf, borderWidth: 1, borderColor: x.place === 1 ? c.ring : c.line }}>
           <Face p={x.p} size={40} ring={x.id === me ? 'ring' : undefined} /><Say bold center lines={1} most={1.2}>{x.p.name}</Say><Say kind="meta" bold num tone="mut" most={1.2}>{grouped(x.pts)}</Say>
         </View>)}</View>
       </View>

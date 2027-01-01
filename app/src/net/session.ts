@@ -73,6 +73,8 @@ export class Session {
   /** Nothing from the master, and our own test messages don't come back either: the trouble is at this end. */
   get cut() { return !this.room && !!this.S && this.silence > 5 && mono() - this.alive > 4000; }
   get status(): Status { if (this.mode === 'demo') return 'on'; const up = this.net?.up ?? 0; return !up || this.cut ? 'off' : up < Math.min(2, this.relays.length) || (this.net?.rtt ?? 0) > 1500 || this.silence > 5 ? 'weak' : 'on'; }
+  /** For the menu: how many of the relays answer, and how long the quickest takes, in ms. */
+  get lines() { return { up: this.net?.up ?? 0, of: this.relays.length, ms: this.net?.rtt ?? 0 }; }
   /** The master's phone has gone quiet: 1 a little, 2 long enough to offer running the room from here. In a game the others take over by themselves. */
   get quiet(): 0 | 1 | 2 { if (this.room || !this.S || this.cut) return 0; const s = this.alone / 1000, game = this.S.phase === 'game'; return s > (game ? 20 : 45) ? 2 : s > (game ? 4 : 12) ? 1 : 0; }
 

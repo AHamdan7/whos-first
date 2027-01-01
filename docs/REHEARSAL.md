@@ -10,6 +10,7 @@ Claude has only played this on pretend phones. This is the first time real phone
 1. Open **https://ahamdan7.github.io/whos-first/play/** on your iPhone, in Safari. Your name, scores and picture from last time should already be there.
 2. Tap **Host a night**. On another phone or a laptop, on **mobile data rather than the same Wi-Fi**, open the link it gives you.
 3. Play one round of anything. If both screens follow each other, carry on. If not, stop here and tell Claude what you saw.
+4. On each phone, open the menu (top corner) and scroll to **Your connection is good**. Under it: "3 of 3 lines open" is best, 2 is fine, and 1 works but has nothing in reserve. Tell Claude if it's ever less than 3, and the seconds if they're over 1.
 
 ## 2. The message to send
 
@@ -69,7 +70,7 @@ Just send Claude the letters.
 | 14 | جماد | Thing | Name, animal, thing |
 | 15 | لا تصدّق جواباً؟ اضغط عليه | Don't believe one? Tap it | Name, animal, thing |
 | 16 | كم نحن؟ | Count Us In | A game's name |
-| 17 | قل رقمك أنت، ويبقى سراً | Say your own number. It stays secret | Count Us In |
+| 17 | اكتب رقمك أنت. لن يعرف أحد أنه لك | Type your own number. No one sees whose it is | Count Us In |
 | 18 | من هذا الطفل؟ | Guess the Baby | A game's name |
 | 19 | هذه صورتك! لا تفضح نفسك | It's you! Don't give it away | Guess the Baby |
 | 20 | على الجبين | Forehead | A game's name |

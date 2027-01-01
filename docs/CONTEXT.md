@@ -114,6 +114,12 @@ If a chat ends half way, do the same with State "Half done" and say exactly what
 - **Opening something as something else closes** is safe: `closesFirst` hands the browser's step over (`test/ui/back.test.mjs`). Don't wait with a timer in between.
 - **A test that refreshes the host's page** without a browser must call `p.away()` before `s.stop()`, as a real page does, or the last quarter of a second isn't saved.
 - **Scrolling sideways in Arabic** counts from the right, below zero, in a browser: `scrollTo({ x: -x })`.
+- **A finger on the very first row or column of the screen** has no number on the web (React Native takes 0 for nothing). Use `where(e)` from `src/ui/where`. It froze Mini Golf and turned Archery black.
+- **`aria-disabled` on something with the role of a button** becomes a real disabled button on the web, and a mouse can't even slide across it. For something dim that can still be touched, leave it off on the web.
+- **A browser follows a touch with a click of its own,** on whatever lies there by then. Something that opens under the finger must ignore presses for its first 350 ms (the colour wheel in Colour Clash).
+- **`text-wrap: pretty` or `balance` switches `nowrap` off.** Use `textWrapStyle`, as `Say` does.
+- **Arabic beside a name** mustn't say he or she: "بانتظار {name}", not "انتظر {name}".
+- **Tests:** the same button ignores a second tap for half a second, so wait 900 ms. After a real touch the web version ignores the mouse for a while: do touch checks last, or on their own page. `night`, `tour-web`, `gone`, `lose` and `pen` measure time or take long: run each by itself. Pictures of the sports: one sport at a time.
 - In a phone's browser the keyboard lies over the page. Inside a room `Screen` makes room for it (`useKeyboard()`); everything needed while typing must fit in about 300 px. A button pressed there would close the keyboard: put `onMouseDown={e => e.preventDefault()}` round it, as `Write.tsx` in Letter Rush does, but never round the box itself.
 
 ## Testing honestly

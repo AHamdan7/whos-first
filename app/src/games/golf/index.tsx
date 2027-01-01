@@ -29,7 +29,7 @@ const Card: Under = ({ hud, list, g, total }) => {
         <View key={i} style={{ flex: 1, alignItems: 'center', paddingVertical: 3, borderStartWidth: i ? 1 : 0, borderColor: c.line, backgroundColor: on ? c.surf2 : undefined }}>
           <Say kind="meta" tone="mut" num lines={1} most={1}>{t('par', { n: par(i) })}</Say><Say bold num lines={1} most={1.1} tone={low ? 'acc' : v === null ? 'mut' : 'ink'}>{v === null ? '–' : String(v)}</Say>
         </View>); })}
-      <View style={{ flex: 1, alignItems: 'center', paddingVertical: 3, borderStartWidth: 1, borderColor: c.line, backgroundColor: c.surf }}><Say kind="meta" tone="mut" lines={1} most={1}>{t('so')}</Say><Say bold num lines={1} most={1.1}>{list.length ? course.so(total, list.length, course.place(list, g.cfg), g)?.show ?? '0' : '0'}</Say></View>
+      <View style={{ flex: 1, alignItems: 'center', paddingVertical: 3, borderStartWidth: 1, borderColor: c.line, backgroundColor: c.surf }}><Say kind="meta" tone="mut" lines={1} most={1}>{t('so')}</Say><Say bold num lines={1} most={1.1}>{String(list.length ? total : 0)}</Say></View>
     </View>
   );
 };

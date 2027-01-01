@@ -49,7 +49,7 @@ export function Table({ g, S, me, mine, act, now, head, side, sub, grand, under:
 
   const sign = tile(g.top).v, needs = sign.length > 1 ? t(`v.${sign}` as 'v.skip') : sign;
   const line = g.step === 'deal' ? t('now.deal') : over ? g.cut ? t('now.cut', { name: name(g.won) }) : g.won === base && !watch ? t(team ? 'now.wonT' : 'now.won') : t('now.they', { name: name(g.won) })
-    : choose || ask ? t('now.col') : my && !may ? t('now.capt', { name: capt?.name ?? '' }) : go ? g.pend ? g.dare ? t('now.dare') : t(some ? 'now.pend' : 'now.take', { n: g.pend }) : drew !== null ? t('now.kept') : !some ? t('now.none') : lift && !fits(card(lift.id) ?? { i: -1, c: -1, v: -1 }) ? t('now.unfit', { c: colour(g.col), v: needs }) : lift && fits(card(lift.id) ?? { i: -1, c: -1, v: -1 }) ? t('now.again') : t('now.play')
+    : choose || ask ? t('now.col') : my && !may ? t('now.capt', { name: capt?.name ?? '' }) : go ? g.pend ? g.dare ? t('now.dare') : t(some ? 'now.pend' : 'now.take', { n: g.pend }) : drew !== null ? t('now.kept') : !some ? t('now.none') : lift && !fits(card(lift.id) ?? { i: -1, c: -1, v: -1 }) ? t(tile(g.top).sign === 4 ? 'now.unfit1' : 'now.unfit', { c: colour(g.col), v: needs }) : lift && fits(card(lift.id) ?? { i: -1, c: -1, v: -1 }) ? t('now.again') : t('now.play')
     : !watch && hand.length === 1 && g.open === base ? t('now.say') : turn < 0 ? t('now.ready') : flow.sent !== null ? t('now.sent') : g.after === base && !watch ? t('now.next', { name: name(turn) }) : t('now.turn', { name: name(turn) });
   const act2 = go || !watch && g.open === base && hand.length === 1 || over && g.won === base && !watch, up = lift ? card(lift.id) : undefined, kept = drew !== null ? card(drew) : undefined;
 

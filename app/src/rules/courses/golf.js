@@ -27,7 +27,7 @@ export const course = {
   seed: (rnd, cfg) => { const three = [0, 1, 2].map(k => shuffle([0, 1, 2].map(i => k * 3 + i), rnd)); return { h: three.flatMap(l => l.slice(0, cfg.holes / 3)) }; },
   /** Where someone is, for the others: the hole, the place (not known here), and the strokes at it. */ place: (list, cfg) => { const s = at(list, cfg?.holes ?? 3); return [s.hole, 0, 0, s.n]; },
   /** How someone is doing while they play: strokes more or fewer than par, for the holes they've finished. Three strokes after one hole is not better than six after three. */
-  so: (sc, n, where, g) => { const { seed, cfg } = g; if (!where) return null; if (where === true) where = [cfg.holes, 0, 0, 0]; const d = sc - where[3] - seed.h.slice(0, where[0]).reduce((a, i) => a + HOLES[i].par, 0), now = Math.max(0, where[3] - (HOLES[seed.h[where[0]]]?.par ?? 9)), v = d + now; return { worth: -v + where[0] * .01, show: '\u200e' + (v > 0 ? '+' + v : v < 0 ? '−' + -v : '0'), at: [Math.min(where[0] + 1, cfg.holes), cfg.holes] }; },
+  so: (sc, n, where, g) => { const { seed, cfg } = g; if (!where) return null; if (where === true) where = [cfg.holes, 0, 0, 0]; const d = sc - where[3] - seed.h.slice(0, where[0]).reduce((a, i) => a + HOLES[i].par, 0), now = Math.max(0, where[3] - (HOLES[seed.h[where[0]]]?.par ?? 9)), v = d + now; return { worth: -v + where[0] * .01, show: String(sc), at: [Math.min(where[0] + 1, cfg.holes), cfg.holes] }; },
   add: (list, cfg) => { const s = at(list, cfg?.holes ?? 3); return s.took.reduce((a, b) => a + b, 0) + s.n; },
   done: (list, cfg) => at(list, cfg?.holes ?? 3).done,
   /** Leaving early can't win: every hole that isn't finished counts as the most there can be. `where`: the hole, the place, and the strokes at it so far. */

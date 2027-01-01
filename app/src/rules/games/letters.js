@@ -43,7 +43,7 @@ export const letters = {
   // Who isn't sure about an answer. The same word twice is one thing to doubt, whoever wrote it.
   doubted(G, c, id) { return G.doubts[c]?.[norm(this.text(G, c, id))] ?? []; },
   same(G, c, a, b) { return norm(this.text(G, c, a)) === norm(this.text(G, c, b)); },
-  need: env => Math.max(2, Math.ceil(env.on.length / 3)),
+  need: env => Math.max(1, Math.min(2, env.on.length - 1), Math.ceil(env.on.length / 3)),       // with two people, one is enough: nobody else could
   valid(G, c, id, env) {
     const t = this.text(G, c, id);
     return !!t && fits(t, G.L) && this.doubted(G, c, id).length < this.need(env);
@@ -77,7 +77,7 @@ export const letters = {
       if (want && !had) list.push(id); if (!want && had) list.splice(list.indexOf(id), 1);
       return true;
     }
-    if (a.fix && a.p && id === env.hostId && this.same(G, c, a.fix, id)) return false;      // nobody says their own word counts: that's for the others
+    if (a.fix && a.p && id === env.hostId && this.same(G, c, a.fix, id) && !this.rows(G, c).some(o => o !== id && this.same(G, c, o, id))) return false;      // nobody says a word counts that only they wrote. They may always say it doesn't
     if (a.fix && id === env.hostId && this.text(G, c, a.fix)) {       // it counts, it doesn't, or back to what the family says: for everyone who wrote it
       for (const o of this.rows(G, c)) if (this.same(G, c, a.fix, o)) { if (a.p === null) delete G.fixed[c]?.[o]; else (G.fixed[c] ??= {})[o] = [0, 5, 10].includes(a.p) ? a.p : 0; }
       return true;
