@@ -1,0 +1,29 @@
+// This phone's clock. It can't jump when the network corrects the time of day, and it doesn't fall behind when the phone sleeps
+// (an iPhone's own stopwatch stops then): `slept()` is asked a few times a second and puts the lost time back.
+const watch = () => performance.now();
+let base = Date.now() - watch(), day = Date.now(), last = watch();
+export const mono = () => base + watch();
+/** How long this phone was asleep since it was last asked, in ms. Anything under a second is nothing. */
+export function slept() {
+  const d = Date.now(), w = watch(), gap = d - day, went = w - last; day = d; last = w;
+  if (gap - went > 1000 && gap < 864e5) base += gap - went;
+  return Math.max(went, gap < 864e5 ? gap : 0);
+}
+/** The gap between this phone's clock and the master's, from round trips. The quickest trip is trusted most. */
+export class Clock {
+  list: { rtt: number; off: number; at: number }[] = []; rough: number | null = null; kept: number | null = null;
+  add(t0: number, theirs: number) {
+    const t1 = mono(), rtt = t1 - t0;
+    if (!(rtt >= 0 && rtt < 5000) || !Number.isFinite(theirs)) return;
+    this.list.push({ rtt, off: theirs - (t0 + t1) / 2, at: t1 });
+    if (this.list.length > 12) this.list.shift();
+  }
+  /** Until the first round trip is back, the time written on any message is close enough. */
+  guess(theirs: number) { if (!this.list.length && Number.isFinite(theirs)) this.rough = Math.max(this.rough ?? -Infinity, theirs - mono()); }
+  get best() { return this.list.reduce<{ rtt: number; off: number } | null>((a, b) => !a || b.rtt < a.rtt ? b : a, null); }
+  get off() { return this.kept ?? this.best?.off ?? this.rough ?? 0; }
+  get rtt() { return this.list.at(-1)?.rtt ?? 0; }
+  /** The phone that runs the room stops comparing: from then on its time is the room's time. */
+  keep() { this.kept = this.off; }
+  again() { this.list = []; this.kept = null; }
+}

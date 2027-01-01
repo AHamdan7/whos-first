@@ -41,3 +41,7 @@ Joining was the easiest part but could be a lot clearer. The lobby mixed invitin
 - From 03 (1 January 2027): `BottomBar` goes in `Screen`'s `bar`. `RoomPicture what="room"` goes in `behind`. On a phone shorter than 700 keep the picture under 42% of the height, or the greeting lands on it.
 - From 03 (1 January 2027): `Sheet` adds a step to the browser's history, so "back" closes it. If you open something of your own over a page, use `closesFirst()` from `src/ui/back.ts` the same way.
 - From 03 (1 January 2027): language starts as the phone's. `setLang()` is in `src/words`.
+- From 04 (1 January 2027): `session` and everything it can do are in CONTRACTS section 6. `me` must be in `store` under `me`, with an id that never changes (`uid()` from `rules/util.js`).
+- From 04 (1 January 2027): fetch `src/net` with `import()` as soon as the first screen is drawn, so Start and Join are instant. `App.tsx` already fetches it on test copies.
+- From 04 (1 January 2027): by link, nobody gives up by itself: if `joined` isn't true after 8 seconds, say that nobody's answering and the host may need to open the app, and keep trying.
+- From 04 (1 January 2027): each trouble needs its own words: none, signal, full, out, ended, wait (with `waitFor`), twin.

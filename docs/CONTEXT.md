@@ -96,6 +96,7 @@ If a chat ends half way, do the same with State "Half done" and say exactly what
 - **Expo Go shows an old copy** if the channel's link is already open. Give the owner the exact link of each update (`…/group/<id>`).
 - **GitHub Pages** ignores folders starting with `_` unless `.nojekyll` exists. It does; keep it.
 - **An iPhone app stops** a few seconds after you leave it, and its connections drop.
+- **A room takes three relays, and Claude's computer can't reach any of them.** Test on the private one (`npm run sim`).
 - **`crypto.subtle` doesn't exist** in a phone app. Use `@noble/*` and `expo-crypto`.
 - **Version 1 and 2 share one web address,** so they share the browser's storage. Version 2's names all start with `gn2-`. Never write to a name that starts with `lamma-`.
 - **Words in `WORDS` and `PROVERBS` are also the accepted answers.** Anything you add to an entry, such as `'easy'`, becomes a right guess. Keep extra facts in a separate list.

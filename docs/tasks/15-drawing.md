@@ -39,3 +39,4 @@ Words come from `content/words.js`, which task 14 owns and will make longer: onl
 
 ## Notes from earlier tasks
 *None yet.*
+- From 04 (1 January 2027): the drawing is `session.ops`; send strokes with `act({ op, i })`. If the master's phone goes, the drawing carries on. `session.addBaby(pics.add(jpeg, true))` for a baby photo.

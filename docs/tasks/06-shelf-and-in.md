@@ -51,3 +51,6 @@ To try it all, fill in `src/games/index.ts` with every id (the new ones from the
 - From 03 (1 January 2027): a game's words go in `src/games/<id>/words.ts` (`en` and `ar`, same names); `test/ui/words.test.mjs` finds them by itself. Its own colours go in `look.ts` beside it. The room draws `TopBar` and `Now` in one panel, as `Game` in `src/screens/Samples.tsx` does.
 - From 03 (1 January 2027): `npm run shots -- <name>` only clears its own pictures, so two sets can run side by side.
 - From 03 (1 January 2027): `Board` takes everyone and picks who to show. Don't sort or cut the list yourself.
+- From 04 (1 January 2027): `session.practise()` already has pretend players answer a step called `who` with `{ in: 1 }`, and `intro` with `{ ok: 1 }`.
+- From 04 (1 January 2027): `room.next` holds the steadiest phones; `S.owner` is who opened the night.
+- From 04 (1 January 2027): key a game's screen on `round + step`, never on `tok`: that changes when another phone takes over.

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Room, newer, MAX } from '../../src/rules/room.js';
-import { AVATARS, FOOD_NAMES, GROUPS, groupOf, foodSvg } from '../../src/rules/art.js';
+import { AVATARS, FOOD_NAMES, GROUPS, foodSvg } from '../../src/rules/art.js';
 import { GAMES, oddGrid, FOODS, cleanQuiz } from '../../src/rules/games.js';
 import { QUIZ, FORECAST, COUNT, DRAW, CATS, LETTERS, SPARE_TITLES, TITLES } from '../../src/rules/content.js';
 import { teamList, cleanPlaces } from '../../src/rules/teams.js';
@@ -143,9 +143,9 @@ test('a phone that goes quiet is not waited for, and can come back', () => {
   assert.equal(room.G.step, 'reveal'); assert.equal(room.players[2].on, false); room.hear('p2'); assert.equal(room.players[2].on, true);
 });
 
-test('room limits: full, locked, same name, same food', () => {
+test('room limits: full, sent out, same name, same picture', () => {
   const { room } = setup(MAX); assert.equal(room.join({ id: 'x', name: 'X' }), 'full'); room.remove('p3');
-  room.lock = true; assert.equal(room.join({ id: 'x', name: 'X' }), 'locked'); assert.equal(room.join({ id: 'p1', name: 'P1' }), 'ok', 'returning players get in');
+  room.lock = true; assert.equal(room.join({ id: 'x', name: 'X' }), 'ok', 'a locked room only closes the door to people with just the code'); room.remove('x'); assert.equal(room.join({ id: 'x', name: 'X' }), 'out', 'someone sent out stays out'); room.letBack('x'); assert.equal(room.join({ id: 'p1', name: 'P1' }), 'ok', 'returning players get in');
   room.lock = false; room.join({ id: 'x', name: 'P1', av: room.players[0].av });
   assert.equal(room.players.at(-1).name, 'P1 2'); assert.equal(new Set(room.players.map(p => p.av)).size, MAX);
 });
@@ -249,12 +249,22 @@ test('teams: names, choosing, remembering, and averages that are fair to any siz
   const next = Room.takeOver(room.pub(), 'p3', { now: () => c.t }); assert.equal(next.pub().teams.length, 2); assert.equal(next.players.find(p => p.id === 'p3').team, 'bb|1');
   room.setTeams(false); assert.equal(room.pub().players[0].team, undefined);
 });
-test('pictures: every one draws in all four moods, and a taken one gets a neighbour from the same set', () => {
+test('the pictures in Odd One Out draw in all four moods', () => {
   assert.equal(AVATARS, FOOD_NAMES.length); assert.ok(AVATARS >= 115); assert.equal(GROUPS.reduce((a, g) => a + g.n, 0), AVATARS);
   assert.equal(new Set(FOOD_NAMES.map(n => n[0])).size, AVATARS); assert.equal(new Set(FOOD_NAMES.map(n => n[1])).size, AVATARS);
   for (let i = 0; i < AVATARS; i++) for (let m = 0; m < 4; m++) { const s = foodSvg(i, m); assert.ok(s.startsWith('<svg') && !/undefined|NaN|null/.test(s), FOOD_NAMES[i][0] + ' ' + m); }
-  const r = new Room({ hostId: 'h' }), g = GROUPS[3]; r.join({ id: 'h', name: 'A', av: g.from }); r.join({ id: 'b', name: 'B', av: g.from }); r.join({ id: 'c', name: 'C', av: AVATARS });
-  assert.equal(r.players[0].av, g.from); assert.notEqual(r.players[1].av, g.from); assert.equal(groupOf(r.players[1].av), g); assert.ok(r.players[2].av >= 0 && r.players[2].av < AVATARS);
+});
+test('everyone has a picture of their own, and a photo if they gave one', () => {
+  const r = new Room({ hostId: 'h' }), ph = '0123456789abcdef'; r.join({ id: 'h', name: 'A', av: 203, ph }); r.join({ id: 'b', name: 'B', av: 203 }); r.join({ id: 'c', name: 'C', av: 9 }); const av = r.players.map(p => p.av);
+  assert.equal(av[0], 203); assert.equal(new Set(av).size, 3); assert.ok(av.every(n => n >= 200 && n < 240)); assert.equal(r.pub().players[0].ph, ph); assert.equal(r.pub().players[1].ph, undefined);
+  r.join({ id: 'h', name: 'A', av: 210, ph: 'http://elsewhere' }); assert.equal(r.players[0].av, 210); assert.equal(r.players[0].ph, undefined, 'only the name of a picture is taken');
+  for (let i = 0; i < 12; i++) r.join({ id: 'x' + i, name: 'N', av: 200 }); assert.equal(new Set(r.players.map(p => p.av)).size, 15);
+});
+test('another phone carries on with everything as it was', () => {
+  const { c, room } = setup(5); room.players[3].pts = 40; room.start('cards', { bots: 0 }); room.advance(); room.advance(); const left = room.timer(), hands = JSON.stringify(room.G.hands), parts = room.parts();
+  c.t += 9000; const next = Room.carry(parts, 'p2', { now: () => c.t }, { ms: 9000 }); assert.equal(next.hostId, 'p2'); assert.equal(JSON.stringify(next.G.hands), hands); assert.equal(next.timer(), left, 'nobody loses the time it took'); assert.ok(newer(next.pub(), room.pub()));
+  assert.equal(next.players.find(p => p.id === 'p0').on, false); assert.equal(next.pub().players.find(p => p.id === 'p3').pts, 40); assert.deepEqual(next.mine('p1'), room.mine('p1')); const turn = next.G.seats[next.G.turn].who[0]; assert.ok(next.act(turn, next.tok, { draw: 1 }), 'and the game goes on');
+  room.start('sketch'); for (let i = 0; i < 9 && room.G.step !== 'sketch'; i++) room.advance(); room.G.ops = [['c']]; assert.ok(!('G.ops' in room.parts())); assert.deepEqual(Room.carry(room.parts(), 'p1', { now: () => c.t }, { ops: [['c'], ['u']] }).G.ops, [['c'], ['u']]);
 });
 test('only people who took part are counted, and an empty sheet never wipes a full one', () => {
   const { room } = setup(4), words = w => Object.fromEntries(Object.keys(CATS).map(c => [c, w + c]));

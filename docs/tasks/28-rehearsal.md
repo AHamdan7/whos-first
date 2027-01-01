@@ -35,3 +35,4 @@ Fix what came up, in order of how many people it hit. Anything that confused two
 
 ## Notes from earlier tasks
 *None yet.*
+- From 04 (1 January 2027): the first time real phones meet over the real public relays. Ask the owner to try two phones on different networks before inviting anyone.

@@ -30,3 +30,4 @@ Don't switch over yet. Task 29 does, after the rehearsal.
 
 ## Notes from earlier tasks
 - From 02 (1 January 2027): `publish:web` keeps the last build's numbered files for one more round, and checks every live file before it says it's done. `play/build.json` says which copy is live.
+- From 04 (1 January 2027): version 1's pictures have 16-byte keys; `pics.show(id, key)` opens them. Copy `lamma-pic-<id>` to `gn2-pic-<id>` as JSON text.

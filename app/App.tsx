@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { store } from './src/net/store';
+import { testing } from './src/net/where';
 import { First } from './src/screens/First';
 import { Screens, useScreen } from './src/screens/useScreen';
 import { Root } from './src/ui/Edge';
@@ -16,6 +17,7 @@ import { useT } from './src/words';
 
 const TryLane = lazy(() => import('./src/screens/TryLane')), Gallery = lazy(() => import('./src/screens/Gallery'));
 const web = Platform.OS === 'web';
+if (testing) import('./src/net');      // pretend phones are driven straight through it
 
 export default function App() {
   const [letters, failed] = useFonts(FONTS), [read, setRead] = useState(web), { color, dark } = useTheme(), { L } = useT();

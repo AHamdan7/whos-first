@@ -139,20 +139,23 @@ type SceneProps = {
 - From `src/stage`: `Stage` (canvas, size, lighting for light and dark), `camera()` (a point in space → the screen), `useAim()` (drag or swipe → angle, power, curl), `throwBall()` (flight with gravity and wind), `useWorld()` (planck, fixed 1/120 s steps), `Recorder`, `Replay`, `LiveScores`.
 
 ## 6. Connection (`src/net`, built in task 04)
-- `session`: `create()`, `join(code | link)`, `leave()`, `act(a)`, `S`, `me`, `role`, `isMaster`, `room` (only on the master's phone), `status` (`'on' | 'weak' | 'off'`).
-- React: `useSession()`.
+Import from `src/net` only in screens that are fetched with `lazy()`, never on the first screen (it's 35 KB).
+- **`session`** (one on each phone), and in React `useSession()`, which draws again when anything changes. Who I am is `Me = { id, name, av, ph? }`.
+- **Coming in:** `create(me)`; `join(me, code or link)`; `back(me)`, to the room in `before` (`{ code, key, t, host? }`, or null after 6 hours); `practise(me, n, room => …)`. `finding` is true while a code is being tried, `joined` once we're in the list, `trouble` says why not: `'none' | 'signal' | 'full' | 'out' | 'ended' | 'wait' | 'twin'`; `waitFor` seconds; `clear()`.
+- **In a room:** `S`, `me` (my id), `self`, `role`, `mine`, `master` (a player), `isMaster`, `code`, `link`, `now()`, `status` (`'on' | 'weak' | 'off'`), `catching` (just back, for 2 seconds at most), `quiet` (the master's phone: 0, 1 quiet, 2 offer `takeOver()`), `act(a, slot?)`, `react(k)` and `onReact({ id, k })`, `update({ name, av, ph })`, `leave()`.
+- **For the master:** `room` (only on that phone: `room.start(id, cfg)`, `pause()`, `more()`, `skip()`, `finishGame()`, `finish()`, `again()`, `lock`, `pace`, `setTeams()`, `letBack(id)`; after setting a field call `room.touch()`), `kick(id)`, `crown(id)`, `end()`. `S.owner` opened the room, and can `askCrown()` to have it back.
+- **If the master's phone goes,** someone else carries on after 8 seconds with everything as it was. For a game it's only a new `tok`: key a screen on `round + step`, not on `tok`, or it starts again.
 - **An invite link** is `https://ahamdan7.github.io/whos-first/play/#<six digits>.<room key, 43 letters>`. Nothing after `#` reaches a web server.
-- `now()` is matched to the master's clock all the time, to within about 30 ms, in every game.
-- **Pictures** (`src/net/pics.ts`): `pics.put(data) → id`, `pics.get(id)`. Any id mentioned in `S` (a player's `ph`, a quiz's or baby's picture) is fetched by itself from whoever has it, scrambled.
-- **Storage** (`src/net/store.ts`): `store.get(name)`, `store.set(name, value)`. Saved as `gn2-<name>`.
-- Practice without other phones: `session.practise(n)` adds n pretend players, who use each game's `bot`.
+- `now()` is matched to the master's clock all the time, to within about 30 ms. `S.g.end` is on it.
+- **Pictures** (`src/net/pics.ts`): `pics.add(jpeg as base64, locked?) → { p, pk? }`, `pics.show(id, key?)` → an address for an `Image`, or nothing while it's on its way. Any id mentioned in `S` (a player's `ph`, a quiz's or baby's picture) is fetched by itself from whoever has it, scrambled.
+- **Storage** (`src/net/store.ts`): `store.get(name)`, `store.set(name, value)`. Saved as `gn2-<name>`. Taken: `lounge light lang host hostTab last tries used teams fquiz fvotes baby pic-… me`.
 
 ## 7. Commands (in `app/`)
 | | |
 |---|---|
 | `npm run check` | Types, every `*.test.mjs` in `test/` and `src/`, and a look for anything private. 2 seconds |
 | `npm run build` | The website in `app/dist`, to try here |
-| `npm run sim -- <part>` | Simulated phones against a private relay on this machine. Parts run side by side |
+| `npm run sim -- <part>` | Pretend phones on a private relay on this machine. Each file in `test/sim` is a part, and they run side by side. `phones.mjs` has phones without a browser (`table()` → `host()`, `join(name, 'code')`, `kill(p)`, `wake(p)`, `lose(.2)`), quick enough for 15; `pages.mjs` has real pages (`pages()` → `host()`, `join()`, `room(r => …)`, `step(page, 'ask')`, `drop(page, seconds)`) |
 | `npm run shots -- <name>` | Every step as pictures: 320 and 390, light and dark, both languages, player and watcher. Sets are in `test/shots`. `--no-build` uses the last build |
 | `npm run publish:go` | To Expo Go. Prints the link, and the address of a page with a button for it: give the owner that one |
 | `npm run publish:web` | Builds into `play/`, refuses if private data is found, pushes, waits until it's live |

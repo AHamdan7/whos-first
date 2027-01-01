@@ -1,0 +1,13 @@
+// The same session inside the website: in by link and by code, a refresh, a second tab, and the page out of sight.
+import { ok, pages, part, until } from './pages.mjs';
+await part('web', async () => {
+  const P = await pages(), h = await P.host('Karim'), t = Date.now(), [a, b] = await Promise.all([P.join('Yara'), P.join('سلمى', 'code')]); ok(true, 'two pages came in', Date.now() - t + ' ms with opening the page');
+  await until(() => h.p.evaluate(() => gn.session.S.players.length === 3), 'all three'); await P.room(r => { r.start('quiz'); r.advance(); }); await Promise.all([a, b].map(x => x.p.waitForFunction(() => gn.session.S.g?.id === 'quiz' && gn.session.S.g.step !== 'intro'))); ok(true, 'a game starts on every page');
+  const off = await Promise.all([h, a, b].map(x => x.p.evaluate(() => [Date.now(), gn.session.now()]))); ok(Math.max(...off.map(([d, n]) => n - d)) - Math.min(...off.map(([d, n]) => n - d)) < 30, 'one clock');
+  await h.p.reload(); await h.p.waitForFunction(() => globalThis.gn); await h.p.evaluate(() => gn.session.back({ id: 'w001', name: 'Karim', av: 200 })); await until(() => a.p.evaluate(() => gn.session.S.epoch === 2), 'the master back'); ok(await h.p.evaluate(() => gn.session.S.g?.id === 'quiz'), 'the master refreshes in the middle of a game');
+  await a.p.reload(); await a.p.waitForFunction(() => globalThis.gn); await a.p.evaluate(() => gn.session.back({ id: 'w002', name: 'Yara', av: 201 })); await a.p.waitForFunction(() => gn.session.joined && gn.session.S.g?.id === 'quiz'); ok(await h.p.evaluate(() => gn.session.S.players.length === 3), 'a player refreshes and keeps their seat');
+  await b.p.evaluate(() => dispatchEvent(new Event('pagehide'))); await until(() => h.p.evaluate(() => gn.session.S.players.some(p => !p.on)), 'back soon'); await b.p.evaluate(() => dispatchEvent(new Event('pageshow'))); await until(() => h.p.evaluate(() => gn.session.S.players.every(p => p.on)), 'back'); ok(true, 'out of sight and back');
+  await P.drop(a, 2); await until(() => a.p.evaluate(() => gn.session.status === 'on'), 'the line back', 9000); ok(true, 'the line drops and comes back');
+  const two = await h.p.context().newPage(); await two.goto(P.at()); await two.waitForFunction(() => globalThis.gn); await two.evaluate(() => gn.session.back({ id: 'w001', name: 'Karim', av: 200 })); await until(() => h.p.evaluate(() => gn.session.trouble === 'twin'), 'the first tab'); ok(await two.evaluate(() => gn.session.isMaster), 'a second tab takes over from the first');
+  const wrong = P.errors().filter(e => !/ERR_INTERNET_DISCONNECTED|WebSocket/.test(e)); ok(!wrong.length, 'no errors', wrong.join(' | ')); await P.close();
+});

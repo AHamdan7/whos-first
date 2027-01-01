@@ -1,7 +1,6 @@
 // The evening itself: who is here, which game is on, the clock and the score.
 // Only the master's phone runs a Room. Everyone else is sent pub(), which never contains answers still in play.
 import { GAMES, cleanQuiz, onlyVotes } from './games.js';
-import { AVATARS, groupOf } from './art.js';
 import { TITLES, SPARE_TITLES } from './content.js';
 import { uid, shuffle, norm } from './util.js';
 import { cleanPlaces, teamList } from './teams.js';
@@ -9,12 +8,13 @@ import { seatUp, seatOf, lateSeat, dropSeat } from './seats.js';
 
 export const MAX = 15;
 const AWAY = 16000;          // a phone that has been silent this long is not waited for
+export const PORTRAITS = { from: 200, n: 40 };      // the pictures people can choose: a whole number, as version 1 and the scores database expect
 const PACE = { calm: 1.5, normal: 1, quick: .7 };
 
 export class Room {
   constructor({ hostId, now = () => Date.now(), rnd = Math.random, used = {} }) {
     Object.assign(this, { hostId, now, rnd, used, epoch: 1, seq: 0, nightId: uid(), started: Date.now(), phase: 'lobby', players: [], wish: {}, night: [],
-      stats: {}, G: null, count: 0, step: '', stepNo: 0, endAt: 0, dur: 0, left: 0, paused: false, tv: 0, got: [], lock: false, pace: 'calm', last: null, titles: null, fam: null, fq: null, have: 0, vq: null, vhave: 0, added: 0, baby: {}, prv: {}, pn: Date.now() % 1e9, cities: ['dubai', 'beirut', 'london'], test: false, teamsOn: false, places: [], tmem: {} });
+      stats: {}, G: null, count: 0, step: '', stepNo: 0, endAt: 0, dur: 0, left: 0, paused: false, tv: 0, got: [], lock: false, pace: 'calm', last: null, titles: null, fam: null, fq: null, have: 0, vq: null, vhave: 0, added: 0, baby: {}, prv: {}, pn: Date.now() % 1e9, owner: hostId, gone: {}, next: [], test: false, teamsOn: false, places: [], tmem: {} });
     this.seen = {};
   }
   get on() { return this.players.filter(p => p.on).map(p => p.id); }
@@ -27,21 +27,18 @@ export class Room {
   touch() { this.seq++; this.onchange?.(); }
 
   // People
-  join({ id, name, av }) {
+  // `lock` closes the door to people who only have the code (the session does that). Someone with the link can still come in.
+  join({ id, name, av, ph }) {
     let p = this.players.find(p => p.id === id);
     if (!p) {
-      if (this.lock) return 'locked';
+      if (this.gone[id]) return 'out';
       if (this.players.length >= MAX) return 'full';
       p = { id, name: '', av: -1, on: true, pts: 0 };
       this.players.push(p);
     }
-    const taken = this.players.filter(o => o !== p).map(o => o.av);
-    const want = Number.isInteger(av) && av >= 0 && av < AVATARS ? av : -1;
-    if (want >= 0 && !taken.includes(want)) p.av = want;
-    else if (p.av < 0) {                                    // already taken: something else from the same set, if there is one
-      const free = [...Array(AVATARS).keys()].filter(i => !taken.includes(i)), near = want < 0 ? [] : free.filter(i => groupOf(i) === groupOf(want));
-      p.av = shuffle(near.length ? near : free, this.rnd)[0];
-    }
+    const all = Array.from({ length: PORTRAITS.n }, (_, i) => PORTRAITS.from + i), free = all.filter(i => !this.players.some(o => o !== p && o.av === i));
+    if (free.includes(av)) p.av = av; else if (!free.includes(p.av)) p.av = shuffle(free, this.rnd)[0];       // taken: another one
+    if (/^[0-9a-f]{16}$/.test(ph)) p.ph = ph; else delete p.ph;
     let n = String(name ?? '').replace(/\s+/g, ' ').trim().slice(0, 16) || '…', k = 2;
     const base = n; while (this.players.some(o => o !== p && o.name === n)) n = `${base.slice(0, 13)} ${k++}`;
     p.name = n; p.on = true; this.G && this.logic.late ? this.logic.late(this.G, p, this.env) : lateSeat(this.G?.seats, id); this.recall(p); this.seen[id] = this.now();
@@ -56,7 +53,9 @@ export class Room {
     return true;
   }
   away(id) { const p = this.players.find(p => p.id === id); if (p?.on) { p.on = false; this.touch(); } }
-  remove(id) { this.players = this.players.filter(p => p.id !== id); delete this.wish[id]; delete this.baby[id]; dropSeat(this.G?.seats, id); this.touch(); }
+  remove(id) { const p = this.players.find(p => p.id === id); if (p) this.gone[id] = p.name; this.players = this.players.filter(p => p.id !== id); delete this.wish[id]; delete this.baby[id]; dropSeat(this.G?.seats, id); this.touch(); }
+
+  letBack(id) { delete this.gone[id]; this.touch(); }
 
   // Teams. Players choose their own, the master can choose for anyone, and names are remembered for next time.
   setTeams(on, places = this.places) {
@@ -214,10 +213,10 @@ export class Room {
   }
   timer() { return this.paused ? this.left : this.endAt ? Math.max(0, this.endAt - this.now()) : 0; }
   pub() {
-    const s = { epoch: this.epoch, host: this.hostId, seq: this.seq, phase: this.phase, cities: this.cities, lock: this.lock, pace: this.pace, nightId: this.nightId, started: this.started,
-      players: this.players.map(({ id, name, av, on, pts, team }) => ({ id, name, av, on, pts, ...(this.teamsOn && team ? { team } : {}) })), teams: this.teamsOn && this.places.length ? this.places : null, wish: this.wish, night: this.night, last: this.last, stats: this.stats, titles: this.titles, fam: this.fam, quiz: this.about(this.fq, this.have), votes: this.about(this.vq, this.vhave), test: this.test };
+    const s = { epoch: this.epoch, host: this.hostId, owner: this.owner, next: this.next, seq: this.seq, phase: this.phase, lock: this.lock, pace: this.pace, nightId: this.nightId, started: this.started,
+      players: this.players.map(({ id, name, av, ph, on, pts, team }) => ({ id, name, av, ...(ph ? { ph } : {}), on, pts, ...(this.teamsOn && team ? { team } : {}) })), teams: this.teamsOn && this.places.length ? this.places : null, wish: this.wish, night: this.night, last: this.last, stats: this.stats, titles: this.titles, fam: this.fam, quiz: this.about(this.fq, this.have), votes: this.about(this.vq, this.vhave), test: this.test };
     if (this.G) s.g = { ...(this.G.step === 'intro' ? { cats: this.G.cats, capped: this.G.who === 'cap' } : this.logic.view(this.G, this.env)), id: this.G.id, round: this.G.round, of: this.G.of, step: this.G.step,
-      tok: this.tok, tv: this.tv, left: this.timer(), dur: this.dur, timed: !!this.dur, paused: this.paused, got: this.got, sit: this.G.sit, ...(this.G.fun ? { fun: 1 } : {}), ...(this.G.seats ? { seats: this.G.seats } : {}), ...(this.logic.secret ? { pv: this.notes() } : {}) };
+      tok: this.tok, tv: this.tv, left: this.timer(), end: this.paused ? 0 : this.endAt, dur: this.dur, timed: !!this.dur, paused: this.paused, got: this.got, sit: this.G.sit, ...(this.G.fun ? { fun: 1 } : {}), ...(this.G.seats ? { seats: this.G.seats } : {}), ...(this.logic.secret ? { pv: this.notes() } : {}) };
     const b = this.photos(); if (b.length) s.baby = { pics: b.map(x => x.p).sort() };
     return s;
   }
@@ -248,9 +247,27 @@ export class Room {
   // The jump of 20 means the old master's phone gives way when it wakes up, even if it refreshes a few times.
   static takeOver(s, hostId, opts) {
     const r = new Room({ ...opts, hostId });
-    Object.assign(r, { epoch: s.epoch + 20, seq: s.seq + 1, nightId: s.nightId, started: s.started, lock: s.lock, pace: s.pace, night: s.night ?? [], stats: s.stats ?? {}, last: s.last, titles: s.titles, fam: s.fam ?? null, cities: s.cities ?? [], test: !!s.test, teamsOn: !!s.teams, places: s.teams ?? [], tmem: Object.fromEntries(s.players.filter(p => p.team).map(p => [norm(p.name), p.team])),
+    Object.assign(r, { epoch: s.epoch + 20, seq: s.seq + 1, nightId: s.nightId, started: s.started, lock: s.lock, pace: s.pace, night: s.night ?? [], stats: s.stats ?? {}, last: s.last, titles: s.titles, fam: s.fam ?? null, owner: s.owner ?? hostId, test: !!s.test, teamsOn: !!s.teams, places: s.teams ?? [], tmem: Object.fromEntries(s.players.filter(p => p.team).map(p => [norm(p.name), p.team])),
       players: s.players.map(p => ({ ...p, on: p.on && (p.id !== s.host || p.id === hostId) })), phase: s.phase === 'game' ? (s.night?.length ? 'board' : 'lobby') : s.phase });
     for (const p of r.players) r.seen[p.id] = r.now();
+    return r;
+  }
+  // The whole evening in small pieces, so that only what changed has to be sent to the phone that keeps the spare copy (src/net/spare.ts).
+  // The drawing in Sketch and Guess is left out: every phone has it already.
+  parts() {
+    const { now, rnd, onchange, onink, seen, prv, G, ...rest } = this, out = {}, put = (k, v) => { const j = JSON.stringify(v); if (j !== undefined) out[k] = j; };
+    for (const k in rest) put(k, rest[k]);
+    if (G) for (const k in G) if (k !== 'ops') put('G.' + k, G[k]);
+    return out;
+  }
+  // Another phone carries on with everything as it was: cards, turns, scores. `ms` is how long nobody was running it, and nobody loses that time.
+  static carry(parts, hostId, opts, { ms = 0, ops, away = true } = {}) {
+    const r = new Room({ ...opts, hostId }), G = {};
+    for (const k in parts) k.startsWith('G.') ? G[k.slice(2)] = JSON.parse(parts[k]) : r[k] = JSON.parse(parts[k]);
+    const old = r.hostId; r.hostId = hostId; r.epoch += 20; r.seq++; r.used = { ...r.used, ...opts?.used };
+    r.G = Object.keys(G).length ? G : null; if (r.G && ops) r.G.ops = ops;
+    for (const p of r.players) { if (p.id === old && away) p.on = false; r.seen[p.id] = r.now(); }
+    if (r.G && !r.paused && r.endAt) { r.endAt = Math.max(r.endAt + ms, r.now() + 2000); r.tv++; }
     return r;
   }
 }

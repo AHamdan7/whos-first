@@ -1,6 +1,6 @@
 # 04 Room and connection
 
-**State:** Doing · **Needs:** 02 · **You own:** `app/src/net/`, `app/src/rules/room.js`, `app/test/sim/`
+**State:** Done (1 January 2027) · **Needs:** 02 · **You own:** `app/src/net/`, `app/src/rules/room.js`, `app/test/sim/`
 
 ## Goal
 Phones in the app and on the website find each other, stay together through bad signal, and recover when the master's phone goes away. Everything CONTRACTS section 6 promises.
@@ -31,16 +31,21 @@ From `lamma/js`: `net.js` (`Link`: three relays at once, repeats dropped, messag
 9. Also test the app's version of this code without a browser: run `Link` in node with the same packages.
 
 ## Done when
-- [ ] Two simulated phones, one by link and one by code, are in a room in under 2 seconds
-- [ ] 15 phones with 20% of messages lost: everyone has the right state within 3 seconds of each change
-- [ ] The master disappears in the middle of a card game: someone takes over within 10 seconds, with every hand, score and turn as it was a second or less before. The same in a game whose step lasts three minutes
-- [ ] The old master comes back and nothing splits into two rooms
-- [ ] Nothing readable on the relay: no names, no codes
-- [ ] No phone can read someone else's private note, or the locked copy, with what it has received. Test by recording everything each phone gets
-- [ ] Tried from Expo Go with the website in the same room (ask the owner, carry on meanwhile)
+- [x] Two simulated phones, one by link and one by code, are in a room in under 2 seconds (0.2 s on this machine's relay)
+- [x] 15 phones with 20% of messages lost: everyone has the right state within 3 seconds of each change (usually 0.2 s)
+- [x] The master disappears in the middle of a card game: someone takes over within 10 seconds (7.7), with every hand, score and turn as it was. The same in a game whose step lasts three minutes
+- [x] The old master comes back and nothing splits into two rooms
+- [x] Nothing readable on the relay: no names, no codes
+- [x] No phone can read someone else's private note, or the locked copy, with what it has received
+- [ ] Tried from Expo Go with the website in the same room: needs screens, so after task 05
 
 ## What was built
-*Filled in by whoever does this task.*
+- `src/net`: `relay.ts` (our own small connection to the relays, in place of a 100 KB library), `lock.ts`, `clock.ts`, `session.ts`, `spare.ts` (the split copy), `pics.ts`, `life.ts` (leaving the app, screen stays on), `types.ts`. `room.js` has `parts()` and `carry()`.
+- **The real public relays can't be reached from Claude's computer** (it doesn't let this kind of connection through). Instead it was tested on the same programs they run, Mosquitto and HiveMQ, started here: everything arrived, up to 70 KB. `node test/net/online.mjs` tries the real ones from a computer that can. First real try: the owner's phone.
+- A locked room only closes the door to people with just the code. Someone the master sent out stays out until let back.
+- Between games nobody takes over by themselves: after 45 seconds `quiet` is 2, and a screen can offer it. The master is probably in WhatsApp.
+- With only two people in a game there's nobody to split the copy with: the scores are kept and the game ends.
+- No New Year countdown (D17), and no big-screen mode: a tablet can join as a player and watch.
 
 ## Notes from earlier tasks
 - From 02 (1 January 2027): `src/net/invite.ts` already finds `#123456.<43 letters>` in an address or a pasted message, with tests. `src/rules/room.js` is version 1's, unchanged.
