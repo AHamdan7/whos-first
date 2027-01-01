@@ -81,6 +81,8 @@ If a chat ends half way, do the same with State "Half done" and say exactly what
 
 ## Traps already found
 - **The first download** may be 300 KB, and the build fails above it. Don't import Reanimated, Gesture Handler or Skia in anything Home needs; fetch screens that use them with `lazy(() => import(…))`.
+- **What two late-fetched parts share moves into the first download.** So a part is fetched in one way only: the session comes with `Inside`, never by itself. Look at the size after every `lazy()`.
+- **Buttons ignore a tap within a quarter of a second of another.** Tests have to wait too.
 - **Publishing to Expo Go** works in the cloud environment called Layali, where the key is. In another one it fails with "not allowed": tell the owner to start the chat with Layali chosen.
 - **Anything that moves picture by picture** uses `everyPicture()` in `src/stage`, so it rests while the app is out of sight. An iPhone doesn't do that by itself.
 - **Skia on the web** must be loaded before anything imports it. Keep Skia code behind `loadStage()` (task 02). Tested pattern: `reference/spike`.

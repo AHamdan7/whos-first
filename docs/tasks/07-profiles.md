@@ -45,3 +45,5 @@ Everyone keeps their login, PIN and scores from version 1, can use a photo or se
 - From 03 (1 January 2027): light and language are `useLounge().setLight` and `setLang`.
 - From 04 (1 January 2027): `pics.add(base64)` keeps a photo and gives its id: put that in `me.ph` and call `session.update()`. It goes round by itself. 100 KB is the most it takes; aim for 20.
 - From 04 (1 January 2027): the family key's hooks (`room.fam`, `onFam`, message `fam`) are as in version 1.
+- From 05 (1 January 2027): `MeForm.tsx` is the name and picture, used at the door, in the room's menu and in the profile. Add the selfie and the photo there. `Profile.tsx` is plain: fill it.
+- From 05 (1 January 2027): After `setMe()` in a room, call `session.update(me())`.

@@ -2,7 +2,7 @@
 // Nothing here may import Reanimated, Gesture Handler or Skia: these are part of what a browser fetches before anything shows.
 export { Board } from './Board';
 export { BottomBar, type Tab } from './BottomBar';
-export { Btn, Round } from './Btn';
+export { Btn, Link, Round } from './Btn';
 export { Card, Row } from './Card';
 export { CardBack, CardFront, Sign } from './CardArt';
 export { Ease } from './Ease';
@@ -17,7 +17,7 @@ export { LoungePicker } from './LoungePicker';
 export { Now } from './Now';
 export { Peek } from './Peek';
 export { grouped, places } from './places';
-export { Chip, Chips, Seg, Toggle } from './Pick';
+export { Chip, Chips, Seg, Stepper, Toggle } from './Pick';
 export { portrait, portraits } from './portraits';
 export { Press } from './Press';
 export { useLounge } from './prefs';

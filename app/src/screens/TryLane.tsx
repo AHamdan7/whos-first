@@ -2,13 +2,12 @@ import { useEffect, useState, type ComponentType } from 'react';
 import { View } from 'react-native';
 import { Btn, Card, Round, Say, Screen } from '../ui';
 import { loadStage } from '../stage/load';
-import { useScreen } from './useScreen';
 
 type Props = { onDone(down: number, fps: number): void; roll: number };
 
 /** Loads the drawing engine and rolls a ball. Only to prove it works here; the real bowling is task 20. In English only, for the owner. */
-export default function TryLane() {
-  const { back } = useScreen(), [Lane, setLane] = useState<ComponentType<Props>>(), [bad, setBad] = useState(false), [took, setTook] = useState(0), [roll, setRoll] = useState(0);
+export default function TryLane({ back }: { back(): void }) {
+  const [Lane, setLane] = useState<ComponentType<Props>>(), [bad, setBad] = useState(false), [took, setTook] = useState(0), [roll, setRoll] = useState(0);
   const [got, setGot] = useState<{ down: number; fps: number }>();
   const load = () => {
     const t = Date.now(); setBad(false);

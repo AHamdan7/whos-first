@@ -22,13 +22,13 @@ for (const name of sets) {
     try {
       await go({ width, dark, ok, async open(at = '', first, given) {
         const one = await phone(browser, { width, height, dark, sharp: 2 }); all.push(one); if (first) await one.p.addInitScript(first, given); await one.p.goto(site.url + at);
-        return { p: one.p, async snap(what, more) {
+        return { p: one.p, errors: one.errors, async snap(what, more) {
           await one.p.screenshot({ path: path.join(out, `${name}-${what}-${kind}.png`), ...more });
           ok(`${what}: nothing wider than the screen`, await one.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#root *')].every(e => e.scrollWidth <= e.clientWidth + 1 || !/auto|scroll/.test(getComputedStyle(e).overflowY))));
           ok(`${what}: nothing to tap under 44`, await one.p.evaluate(() => [...document.querySelectorAll('button,a,[role=button],[role=link],[role=radio],[role=switch],[role=checkbox],[role=tab]')].every(e => { const r = e.getBoundingClientRect(); return !r.width || r.width >= 44 && r.height >= 44; })));
         } };
       } });
-    } catch (e) { ok(e.message.split('\n')[0], false); }
+    } catch (e) { ok(`${/test\/shots\/[\w.]+:\d+/.exec(e.stack ?? '')?.[0] ?? ''} ${e.message.split('\n').slice(0, 4).join(' ').slice(0, 260)}`, false); }
     for (const o of all) { ok('no errors: ' + o.errors.join(' | ').slice(0, 500), !o.errors.length); await o.close(); }
   }));
 }

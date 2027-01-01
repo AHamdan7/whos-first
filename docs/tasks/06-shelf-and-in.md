@@ -54,3 +54,6 @@ To try it all, fill in `src/games/index.ts` with every id (the new ones from the
 - From 04 (1 January 2027): `session.practise()` already has pretend players answer a step called `who` with `{ in: 1 }`, and `intro` with `{ ok: 1 }`.
 - From 04 (1 January 2027): `room.next` holds the steadiest phones; `S.owner` is who opened the night.
 - From 04 (1 January 2027): key a game's screen on `round + step`, never on `tok`: that changes when another phone takes over.
+- From 05 (1 January 2027): `Lobby.tsx` has `soon` where "Choose a game" goes, and room for hearts (hide them while someone still has to pick a team: three things at most). `Inside.tsx` shows `Lobby` for every phase: put the game, the results and the end there. `RoomSheets` and `RoomLine` are made for use above games too.
+- From 05 (1 January 2027): `test/help/room.mjs` opens real pages in a room for picture sets: `host()`, `join()`, `crowd(n)`, `run(r => …)`.
+- From 05 (1 January 2027): What two late-fetched parts share goes into the first download. Import the games' screens from `Inside` itself, not one by one.

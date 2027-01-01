@@ -3,6 +3,7 @@ import { newer, Room as Rules } from '../rules/room.js';
 import { seatOf } from '../rules/seats.js';
 import { teamList } from '../rules/teams.js';
 import { shuffle, uid } from '../rules/util.js';
+import { before, type Before } from './before';
 import { hex } from './bytes';
 import { Clock, mono, slept } from './clock';
 import { readInvite } from './invite';
@@ -24,10 +25,10 @@ type Mode = 'host' | 'guest' | 'demo' | null;
 type Store = { get<T>(k: string): T | null; set(k: string, v: unknown): void };
 type Ids = { code: string; key: string };
 type Options = { store?: Store; relays?: string[]; life?: typeof onLife };
-const LINK = 'https://ahamdan7.github.io/whos-first/play/#', LAST = 6 * 36e5;
+export const SITE = 'https://ahamdan7.github.io/whos-first/play/'; const LINK = SITE + '#';
 export const TAKE_OVER = 8000, KNOCKS = 8000;
 const Room = Rules as any;       // plain JavaScript: its own tests look after it
-const NAMES = ['Teta', 'Sami', 'Lulu', 'Nour', 'Rami', 'Dana', 'Jad', 'Maya', 'Ziad', 'Hala', 'Tarek', 'Rima', 'Fadi', 'Salma', 'Omar'];
+const BOT = 'bot-', NAMES = ['Teta', 'Sami', 'Lulu', 'Nour', 'Rami', 'Dana', 'Jad', 'Maya', 'Ziad', 'Hala', 'Tarek', 'Rima', 'Fadi', 'Salma', 'Omar'];
 
 export class Session {
   S: RoomState | null = null; room: any = null; mode: Mode = null; self: Me = { id: '', name: '', av: 200 };
@@ -83,7 +84,7 @@ export class Session {
   }
   private stop() {
     clearInterval(this.beat); this.net?.close(); this.net = null; stayAwake(false);
-    Object.assign(this, { S: null, room: null, mode: null, code: '', key: '', at: null, joined: false, finding: false, catching: false, trouble: null, tryout: false, clock: new Clock(), bots: [], box: new Map(), n: 0, sent: {}, lastHeard: 0, alive: 0, lostAt: 0, doubt: 0, gap: 0, away: false,
+    Object.assign(this, { S: null, room: null, mode: null, code: '', key: '', at: null, joined: false, finding: false, looking: false, catching: false, trouble: null, tryout: false, clock: new Clock(), bots: [], box: new Map(), n: 0, sent: {}, lastHeard: 0, alive: 0, lostAt: 0, doubt: 0, gap: 0, away: false,
       notes: new Map(), note: null, said: {}, ink: { key: '', ops: [] }, inkNo: 0, behind: 0, wants: new Map(), steady: new Map(), dirty: false, unsaved: false, flushed: 0, again: 0, minds: new Map(), me2: null, knocks: new Map(), half: new Half(), spare: new Spare(), was: '' });
   }
   /** Opens a room, with this phone as its master. */
@@ -94,21 +95,23 @@ export class Session {
     room.join(me); this.fetchQuiz(room); this.run(room);
   }
   /** Comes into a room, with the six digits or a whole invite link. */
-  join(me: Me, where: string | Ids) {
+  join(me: Me, where: string | Ids, looking = false) {
     const ids = typeof where === 'string' ? readInvite(where) ?? { code: where, key: '' } : where;
     const t = this.store.get<{ n: number; until: number }>('tries');
     if (!ids.key && t && t.until > Date.now()) { this.stop(); this.trouble = 'wait'; return this.changed(); }
-    this.begin('guest', me, ids); this.finding = !ids.key; if (ids.key) this.store.set('last', { ...ids, t: Date.now() });
+    this.begin('guest', me, ids); this.finding = !ids.key; this.looking = looking; if (ids.key && !looking) this.remember();
     if (this.finding) { this.me2 = knocker(); this.net!.listen(answerAt(doorOf(ids.code), this.me2.pub), b => this.answered(b)); }
     this.changed();
   }
+  /** Looks in at a room without sitting down: who's there, and whose night it is. `sit()` joins it. */
+  look(me: Me, where: string | Ids) { this.join(me, where, true); }
+  looking = false;
+  sit(me: Me) { if (!this.looking) return; this.self = { ...me }; this.looking = false; this.sent.hi = 0; if (this.at) { this.remember(); this.hello(); } this.changed(); }
+  private remember() { this.store.set('last', { code: this.code, key: this.key, t: Date.now(), by: this.master?.name }); }
   /** How long a phone with six wrong codes in a row still has to wait, in seconds. */
   get waitFor() { return Math.max(0, Math.ceil(((this.store.get<any>('tries')?.until ?? 0) - Date.now()) / 1000)); }
   /** The room this phone was in not long ago, if there is one. */
-  get before(): (Ids & { t: number; host?: boolean }) | null {
-    const h = this.store.get<any>('host'), l = this.store.get<any>('last'), ok = (x: any) => x && Date.now() - x.t < LAST;
-    return ok(h) ? { code: h.code, key: h.key, t: h.t, host: true } : ok(l) && l.key ? l : null;
-  }
+  get before(): Before | null { return before(this.store); }
   /** Back to it, in the same seat. */
   back(me: Me) {
     const b = this.before, h = b?.host && this.store.get<any>('host'); if (!b) return false;
@@ -120,8 +123,16 @@ export class Session {
   practise(me: Me, crowd = 5, set?: (room: any, bots: { id: string; name: string }[]) => void) {
     this.begin('demo', me, { code: '', key: '' }); this.clock.keep();
     const room = new Room({ ...this.opts(), hostId: me.id }); room.pace = 'normal'; room.test = true; room.join(me);
-    this.bots = shuffle(NAMES).slice(0, crowd).map((name: string) => ({ id: 'bot' + uid(), name })); this.bots.forEach(b => room.join(b as any));
+    this.bots = shuffle(NAMES).slice(0, crowd).map((name: string) => ({ id: BOT + uid(), name })); this.bots.forEach(b => room.join(b as any));
     set?.(room, this.bots); this.run(room);
+  }
+  /** Pretend players in a real room, so a few people can try a game that needs more. While any are here nothing counts. */
+  pretend(n: number) {
+    const r = this.room; if (!r) return;
+    while (this.bots.length > n) { const b = this.bots.pop()!; r.remove(b.id); delete r.gone[b.id]; }
+    const free = shuffle(NAMES).filter((x: string) => !r.players.some((p: any) => p.name === x));
+    while (this.bots.length < n) { const b = { id: BOT + uid(), name: free.pop()! }; if (r.join(b) !== 'ok') break; this.bots.push(b); }
+    r.test = this.mode === 'demo' || this.bots.length > 0; r.touch();
   }
   private opts() { return { now: this.now, used: this.store.get<any>('used') ?? {} }; }
   /** Leaves for good. If this phone was the master's, the steadiest other phone takes over, with everything as it is. */
@@ -162,7 +173,7 @@ export class Session {
   private answered(b: Uint8Array) {
     if (!this.finding || !this.me2) return; const key = readAnswer(this.me2.own, this.me2.pub, b); if (!key) return;
     this.net!.unlisten(answerAt(doorOf(this.code), this.me2.pub)); this.finding = false; this.me2 = null; this.store.set('tries', null);
-    this.store.set('last', { code: this.code, key, t: Date.now() }); this.enter(key); this.hello(); this.changed();
+    this.enter(key); if (!this.looking) this.remember(); this.hello(); this.changed();
   }
   private noRoom() {
     const heard = this.net!.up > 0, t = this.store.get<any>('tries'), n = (t?.n ?? 0) + 1; this.stop();
@@ -176,6 +187,7 @@ export class Session {
 
   private run(room: any) {
     if (this.mode === 'host') { this.store.set('hostTab', this.tab); this.sole = true; }
+    this.bots = room.players.filter((p: any) => p.id.startsWith(BOT)).map(({ id, name }: any) => ({ id, name })); for (const b of this.bots) room.hear(b.id);
     this.room = room; this.joined = true; this.half.drop(); this.catching = false; if (this.at) this.net!.listen(this.at.base + '/h', b => this.open(b, 'h'));
     room.onchange = () => { this.take(room.pub()); this.dirty = true; };
     // A drawing goes out stroke by stroke, straight away. Anything a phone misses it asks for again.
@@ -211,8 +223,8 @@ export class Session {
     if (s.g?.id !== 'baby') for (const p of had) if (!s.baby?.pics.includes(p) && p !== my?.p) pics.drop(p);
     this.changed();
   }
-  private hello() { this.send('h', { k: 'join', ...this.self }); }
-  private look(ms: number) { if (this.every('look', ms)) this.send('h', { k: 'look', id: this.me }); }
+  private hello() { this.send('h', this.looking ? { k: 'look', id: this.me } : { k: 'join', ...this.self }); }
+  private peer(ms: number) { if (this.every('look', ms)) this.send('h', { k: 'look', id: this.me }); }
   private hi() { if (this.S) this.send('h', { k: 'hi', id: this.me, seq: this.S.seq, epoch: this.S.epoch }); }
   private ping() { this.send('h', { k: 'ping', id: this.me, t0: mono() }); }
 
@@ -222,11 +234,12 @@ export class Session {
     if (m.k === 'st' && Array.isArray(m.s?.players) && newer(m.s, this.S)) {
       if (this.S && m.s.epoch !== this.S.epoch) this.clock.again();
       this.lastHeard = t; this.clock.guess(m.t); this.catching = false; this.behind = 0; this.take(m.s);
+      if (this.looking) return;
       if (this.S!.players.some(p => p.id === this.me)) { if (!this.joined) { this.joined = true; this.changed(); } this.trouble = null; } else this.hello();
     } else if (m.k === 'hb') {
       if (this.S && m.epoch < this.S.epoch) return;
       this.lastHeard = t; this.clock.guess(m.t); this.inkNo = m.no ?? 0;
-      if (!this.S || m.epoch !== this.S.epoch || m.seq > this.S.seq) { this.behind = t; this.look(350); } else if (this.catching) { this.catching = false; this.changed(); }
+      if (!this.S || m.epoch !== this.S.epoch || m.seq > this.S.seq) { this.behind = t; this.peer(350); } else if (this.catching) { this.catching = false; this.changed(); }
     } else if (m.k === 'end') { if (!this.S || m.epoch >= this.S.epoch) { this.store.set('last', null); this.stop(); this.trouble = 'ended'; this.changed(); } }
     else if (m.k === 'ink' && Array.isArray(m.ops)) { if (this.ink.key !== m.r) this.ink = { key: m.r, ops: [] }; m.ops.forEach((o: any, k: number) => { if (o && m.i + k < 1000) this.ink.ops[m.i + k] = o; }); this.changed(); }
     else if (m.k === 'pic') { if (this.pictures().includes(m.p) && !pics.get(m.p)) pics.put(m.p, m.c, this.S!.players.some(p => p.ph === m.p)); }
@@ -352,13 +365,13 @@ export class Session {
     if (this.finding) { if (t - this.began > KNOCKS) return this.noRoom(); if (this.net!.up && this.every('knock', 1000)) this.net!.send(doorOf(this.code), knock(this.me2!.pub)); return; }
     if (this.room) return this.hostPulse(t);
     for (const b of this.box.values()) if (t - b.at > 1000) { b.at = t; this.send('h', b.msg); }
-    if (this.joined && this.S) { if (this.every('hi', 4000)) this.hi(); } else if (this.every('hi', 1000)) this.hello();
+    if (this.joined && this.S) { if (this.every('hi', 4000)) this.hi(); if (this.every('last', 60000)) this.remember(); } else if (this.every('hi', this.looking && this.S ? 6000 : 1000)) this.hello();
     if (this.every('ping', this.clock.list.length < 5 ? 250 : 20000)) this.ping();
     if (this.catching && t - this.began > 2000) { this.catching = false; this.changed(); }
     if (!this.S) return;
     // A private note, or a piece of the drawing, got lost on the way: ask again.
-    const g = this.S.g; if (!g?.lost) this.lostAt = t; else if (t - this.lostAt > 400) this.look(700);
-    if (this.behind && t - this.behind > 250) this.look(350);
+    const g = this.S.g; if (!g?.lost) this.lostAt = t; else if (t - this.lostAt > 400) this.peer(700);
+    if (this.behind && t - this.behind > 250) this.peer(350);
     if (g?.id === 'sketch' && (g.step === 'sketch' || g.step === 'reveal')) { const ops = this.ops, hole = ops.findIndex(o => !o), from = hole < 0 ? ops.length : hole; if ((hole >= 0 || from < Math.max(g.no ?? 0, this.inkNo)) && this.every('ops', 800)) this.send('h', { k: 'ops', id: this.me, from }); }
     this.babySit();
     const gone = pics.missing(this.pictures()).filter(p => p !== this.self.ph);       // fetched ahead of time, the one on screen first
@@ -372,7 +385,7 @@ export class Session {
     if (this.every('tab', 1000) && this.ousted()) return;
     // Just back from being away: someone may have taken over, so ask and listen before carrying on.
     if (this.doubt) { if (!this.net?.up && t - this.doubt < 6000) { this.doubt = Math.max(this.doubt, t + 800); return; } if (t < this.doubt) return; this.doubt = 0; const ms = this.gap; this.gap = 0; if (ms > 0) room.slept(ms); this.dirty = true; }
-    if (this.mode === 'demo') this.play(t);
+    if (this.bots.length) this.play(t);
     room.tick(); if (!this.room) return;
     this.carry();
     if (this.every('rank', 1000)) { this.rank(); if (this.net) room.G ? this.spare.beat(room.parts(), room.next, (id, m) => this.send('p/' + id, m)) : this.spare.stop(); }

@@ -1,7 +1,7 @@
 // Words of the gallery and its sample screens. Made-up people and places. A game's words.ts has the same shape: `en`, and `ar` with the same names.
 export const en = {
   'title': 'Every piece', 'about': 'Change these and everything below changes at once.', 'lounges': 'Four lounges',
-  'samples': 'Screens made from the pieces', 's.home': 'Home', 's.wait': 'Waiting room', 's.game': 'In a game', 's.lounge': 'Your lounge', 's.sub': 'A sample. Nothing in it is connected yet.',
+ 
   'text': 'Text', 'hero': 'Game night', 'ask': 'Which of these cities is the furthest north?', 'h1': 'A screen’s name', 'h2': 'A heading', 'h3': 'A row’s title', 'body': 'Ordinary words, for anything that takes a sentence or two to say.', 'meta': 'The smallest words in the app',
   'now': 'What to do now', 'bar': 'Top bar', 'btn': 'Buttons', 'main': 'The main one', 'quiet': 'A quiet one', 'danger': 'Close the room', 'big': 'For a hurry', 'off': 'Not yet', 'why': 'It needs two people', 'slow': 'Takes two seconds', 'small': 'A short one',
   'rows': 'Cards and rows', 'row1': 'Language and light', 'row2': 'Sounds', 'row2s': 'And the taps you can feel', 'row3': 'Bigger words', 'row4': 'Saved photo',
@@ -17,7 +17,7 @@ export const en = {
 };
 export const ar: Record<keyof typeof en, (typeof en)[keyof typeof en] | { one: string; two?: string; few?: string; many?: string; other: string }> = {
   'title': 'كل القطع', 'about': 'غيّر هذه فيتغيّر كل ما تحتها فوراً.', 'lounges': 'أربعة مجالس',
-  'samples': 'شاشات مصنوعة من القطع', 's.home': 'الرئيسية', 's.wait': 'غرفة الانتظار', 's.game': 'أثناء اللعب', 's.lounge': 'مجلسك', 's.sub': 'مجرد مثال، لا شيء فيه يعمل بعد.',
+ 
   'text': 'الكلمات', 'hero': 'ليلة ألعاب', 'ask': 'أي هذه المدن تقع في أقصى الشمال؟', 'h1': 'اسم الشاشة', 'h2': 'عنوان', 'h3': 'عنوان سطر', 'body': 'كلام عادي، لكل ما يحتاج جملة أو جملتين.', 'meta': 'أصغر الكلمات في التطبيق',
   'now': 'ما المطلوب الآن', 'bar': 'الشريط العلوي', 'btn': 'الأزرار', 'main': 'الزر الأساسي', 'quiet': 'زر هادئ', 'danger': 'إغلاق الغرفة', 'big': 'للسرعة', 'off': 'ليس بعد', 'why': 'يحتاج إلى شخصين', 'slow': 'يستغرق ثانيتين', 'small': 'زر قصير',
   'rows': 'البطاقات والأسطر', 'row1': 'اللغة والإضاءة', 'row2': 'الأصوات', 'row2s': 'والنقرات التي تحس بها', 'row3': 'كلمات أكبر', 'row4': 'الصورة المحفوظة',

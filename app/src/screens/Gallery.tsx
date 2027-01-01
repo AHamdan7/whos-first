@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { Board, BottomBar, Btn, Card, CardBack, CardFront, Chip, Chips, Empty, Face, Faces, Field, Icon, Mark, Name, Now, Peek, RoomPicture, Round, Row, Say, Screen, Seg, Sheet, Sign, space, toast, Toggle, TopBar, useLounge, useTheme } from '../ui';
+import { Board, BottomBar, Btn, Card, CardBack, CardFront, Chip, Chips, Empty, Face, Faces, Field, Icon, Mark, Name, Now, Peek, RoomPicture, Round, Row, Say, Screen, Seg, Sheet, Sign, space, toast, Toggle, TopBar, useLounge, useTheme, type Person } from '../ui';
 import { closesFirst } from '../ui/back';
 import { ICONS } from '../ui/Icon';
 import { justParts, type Light, type Lounge } from '../ui/prefs';
@@ -8,17 +8,21 @@ import { Look } from '../ui/theme';
 import { LOUNGES } from '../ui/theme/colours.js';
 import { setLang, useT, type Lang } from '../words';
 import * as words from './gallery.words';
-import { PEOPLE, SampleScreen, type Sample } from './Samples';
 import { useScreen } from './useScreen';
 
+const TryLane = lazy(() => import('./TryLane'));       // a try of the drawing engine, until task 19
 const four = (['layali', 'classic', 'desert', 'smoke'] as const).map(k => ({ k, parts: justParts(LOUNGES.find(l => l.k === k) as unknown as Lounge) }));
-const SAMPLES: Sample[] = ['home', 'wait', 'game', 'lounge'];
+/** Made-up people. One has a name as long as names may be, one writes in Arabic, and two have no picture. */
+const PEOPLE: (Person & { id: string })[] = [
+  { id: 'a', name: 'Yara', av: 201 }, { id: 'b', name: 'Karim', av: 203 }, { id: 'c', name: 'سلمى', av: 204 }, { id: 'd', name: 'Abdulrahman Aziz', av: 200 },
+  { id: 'e', name: 'Farah', av: 202 }, { id: 'f', name: 'Omar' }, { id: 'g', name: 'Noor', av: 205 }, { id: 'h', name: 'زياد' },
+];
 
-/** Every shared piece in every state, and four screens made from them. Look here before making anything new, and add to it when you do. */
+/** Every shared piece in every state. Look here before making anything new, and add to it when you do. */
 export default function Gallery() {
-  const { back } = useScreen(), { t, L } = useT(words), { light, name, set, setLight } = useLounge(), [sample, show] = useState<Sample | null>(null);
-  useEffect(() => sample ? closesFirst(() => show(null)) : undefined, [sample]);
-  if (sample) return <SampleScreen k={sample} back={() => show(null)} />;
+  const { back } = useScreen(), { t, L } = useT(words), { light, name, set, setLight } = useLounge(), [lane, show] = useState(false);
+  useEffect(() => lane ? closesFirst(() => show(false)) : undefined, [lane]);
+  if (lane) return <Suspense fallback={null}><TryLane back={() => show(false)} /></Suspense>;
   return (
     <Screen title={t('title')} onBack={back} glow>
       <Card>
@@ -28,8 +32,8 @@ export default function Gallery() {
         <Say kind="h3">{t('lounges')}</Say>
         <Chips>{four.map(l => <Chip key={l.k} on={name === l.k} onPress={() => set(l.parts)}>{t(`ready.${l.k}`)}</Chip>)}</Chips>
       </Card>
-      <Part title={t('samples')}><Card rows>{SAMPLES.map(k => <Row key={k} title={t(`s.${k}`)} sub={t('s.sub')} more onPress={() => show(k)} />)}</Card></Part>
       <Words /><Nows /><Buttons /><Lists /><Writing /><People /><Extras /><Drawings />
+      <Btn kind="quiet" onPress={() => show(true)}>Roll a ball</Btn>
     </Screen>
   );
 }

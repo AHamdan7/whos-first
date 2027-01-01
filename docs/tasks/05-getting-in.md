@@ -1,6 +1,6 @@
 # 05 Getting in, and the lobby
 
-**State:** To do · **Needs:** 03, 04 · **You own:** `app/src/screens/Home*`, `Join*`, `Me*`, `Lobby*`
+**State:** Done, 1 January 2027 · **Needs:** 03, 04 · **You own:** `app/src/screens/Home*`, `Join*`, `Me*`, `Lobby*`
 
 ## Goal
 Anyone, of any age, gets from a WhatsApp message to sitting in the room in two taps, and can always tell that it worked.
@@ -23,14 +23,20 @@ Joining was the easiest part but could be a lot clearer. The lobby mixed invitin
 10. The invite message, in the sender's language, 3 lines: what it is, the link, the code.
 
 ## Done when
-- [ ] From link to lobby: 2 taps new, 1 tap returning. Counted in a test
-- [ ] Everything on these screens is usable with one thumb at 320 wide and with the largest text
-- [ ] Wrong code, room ended, room full, no signal, name taken: each has its own message and a way on
-- [ ] A player's lobby has at most three things to look at
-- [ ] 15 people fit without scrolling at 390
+- [x] From link to lobby: 2 taps new, 1 tap returning. Counted in a test
+- [x] Everything on these screens is usable with one thumb at 320 wide and with the largest text
+- [x] Wrong code, room ended, room full, no signal, name taken: each has its own message and a way on
+- [x] A player's lobby has at most three things to look at
+- [x] 15 people fit without scrolling at 390
 
 ## What was built
-*Filled in by whoever does this task.*
+- `Home.tsx` (in the first download) → `useScreen().go('inside', ask)`. `Inside.tsx` is everything from the door on: `JoinCode`, `JoinDoor`, `JoinScan` (app only), `JoinTrouble`, then the room itself. `Profile.tsx` has the plain profile and the empty rankings.
+- In the room: `Lobby.tsx`, `RoomPeople` (the grid), `RoomLine` (trouble with the connection, one line, shown only when there is some), and `RoomSheets` (the menu and everything it opens, for the lobby and for games).
+- `src/net/me.ts` is who I am (`me()`, `setMe()`, `useMe()`), and `src/net/before.ts` the room we were in.
+- Going in: `session.look()` shows whose night it is before sitting down, `session.sit()` joins. A refresh or a closed app within 30 minutes goes straight back to the seat; after that Home offers it.
+- "Back" in a room never leaves: `holdBack` asks. After leaving, the invite is out of the address.
+- Added: "Play on your own", `session.pretend(n)` (pretend players in a real room; nothing counts while they're there), Arabic digits in the code, and "someone here is called that too".
+- Differs: hearts on games come with the shelf (06). Selfie and photo come in 07. The scanner was not tried on a real phone.
 
 ## Notes from earlier tasks
 - From 01: the name is **Layali**; use it in the invite message and on Home. Home has the room picture at the top (LOOK.md, `room`). Waiting-room layout as in the Waiting room screen of `docs/look/page/`.

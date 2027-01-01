@@ -1,11 +1,12 @@
 // npm run check: types, every test that needs no browser, and a look for anything private. All at once, under a minute.
 // A new test only has to be called something.test.mjs, anywhere in test/ or src/.
-import { globSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { APP, run, say } from './lib.mjs';
 const files = globSync('{test,src}/**/*.test.mjs', { cwd: APP }).sort();
 const jobs = {
   types: () => run('npx', ['tsc', '--noEmit']),
-  tests: async () => { const out = await run('node', ['--test', '--test-force-exit', '--test-reporter=spec', '--experimental-strip-types', '--disable-warning=ExperimentalWarning', ...files]); return `${out.match(/^(?:#|ℹ) pass (\d+)/m)?.[1]} passed`; },
+  tests: async () => { const out = await run('node', ['--test', '--test-timeout=40000', '--test-reporter=spec', '--experimental-strip-types', '--disable-warning=ExperimentalWarning', ...files]); const n = +out.match(/^(?:#|ℹ) pass (\d+)/m)?.[1], had = files.reduce((n, f) => n + (readFileSync(path.join(APP, f), 'utf8').match(/(^|[;)] )test\(/gm)?.length ?? 0), 0); if (!(n >= had)) throw new Error(`Only ${n} tests ran, and the files have at least ${had}`); return `${n} passed`; },
   private: () => run('node', ['tools/private.mjs']),
 };
 let bad = 0; const from = Date.now();

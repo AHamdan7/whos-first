@@ -28,6 +28,11 @@ export function Btn({ children, onPress, kind = 'main', icon, big, fit, off, why
   );
 }
 
+/** Words to tap, for what's there but shouldn't draw the eye. Never the thing to do now. */
+export function Link({ children, icon, onPress, tone = 'acc', center }: { children: string; icon?: IconName; onPress?(): unknown; tone?: 'acc' | 'bad' | 'mut'; center?: boolean }) {
+  return <Press onPress={onPress} style={{ alignSelf: center ? 'center' : 'flex-start' }} look={{ minHeight: size.tap, minWidth: size.tap, flexDirection: 'row', alignItems: 'center', gap: space.small, paddingVertical: space.small }}>{icon && <Icon name={icon} size={18} tone={tone} />}<Say bold tone={tone} style={{ flexShrink: 1 }}>{children}</Say></Press>;
+}
+
 /** A round button with only a drawing: back, close, menu, share. `label` is read aloud, so it's required. */
 export function Round({ icon, label, onPress, plain, again, off }: { icon: IconName; label: string; onPress?(): unknown; plain?: boolean; again?: boolean; off?: boolean }) {
   const { color: c } = useTheme();

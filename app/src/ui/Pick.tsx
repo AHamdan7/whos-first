@@ -1,5 +1,6 @@
 import { ScrollView, View } from 'react-native';
 import { useT } from '../words';
+import { Round } from './Btn';
 import { Ease } from './Ease';
 import { Icon, type IconName } from './Icon';
 import { Press } from './Press';
@@ -37,6 +38,15 @@ export function Chip({ children, on, onPress, icon, many }: { children: string; 
 export function Chips({ children, slide }: { children: React.ReactNode; slide?: boolean }) {
   if (!slide) return <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.small }}>{children}</View>;
   return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.side, flexGrow: 0 }} contentContainerStyle={{ gap: space.small, paddingHorizontal: space.side }}>{children}</ScrollView>;
+}
+
+/** A small number with minus and plus. `less` and `plus` are read aloud. */
+export function Stepper({ n, min = 0, max, onChange, less, plus }: { n: number; min?: number; max: number; onChange(n: number): void; less: string; plus: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+      <Round again icon="minus" label={less} off={n <= min} onPress={() => onChange(n - 1)} /><View style={{ minWidth: 30 }}><Say kind="h3" num center most={1.2}>{n}</Say></View><Round again icon="plus" label={plus} off={n >= max} onPress={() => onChange(n + 1)} />
+    </View>
+  );
 }
 
 /** A setting that's on or off. It works at once: never ask for "Save" as well. */

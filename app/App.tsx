@@ -5,19 +5,20 @@ import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { store } from './src/net/store';
 import { testing } from './src/net/where';
-import { First } from './src/screens/First';
+import { Home, useAhead } from './src/screens/Home';
 import { Screens, useScreen } from './src/screens/useScreen';
 import { Root } from './src/ui/Edge';
 import { usePage } from './src/ui/page';
 import { useTheme } from './src/ui/theme';
 import { FONTS } from './src/ui/theme/fonts';
+import { Screen } from './src/ui/Screen';
 import { Toasts } from './src/ui/Toast';
 import { Way } from './src/ui/Way';
 import { useT } from './src/words';
 
-const TryLane = lazy(() => import('./src/screens/TryLane')), Gallery = lazy(() => import('./src/screens/Gallery'));
+const Inside = lazy(() => import('./src/screens/Inside')), Profile = lazy(() => import('./src/screens/Profile')), Rankings = lazy(() => import('./src/screens/Profile').then(m => ({ default: m.Rankings }))), Gallery = lazy(() => import('./src/screens/Gallery'));
 const web = Platform.OS === 'web';
-if (testing) import('./src/net');      // pretend phones are driven straight through it
+if (testing) import('./src/screens/Inside');      // pretend phones are driven straight through the session in it. Never import('./src/net') by itself: what two late parts share moves into the first download
 
 export default function App() {
   const [letters, failed] = useFonts(FONTS), [read, setRead] = useState(web), { color, dark } = useTheme(), { L } = useT();
@@ -36,5 +37,6 @@ export default function App() {
 
 function Place() {
   const { at } = useScreen();
-  return at === 'home' ? <First /> : <Suspense fallback={null}>{at === 'lane' ? <TryLane /> : at === 'gallery' ? <Gallery /> : <First />}</Suspense>;
+  useAhead(() => { import('./src/screens/Inside').then(() => import('./src/screens/Profile')).catch(() => {}); });       // so that joining is instant
+  return at === 'home' ? <Home /> : <Suspense fallback={<Screen glow>{null}</Screen>}>{at === 'inside' ? <Inside /> : at === 'profile' ? <Profile /> : at === 'rankings' ? <Rankings /> : <Gallery />}</Suspense>;
 }

@@ -1,5 +1,7 @@
 // Every shared piece: both languages, both lights (the phones differ), and the largest text. `?gallery` opens it straight away.
-import { lang as speak, title } from './samples.mjs';
+import { set } from '../help/room.mjs';
+const speak = (L, large) => set({ L, large });
+export const title = (p, L) => p.getByText(L === 'en' ? 'Every piece' : 'كل القطع', { exact: true });
 const TALL = 7200, CUT = 1800;
 export default async function ({ open, ok, width, dark }) {
   const h = width === 320 ? 568 : 844, kinds = [['en', 0], ['ar', 0], ...(dark ? [['en', 1], ['ar', 1]] : [])];
@@ -22,6 +24,6 @@ export default async function ({ open, ok, width, dark }) {
   const sounds = p.getByRole('switch').first(), was = await sounds.getAttribute('aria-checked'); await sounds.click(); ok('a switch switches', await sounds.getAttribute('aria-checked') !== was);
   const peek = p.getByLabel('Hold to see it in Arabic'), other = p.getByText('رياضة تلعبها بقدميك'); await peek.scrollIntoViewIfNeeded(); await peek.hover(); await p.mouse.down(); await other.waitFor(); await p.waitForTimeout(500); await p.mouse.up(); await other.waitFor({ state: 'detached', timeout: 1000 }); ok('holding shows the other language, letting go puts it back', true);
   await peek.click(); await p.waitForTimeout(1000); ok('a quick tap shows it for a moment', await other.isVisible());
-  await p.getByText('Open a sheet').click(); await p.getByText('Stay').click(); await p.getByText('Stay').waitFor({ state: 'detached' }); await p.goBack(); await p.getByText('Roll a ball').waitFor(); ok('after closing a sheet with its button, “back” leaves the page', true);
+  await p.getByText('Open a sheet').click(); await p.getByText('Stay').click(); await p.getByText('Stay').waitFor({ state: 'detached' }); await p.goBack(); await p.getByText('Host a night').waitFor(); ok('after closing a sheet with its button, “back” leaves the page', true);
   const calm = await open('?gallery', ...speak('ar', 0)); await calm.p.emulateMedia({ reducedMotion: 'reduce' }); await title(calm.p, 'ar').waitFor(); await calm.p.getByText('افتح اللوحة').click(); await calm.p.getByText('البقاء', { exact: true }).waitFor(); ok('works with less movement', true);
 }

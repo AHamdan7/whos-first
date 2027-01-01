@@ -90,6 +90,7 @@ type GameProps = {
 | `Now` | **The one line that says what to do.** `state`: `'do'` (your move, lit), `'wait'`, `'watch'`. `who`: the people we wait for. Always directly under the top bar. 40 letters at most |
 | `TopBar` | Game name, round, time left (`clock={{ end, dur, paused, left }}`, and `now` for the room's clock), and the menu. The room draws it, not the game |
 | `Btn`, `Round` | `kind`: main (one a screen), quiet, danger. `big` for use in a hurry, `off` with `why`. If `onPress` returns a promise it waits for it. `Round` has only a drawing, and a `label` to read aloud |
+| `Link`, `Stepper`, `QR` (from `src/ui/QR`) | Quiet words to tap; a small number with minus and plus; the square to scan |
 | `Press` | What all of them are made of: gives a little, and can't be pressed twice by accident |
 | `Card`, `Row`, `Seg`, `Chip` in `Chips`, `Toggle`, `Field` (`code` for digits), `Sheet`, `toast('Copied', 'tick')`, `Empty` | As in the owner's other apps |
 | `Face` | A person's picture: portrait or photo. `size`, `ring` (their colour), `away`, `badge` |
@@ -141,7 +142,7 @@ type SceneProps = {
 ## 6. Connection (`src/net`, built in task 04)
 Import from `src/net` only in screens that are fetched with `lazy()`, never on the first screen (it's 35 KB).
 - **`session`** (one on each phone), and in React `useSession()`, which draws again when anything changes. Who I am is `Me = { id, name, av, ph? }`.
-- **Coming in:** `create(me)`; `join(me, code or link)`; `back(me)`, to the room in `before` (`{ code, key, t, host? }`, or null after 6 hours); `practise(me, n, room => …)`. `finding` is true while a code is being tried, `joined` once we're in the list, `trouble` says why not: `'none' | 'signal' | 'full' | 'out' | 'ended' | 'wait' | 'twin'`; `waitFor` seconds; `clear()`.
+- **Coming in:** `create(me)`; `join(me, code or link)`; `back(me)`, to the room in `before` (`{ code, key, t, host? }`, or null after 6 hours); `practise(me, n, room => …)`. `look(me, where)` only looks in, and `sit(me)` then joins. `pretend(n)` adds pretend players to a real room. `finding` is true while a code is being tried, `joined` once we're in the list, `trouble` says why not: `'none' | 'signal' | 'full' | 'out' | 'ended' | 'wait' | 'twin'`; `waitFor` seconds; `clear()`.
 - **In a room:** `S`, `me` (my id), `self`, `role`, `mine`, `master` (a player), `isMaster`, `code`, `link`, `now()`, `status` (`'on' | 'weak' | 'off'`), `catching` (just back, for 2 seconds at most), `quiet` (the master's phone: 0, 1 quiet, 2 offer `takeOver()`), `act(a, slot?)`, `react(k)` and `onReact({ id, k })`, `update({ name, av, ph })`, `leave()`.
 - **For the master:** `room` (only on that phone: `room.start(id, cfg)`, `pause()`, `more()`, `skip()`, `finishGame()`, `finish()`, `again()`, `lock`, `pace`, `setTeams()`, `letBack(id)`; after setting a field call `room.touch()`), `kick(id)`, `crown(id)`, `end()`. `S.owner` opened the room, and can `askCrown()` to have it back.
 - **If the master's phone goes,** someone else carries on after 8 seconds with everything as it was. For a game it's only a new `tok`: key a screen on `round + step`, not on `tok`, or it starts again.
