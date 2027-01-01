@@ -61,3 +61,5 @@ Everyone plays **at once**, each on their own phone, on the same course. About t
 - From 05 (1 January 2027): `TryLane` is now opened from the bottom of the gallery, and `test/shots/away.mjs` uses it.
 - From 09 (1 January 2027): `rolling()` gives back a function that stops the sound.
 - From 06 (1 January 2027): A sport uses `load: () => import('./Screen')` in place of `Screen`; the room calls `loadStage()` first, shows "Getting the game ready", and keeps trying on a poor line. All sports must be in ONE late part: import them from one file, or what they share goes into the first download.
+- From 15 (1 January 2027): Export every scene drawn with Skia from `src/stage/all.ts` and fetch it with `loadStage().then(() => import('../stage/all'))`. A second late part with Skia in it doubles the first download. `TryLane.tsx` shows how.
+- From 16 (1 January 2027): `src/rules/tilt.js` shows how to test a movement with made-up ones.

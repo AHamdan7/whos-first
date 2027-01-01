@@ -28,7 +28,7 @@ import { cups } from './games/cups.js';
 import { bounce } from './games/bounce.js';
 
 export { cleanQuiz, onlyVotes, TIMES } from './games/family.js';
-export { FOODS, oddGrid } from './games/odd.js';
+export { oddGrid } from './games/odd.js';
 
 const ALL = {
   letters, family, words, cards, sketch, baby, quiz, proverb, forecast, draw, count, odd, blink, buzz,

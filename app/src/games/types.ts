@@ -8,7 +8,7 @@ export type Cfg = Record<string, any>;
 export type GameProps = {
   S: RoomState & { g: GameState }; g: GameState; dark: boolean; me: string; role: 'player' | 'watcher'; mine: any; /** Is this the master's phone? */ boss: boolean;
   /** Sends a move, and keeps sending until the master has it. A newer one with the same `slot` replaces it. */ act(a: object, slot?: string): void;
-  /** The room's clock, the same on every phone. */ now(): number;
+  /** The room's clock, the same on every phone. */ now(): number; /** About how many ms that may be out on this phone: for a race. */ out(): number;
   /** Which of several things someone is looking at, for a game with `see`. */ look?: number | null; setLook?(n: number | null): void;
 };
 export type Book = Record<'name' | 'line' | 'how1' | 'how2' | 'how3', Phrase> & Record<string, Phrase>;
@@ -19,6 +19,7 @@ export type Game = {
   /** Up to three small moving pictures, each with a line of eight words or fewer (`how1` to `how3`). */ how: ComponentType[];
   /** The settings it starts with, and up to four rows to change them. Kept on the master's phone. */ cfg?: Cfg; Options?: ComponentType<{ cfg: Cfg; set(c: Cfg): void }>;
   /** Something to do beforehand, shown in the lobby and the results: adding a baby photo. */ Lobby?: ComponentType;
+  /** Something to look at afterwards, under the results: the drawings. */ After?: ComponentType;
   /** More on its page for whoever is hosting: where its questions come from. `close` closes the page. */ Extra?: ComponentType<{ close(): void }>;
   /** Why it can't be started yet, as the name of one of its phrases: no quiz, too few photos. */ not?(S: RoomState): string | null;
   /** Drawn here at once, or fetched when needed (sports, which wait for the drawing engine). */ Screen?: ComponentType<GameProps>; load?(): Promise<{ default: ComponentType<GameProps> }>;

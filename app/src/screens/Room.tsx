@@ -23,7 +23,7 @@ export function Room({ open }: { open(at: Open): void }) {
 
 function Playing({ game, menu, extra }: { game: Game; menu(): void; extra?: ReactNode }) {
   const s = useSession(), S = s.S!, [look, setLook] = useState<number | null>(null), g = game.see ? game.see(S.g!, s.me, look) : S.g!, { t } = useT(words), { t: n } = useT(game.words), { dark } = useTheme(), Play = useMemo(() => game.Screen ?? late(game), [game]), me = s.me;
-  const props: GameProps = { S: S as GameProps['S'], g, dark, me, role: s.role, mine: s.mine, boss: s.isMaster, act: (a, slot) => s.act(a, slot), now: s.now, look, setLook }, key = `${g.tok.split('.')[1]}.${game.keep ? game.keep(g) : g.round + g.step}`;
+  const props: GameProps = { S: S as GameProps['S'], g, dark, me, role: s.role, mine: s.mine, boss: s.isMaster, act: (a, slot) => s.act(a, slot), now: s.now, out: () => s.clock.err, look, setLook }, key = `${g.tok.split('.')[1]}.${game.keep ? game.keep(g) : g.round + g.step}`;
   useTicks(g, game.due ? game.due(g, s.me) : !g.got.includes(s.me));
   return (
     <Screen tone="room" glow={!game.table} behind={game.table ? <TableFloor /> : undefined}>

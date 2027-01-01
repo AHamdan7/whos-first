@@ -33,3 +33,6 @@ Fix everything serious, then repeat the part that found it. List what's left, ho
 - From 10 (1 January 2027): Cards: play one whole game by hand on two real phones, one of them watching. Check the sounds together with the cards landing.
 - From 11 (1 January 2027): `npm run sim -- tables` takes about 50 seconds: a whole tournament on 15 phones. `gone` and `lose` measure time, so run them on their own.
 - From 12 (1 January 2027): Ask the owner to have the sayings read by someone older who grew up in Lebanon.
+- From 15 (1 January 2027): Run `npm run sim -- pen` by itself: it measures time. `baby-web` proves the photos are gone from every phone.
+- From 15 (1 January 2027): Arabic to read over: `src/games/{sketch,draw,baby}/words.ts` and the prompts in `src/rules/content/draw.js`.
+- From 17 (1 January 2027): `npm run sim -- acting` and `npm run shots -- huge` are part of the full check.

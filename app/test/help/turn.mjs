@@ -1,0 +1,2 @@
+/** For Charades and Forehead: whose turn it is, and who helps, as a test wants it. Goes in `before`. `did`: what has already been done by the time it's looked at. */
+export const turnOf = (up, help) => `r => { const ask = r.ask.bind(r); r.ask = (...a) => { const y = ask(...a), l = r.logic, e = l.enter; l.enter = (G, step, env) => { const out = e.call(l, G, step, env); if (step === 'ready') { G.up = '${up}'; if ('help' in G) G.help = '${help ?? 'c2'}'; } return out; }; return y; }; }`;

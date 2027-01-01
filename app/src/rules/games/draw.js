@@ -3,17 +3,18 @@ import { add, tally, any, deal } from '../rules.js';
 import { DRAW } from '../content/draw.js';
 
 // Drawings travel as short lists of whole numbers from 0 to 100, so fifteen of them still fit in one small message.
+// A list with an odd length begins with its colour, from 0 to 9.
 function tidy(strokes) {
   let left = 420; const out = [];
   for (const s of Array.isArray(strokes) ? strokes.slice(0, 40) : []) {
     if (!Array.isArray(s) || left < 2) continue;
-    const pts = s.slice(0, left - left % 2).map(v => int(v, 0, 100, 0));
-    if (pts.length % 2) pts.pop();
-    if (pts.length) { out.push(pts); left -= pts.length; }
+    const ink = s.length % 2 ? [int(s[0], 0, 9, 0)] : [], pts = s.slice(ink.length, ink.length + left - left % 2).map(v => int(v, 0, 100, 0));
+    if (pts.length) { out.push([...ink, ...pts]); left -= pts.length; }
   }
   return out;
 }
 // A pretend player's blind drawing: the right parts, in slightly the wrong places.
+// It only knows three of them, so those are the ones that come when somebody tries it alone.
 function scribble(prompt, r) {
   const j = n => (r() - .5) * n, at = (dx, dy, ...pts) => pts.map((v, i) => Math.max(0, Math.min(100, Math.round(v + (i % 2 ? dy : dx) + j(3)))));
   const ring = (x, y, w, h = w) => { const s = [], a0 = r() * 6; for (let i = 0; i <= 16; i++) { const a = a0 + i / 15 * 6.3; s.push(x + Math.cos(a) * w, y + Math.sin(a) * h); } return at(j(9), j(9), ...s); };
@@ -28,7 +29,7 @@ export const draw = {
   late() {},          // joins at once: nothing to hand out
   played: (G, id) => G.art[id]?.length > 0,
   cap: 100, first: 'draw', paced: ['draw', 'vote'],
-  init(cfg, env) { const of = int(cfg.rounds, 1, 4, 2); return { of, list: Array.isArray(cfg.only) ? shuffle([0, 7, 11], env.rnd).slice(0, of) : deal('draw', DRAW, of, env) }; },
+  init(cfg, env) { const of = int(cfg.rounds, 1, 4, 2); return { of, list: Array.isArray(cfg.only) || env.easy ? shuffle([0, 7, 11], env.rnd).slice(0, of) : deal('draw', DRAW, of, env) }; },
   enter(G, step, env) {
     if (step === 'draw') { G.q = DRAW[G.list[G.round - 1]]; G.art = {}; G.vote = {}; G.show = []; return 40000; }
     if (step === 'hold') return 1600;
@@ -56,6 +57,8 @@ export const draw = {
     if (G.step === 'reveal') v.pics = G.show.map((id, i) => ({ s: G.art[id], id, n: G.votes[i] }));
     return v;
   },
+  // Which of them is your own, so you can't vote for it.
+  secret: (G, id) => G.step === 'vote' && G.show.includes(id) ? { i: G.show.indexOf(id) } : null,
   bot(G, id, env) {
     const r = env.rnd;
     if (G.step === 'draw') return { s: scribble(G.list[G.round - 1], r), fin: 1 };

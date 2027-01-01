@@ -6,7 +6,7 @@ import { store } from './store';
 // Photos of people, and pictures in quizzes. Each is a small JPEG, kept as text. A quiz's or a baby's picture has a key of its own, which
 // travels with its question, so phones can fetch everything early without anyone peeking. People's photos need no key: the room's lock is enough.
 // They go from phone to phone, never to a website or a database (D9).
-const have = new Map<string, string>(), shown = new Map<string, string>(), ears = new Set<() => void>(), IN = 'pic-';
+const have = new Map<string, string>(), shown = new Map<string, { key?: string; u: string }>(), ears = new Set<() => void>(), IN = 'pic-';
 export const okPic = (id: unknown): id is string => typeof id === 'string' && /^[0-9a-f]{16}$/.test(id);
 const tell = () => ears.forEach(f => f());
 
@@ -22,10 +22,10 @@ export const pics = {
   missing: (ids: (string | undefined | null)[]) => [...new Set(ids)].filter(id => okPic(id) && !pics.get(id)) as string[],
   /** An address an Image can show, or nothing while it's on its way. `key` for pictures that have one. */
   show(id?: string | null, key?: string): string | undefined {
-    if (!id) return undefined; const got = shown.get(id); if (got) return got;
+    if (!id) return undefined; const got = shown.get(id); if (got && got.key === key) return got.u;
     const c = pics.get(id); if (!c) return undefined;
     let b64 = c; if (key) { const k = from64(key), b = from64(c), o = k && b && open(k, b); if (!o) return undefined; b64 = to64(o); }
-    const u = 'data:image/jpeg;base64,' + b64; shown.set(id, u); return u;
+    const u = 'data:image/jpeg;base64,' + b64; shown.set(id, { key, u }); return u;
   },
   /** Takes a small JPEG (as base64) in, and gives the name it goes by. `locked` gives it a key of its own. */
   add(jpeg: string, locked = false): { p: string; pk?: string } | null {

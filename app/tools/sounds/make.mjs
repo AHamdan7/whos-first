@@ -32,8 +32,10 @@ const all = {
   net: () => brushed(.34, 3200, .8, (x, t) => Math.min(1, t / .012) * Math.exp(-t / .085) * (.62 + .38 * Math.sin(TAU * 31 * t) ** 2)),
   // Low, like a heavy ball on boards. It goes round without a seam: the end is mixed back into the beginning.
   roll: () => { const secs = 1.3, over = .2, raw = brushed(secs + over, 125, .5, (x, t) => .8 + .2 * Math.sin(TAU * t * 3 / secs)), low = brushed(secs + over, 420, 1.1, () => .22), o = blank(secs), n = Math.round(over * SR); for (let i = 0; i < o.length; i++) { const w = Math.min(1, i / n), at = j => raw[j] + low[j]; o[i] = at(i) * Math.sqrt(w) + (w < 1 ? at(o.length + i) * Math.sqrt(1 - w) : 0); } return o; },
+  // A brass bell on a hotel's desk: the only thing here that rings.
+  bell: () => add(struck(.8, 1568, [[1, 1, .25], [1.006, .5, .28], [2.71, .5, .16], [5.18, .22, .06]], .0008), brushed(.03, 3600, .9, puff(.001, .005)), 0, .3),
 };
-const HOW_MANY = { deal: 4, flip: 3, hit: 4, cup: 3 }, LOUD = { tap: .1, tick: .12, pick: .15, roll: .13, win: .2 };
+const HOW_MANY = { deal: 4, flip: 3, hit: 4, cup: 3 }, LOUD = { bell: .15, tap: .1, tick: .12, pick: .15, roll: .13, win: .2 };
 /** The loudest 30 ms. That's what an ear calls loud, more than the highest peak. */
 export const loudness = x => { const n = Math.round(.03 * SR); let best = 0, sum = 0; for (let i = 0; i < x.length; i++) { sum += x[i] * x[i]; if (i >= n) sum -= x[i - n] * x[i - n]; if (i >= n - 1) best = Math.max(best, sum / n); } return Math.sqrt(best || sum / x.length); };
 let total = 0;

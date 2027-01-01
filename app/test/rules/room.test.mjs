@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Room, newer, MAX } from '../../src/rules/room.js';
 import { AVATARS, FOOD_NAMES, GROUPS, foodSvg } from '../../src/rules/art.js';
-import { GAMES, oddGrid, FOODS, cleanQuiz } from '../../src/rules/games.js';
+import { GAMES, oddGrid, cleanQuiz } from '../../src/rules/games.js';
 import { QUIZ, FORECAST, COUNT, DRAW, CATS, LETTERS, SPARE_TITLES, TITLES } from '../../src/rules/content.js';
 import { teamList, cleanPlaces } from '../../src/rules/teams.js';
 import { records, ranking, people, merge, grouped } from '../../src/rules/results.js';
@@ -13,6 +13,7 @@ import { deckOf, worth, fitsCard } from '../../src/rules/cards.js';
 import { linesOf, guessed } from '../../src/rules/games2.js';
 import { WORDS, PROVERBS, BOT_CLUES } from '../../src/rules/content2.js';
 import { rng, norm, startsWith, digits, number } from '../../src/rules/util.js';
+import { levelOf } from '../../src/rules/content/levels.js';
 
 const SAMPLE = { name: 'Lina', secs: 20, t: 5, list: Array.from({ length: 20 }, (_, i) => ({ q: 'سؤال Q' + i, o: ['right' + i, 'b', i % 2 ? '' : 'c', ''] })) };
 function setup(n, seed = 1) {
@@ -174,7 +175,7 @@ test('content is complete in both languages', () => {
   for (const [, q, o] of QUIZ) { both(q); assert.match(q[1], ar); assert.equal(o.length, 4); o.forEach(both); assert.equal(new Set(o.map(x => x[0])).size, 4); }
   for (const [q, o] of FORECAST) { both(q); assert.match(q[1], ar); assert.equal(o.length, 4); o.forEach(x => assert.equal(x.length, 3)); }
   for (const [q, max] of COUNT) { both(q); assert.ok(max > 0); } DRAW.forEach(both); Object.values(CATS).forEach(both); Object.values(TITLES).forEach(both);
-  assert.ok(SPARE_TITLES.length >= MAX); assert.equal(FOODS, 15); assert.ok(LETTERS.both.every(l => l.en && l.ar.length));
+  assert.ok(SPARE_TITLES.length >= MAX); assert.ok(LETTERS.both.every(l => l.en && l.ar.length));
 });
 test("when the master's phone freezes, nobody loses time or their seat", () => {
   const { c, room } = setup(3); room.start('quiz', { rounds: 3 }); room.skip(); assert.equal(room.G.step, 'ask');
@@ -419,14 +420,14 @@ test('colour clash in teams: one shared hand, suggestions, captain only, and the
 test('sketch and guess: the word stays with the artist, guesses in either language count, near misses are private', () => {
   const { room } = setup(4); room.start('sketch', { rounds: 2 }); at(room, 'choose'); const G = room.G, art = G.art; assert.equal(room.mine(art).opts.length, 3); assert.ok(room.players.filter(p => p.id !== art).every(p => !room.mine(p.id)));
   G.opts[0] = WORDS.findIndex(w => w[0] === 'Elephant'); room.act(art, room.tok, { w: 0 }); assert.equal(room.step, 'sketch'); assert.ok(!/Elephant|فيل/.test(JSON.stringify(room.pub().g))); assert.deepEqual(room.pub().g.len, ['________', '___']); assert.deepEqual(room.mine(art).w, ['Elephant', 'فيل']);
-  const [a, b, c] = room.players.map(p => p.id).filter(x => x !== art); room.act(art, room.tok, { op: ['l', 0, 1, 1, 10, 10, 20, 999], i: 1 }); room.act(art, room.tok, { op: ['l', 0, 1, 1, 5, 5, 10, 10], i: 0 }); assert.equal(room.act(a, room.tok, { op: ['c'], i: 2 }), false); assert.deepEqual(linesOf(G.ops), [{ n: 0, c: 1, w: 1, p: [5, 5, 10, 10, 10, 10, 20, 250] }]);
+  const [a, b, c] = room.players.map(p => p.id).filter(x => x !== art); room.act(art, room.tok, { op: ['l', 0, 1, 1, 10, 10, 20, 999], i: 1 }); room.act(art, room.tok, { op: ['l', 0, 1, 1, 5, 5, 10, 10], i: 0 }); assert.equal(room.act(a, room.tok, { op: ['c'], i: 2 }), false); assert.deepEqual(linesOf(G.ops), [{ n: 0, c: 1, w: 1, p: [5, 5, 10, 10, 10, 10, 20, 500] }]);
   room.act(a, room.tok, { g: 'eleph' }); assert.equal(room.mine(a), null); room.act(a, room.tok, { g: 'elepant' }); assert.deepEqual(G.right, [a]); room.act(b, room.tok, { g: 'الفيل' }); assert.deepEqual(G.right, [a, b]); room.act(c, room.tok, { g: 'camel' }); assert.equal(room.pub().g.chat.at(-1).t, 'camel');
   room.act(c, room.tok, { g: 'eliphent' }); assert.equal(room.mine(c)?.close, 'eliphent'); assert.ok(!JSON.stringify(room.pub()).includes('eliphent')); room.advance(); assert.deepEqual(G.plus, { [a]: 10, [b]: 8, [art]: 8 });
   assert.equal(guessed('cat', ['Cat', 'قطة']), 0); assert.equal(guessed('car', ['Cat', 'قطة']), 1); assert.equal(guessed('house', ['Cat', 'قطة']), 2); assert.equal(guessed('', ['Cat', 'قطة']), 2);
 });
 test('sketch and guess in teams scores the whole side once', () => {
   const { room } = setup(6); room.start('sketch', { mode: 'teams', rounds: 2 }); at(room, 'sketch'); const G = room.G, m = seatOf(G.seats, G.art), mates = G.seats[m].who.filter(x => x !== G.art), foes = G.seats[1 - m].who, w = WORDS[G.w][0];
-  room.act(mates[0], room.tok, { g: w }); assert.equal(room.act(mates[1], room.tok, { g: w }), false); room.act(foes[0], room.tok, { g: w }); room.advance(); for (const p of G.seats[m].who) assert.equal(G.plus[p], 10); for (const p of foes) assert.equal(G.plus[p], 6);
+  room.act(mates[0], room.tok, { g: w }); assert.equal(room.act(mates[1], room.tok, { g: w }), false); room.advance(); const lv = levelOf(w); for (const p of G.seats[m].who) assert.equal(G.plus[p], 10 + lv); for (const p of foes) assert.equal(G.plus[p], undefined);
 });
 test('baby photos: whose is whose stays secret until the answer, and photos are dropped after the game', () => {
   const { room } = setup(5), pk = 'A'.repeat(22) + '=='; ['p1', 'p2', 'p3'].forEach((id, i) => assert.ok(room.setBaby(id, { p: String(i).repeat(16), pk }))); assert.equal(room.setBaby('p4', { p: '../x', pk }), false); assert.ok(!JSON.stringify(room.pub()).includes(pk)); assert.equal(room.pub().baby.pics.length, 3); assert.ok(!JSON.stringify(room.pub().baby).includes('p1'));

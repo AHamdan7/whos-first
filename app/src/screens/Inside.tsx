@@ -20,6 +20,7 @@ import { RoomSheets, type Open } from './RoomSheets';
 import { useScreen, type Ask } from './useScreen';
 import { WriterHere } from './Writer';
 
+export { GalleryInk } from './GalleryInk';
 export { default as Profile } from './Profile';       // in the same part, because they share nearly everything (see App.tsx)
 export { default as Rankings } from './Rankings';
 export { WriterPage } from './Writer';

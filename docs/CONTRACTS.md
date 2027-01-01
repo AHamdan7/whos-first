@@ -66,7 +66,8 @@ export const count: Game = {
   Screen: CountUs,                       // drawn from the same late part as everything else. Sports: load: () => import('./Screen') instead; loadStage() is done for you
   // also: Lobby (something to do beforehand, shown in the lobby), Extra (more on its page on the shelf, for the host: where its questions come from), not(S) → a phrase saying why it can't start yet, table (the card table behind it),
   //       keep(g) (what the screen is kept by, if not each round and step), role: 'giver' | 'cap' (with the phrases `role`, and `role.is` with {name})
-  //       see(g, me, look) (what this person sees, if it isn't the same for everyone: two tables. It may set `title`), due(g, me) (is it their turn? The last five seconds tick only for them)
+  //       see(g, me, look) (what this person sees, if it isn't the same for everyone: two tables. It may set `title`), due(g, me) (is it their turn? The last five seconds tick only for them),
+  //       After (something more on the results page: the drawings)
 };
 ```
 Then add it to `SHELF` in `src/games/index.ts`, and take `soon` out of its rules. That's all: the shelf, the lobby, who's in, the sides, the top bar, the menu, pausing, reactions, watching, results and titles are the room's.
@@ -116,6 +117,8 @@ Movements shared by games are in `src/ui/moves`: `Fly` (`from`, `to`, `delay`), 
 **Two tables** for another game made for one table: `twoTables(one, most)` in `src/rules/tables.js`, as `rules/games/cards.js` does it. The one-table game needs `left(hand)` (what's left, for the places) and `stop(G)` (ends it now). `env.pace` is the room's pace; `G.shut` closes the door to latecomers. Moves carry `no`. `Now` takes `sub`, a second line, and `over` when it lies on a picture.
 
 **A question and its answers** are in `src/ui/quiz`: `Page` (the middle of the screen: it slides, fades at its end, and `show(top, end)` brings something into view), `Question`, `Picture`, `Story`, `Answers` (`of`, `at`, `onPick`, then `right`, `n`, `who`, `bars`), `People` (choose a person), `Line` (the nearest numbers), `Answered` (faces of who has answered, never what), `Won` (what I just earned), `Leaders` (the top three in one line), `Gather` (faces that come one by one), `Letter` and `Tile` for the start of an answer, `useLow()` (a short screen: make things smaller). Import them from `ui/quiz`, never from `ui/index`. The screen for four of the games is `src/games/quiz/Screen.tsx`.
+
+**Drawing** is in `src/ui/draw`, imported by path, never from `ui/index`: `Paper` (the largest square that fits, with faces, a note and `onPress`) and `Sheet` (a square of a given size), `Ink` (the lines: `now`, `flow` as they arrive, or drawn again in so many ms; with `pen` it can be drawn on), `Pens`, `usePen()`, `Drawings` (tonight's drawings, to see again and share) and `album.keep()`. A drawing is a list of numbered steps from `src/rules/ink.js`: `linesOf(ops)` turns them into lines, `blind(s)` does it for Blind Draw's short lists. The paper is 500 by 500 whatever its size on the screen. In a browser it's a canvas (`Ink.web.tsx`), in the app Skia (`InkApp.tsx`), and plain lines if Skia won't load. `GalleryInk` shows all three.
 
 **A layer over other things** takes `through` from `src/ui` in its `style`, so what's behind can still be tapped. `pointerEvents: 'box-none'` written straight into a style does nothing in a browser.
 
@@ -201,4 +204,6 @@ So that chats working at the same time don't edit the same file.
 | `src/ui/feel.ts`, `src/ui/moves/` | 09 |
 | `src/ui/table/` | 10 |
 | `src/ui/quiz/` | 12 |
+| `src/ui/draw/`, `src/rules/ink.js` | 15 |
+| `src/stage/all.ts` | 15 made it: everything drawn with Skia is exported here |
 | `src/stage/`, `src/rules/shots.js` | 19 |

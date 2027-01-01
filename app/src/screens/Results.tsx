@@ -33,6 +33,7 @@ export function Results({ open, shelf, back }: { open(at: Open): void; shelf(): 
         <Winners of={win} title={title} />
         {any && <View style={{ gap: space.gap }}>{nights && <Seg label={t('night')} of={[{ k: 'this', label: t('this') }, { k: 'night', label: t('night') }]} at={at} onPick={k => { touch(true); setTab(k); }} />}<Board key={at} of={list} me={s.me} climb={at === 'this'} /></View>}
         {last?.Lobby && !any && <last.Lobby />}
+        {last?.After && <last.After />}
         {next.length > 0 && <View style={{ gap: space.gap }}><Say kind="h2">{t('next.t')}</Say><View style={{ flexDirection: 'row', gap: space.gap }}>{next.map(g => <Tile key={g.id} small g={g} wide={wide} here={here} onPress={() => { setPick(g); setShow(true); }} />)}</View></View>}
         {pick && <One g={pick} open={show} here={here} shut={() => setShow(false)} />}
       </Screen>

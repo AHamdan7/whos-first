@@ -1,0 +1,16 @@
+import { Cloth, Ellipse, G, M, Path, Rect, Shade } from '../art';
+import { Bit, Head, Pic, shows, Tap, Txt } from '../how';
+import type { Game } from '../types';
+import { Add } from './Add';
+import { Baby } from './Screen';
+import * as words from './words';
+
+// Two old prints, one face down and one with a baby in a bonnet, and a wooden rattle.
+const Art = () => <Cloth><G transform="rotate(-12 108 100)"><Rect x={62} y={40} width={96} height={118} rx={3} fill={M.shade} opacity={.2} /><Rect x={58} y={36} width={96} height={118} rx={3} fill={M.edge} /><Path d="M74 58H138M74 70H120" stroke={M.brassLo} strokeWidth={3} strokeLinecap="round" opacity={.6} /></G>
+  <G transform="rotate(7 176 100)"><Rect x={126} y={30} width={108} height={132} rx={3} fill={M.shade} opacity={.24} /><Rect x={122} y={26} width={108} height={132} rx={3} fill={M.ivory} /><Rect x={131} y={35} width={90} height={92} fill={M.teaHi} opacity={.45} />
+    <Path d="M140 127C142 110 156 104 176 104S210 110 212 127Z" fill={M.teal} /><Ellipse cx={176} cy={78} rx={31} ry={30} fill={M.ivory} /><Ellipse cx={176} cy={80} rx={23} ry={23} fill={M.teaHi} /><Ellipse cx={176} cy={80} rx={23} ry={23} fill={M.ivory} opacity={.45} /><Ellipse cx={168} cy={79} rx={2.600} ry={3.200} fill={M.ink} /><Ellipse cx={184} cy={79} rx={2.600} ry={3.200} fill={M.ink} /><Path d="M170 88C173 92 179 92 182 88" fill="none" stroke={M.ink} strokeWidth={2.400} strokeLinecap="round" /><Path d="M173 58C174 52 181 53 180 59" fill="none" stroke={M.woodLo} strokeWidth={3} strokeLinecap="round" /><Path d="M164 103 176 108 188 103 184 114 176 109 168 114Z" fill={M.red} /></G>
+  <Shade x={66} y={164} w={70} h={18} /><G transform="rotate(38 66 150)"><Rect x={62} y={142} width={9} height={42} rx={4} fill={M.wood} /><Ellipse cx={66} cy={134} rx={18} ry={18} fill={M.brass} /><Ellipse cx={60} cy={128} rx={6} ry={5} fill={M.brassHi} opacity={.8} /></G></Cloth>;
+const In = () => <Pic><Bit x={60} y={42} w={40} h={50} r={3} fill={M.ivory} go={[{ at: 0, y: -50, opacity: 0 }, { at: .1, y: -50, opacity: 0 }, { at: .4 }, { at: .96 }, { at: 1, opacity: 0 }]}><Bit x={19} y={20} w={30} h={30} r={2} fill={M.teaHi} /><Bit x={19} y={20} w={16} h={16} r={8} fill={M.ivory} /></Bit></Pic>;
+const Who = () => <Pic><Bit x={60} y={30} w={34} h={42} r={3} fill={M.edge} go={[{ at: 0 }, { at: .2 }, { at: .34, opacity: 0 }, { at: 1, opacity: 0 }]} /><Bit x={60} y={30} w={34} h={42} r={3} fill={M.ivory} go={shows(.3, 0)}><Bit x={16} y={16} w={14} h={14} r={7} fill={M.teaHi} /></Bit>{[30, 60, 90].map((x, i) => <Head key={x} x={x} y={66} d={18} c={i === 2 ? 'acc' : 'mut'} />)}<Tap x={93} y={68} at={.6} /></Pic>;
+const Fool = () => <Pic><Head x={60} y={26} d={26} c="acc" />{[30, 60, 90].map((x, i) => <Head key={x} x={x} y={66} d={18} c="mut" go={[{ at: 0 }, { at: .2 + i * .1 }, { at: .26 + i * .1, x: i % 2 ? 0 : 3 }, { at: .32 + i * .1 }, { at: 1 }]} />)}<Bit x={92} y={26} w={34} h={20} go={shows(.56)}><Txt big>+6</Txt></Bit></Pic>;
+export const baby: Game = { id: 'baby', group: 'party', words, art: Art, how: [In, Who, Fool], Screen: Baby, Lobby: () => <Add />, Extra: () => <Add bare />, not: S => (S.baby?.pics.length ?? 0) < (S.test ? 1 : 2) ? 'few' : null };

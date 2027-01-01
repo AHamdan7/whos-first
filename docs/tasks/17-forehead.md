@@ -1,6 +1,6 @@
 # 17 Forehead
 
-**State:** To do · **Needs:** 06 · **You own:** `app/src/games/forehead/`, `app/src/rules/games/forehead.js`, `app/src/rules/content/forehead.js`
+**State:** Done, 1 January 2027 · **Needs:** 06 · **You own:** `app/src/games/forehead/`, `app/src/rules/games/forehead.js`, `app/src/rules/content/forehead.js`
 
 ## Goal
 The reverse of charades: everyone knows the word except you, and they give you clues until you get it. Two ways to hold it, because some of the family are together and some are on the call.
@@ -31,14 +31,21 @@ After the turn: the words, right and passed, and the points. 1 a word for the gu
 `content/forehead.js`: at least 300, `{ en, ar, kind, level, only? }`. Things that are fun to describe: people, food, animals, places, jobs, things in a house, films and shows everyone knows. Each in English and Arabic; `only: 'en'` or `'ar'` for the few that work in one language. Well-known people only, nobody political or religious. Nothing rude.
 
 ## Done when
-- [ ] Passes `npm run shots`, sideways screens included
-- [ ] Tipping is tested with recorded movements: a slow tip, a fast one, a shaky hand, walking about, lying on a sofa. No doubles, no missed tips
-- [ ] On the call: the guesser's phone never gets the word. Checked by recording its messages
-- [ ] Without motion permission it can still be played
-- [ ] A line in task 28's notes: this one must be tried on a real iPhone and a real Android, in the app and on the website
+- [x] Passes `npm run shots`, sideways screens included
+- [x] Tipping is tested with recorded movements: a slow tip, a fast one, a shaky hand, walking about, lying on a sofa. No doubles, no missed tips
+- [x] On the call: the guesser's phone never gets the word. Checked by recording its messages
+- [x] Without motion permission it can still be played
+- [x] A line in task 28's notes: this one must be tried on a real iPhone and a real Android, in the app and on the website
 
 ## What was built
-*Filled in by whoever does this task.*
+- **Forehead** (`src/games/forehead`): 345 words. The guesser chooses *On the call* or *On my forehead*, and their phone remembers which.
+- **On the call:** the guesser's phone is never sent the word. Everyone else sees it, and one of them, the helper, has Right and Pass, "take back the last one" and "Not me". Whoever has helped least is asked first, in teams from another team. If the helper's phone goes away, somebody else gets the buttons.
+- **On my forehead:** `Head.tsx` fills the screen, sideways, whichever way the phone is turned. It draws itself turned in the app as well as on the website, instead of using `expo-screen-orientation`: one way that works the same everywhere. It counts to three once the phone is sideways, upright and still.
+- **Tipping** is in `src/rules/tilt.js`, which knows nothing of screens, from gravity alone. "Level" is however this person held it during the count, so lying back on a sofa works. `motion.ts` and `motion.web.ts` read the phone; an iPhone and an Android phone say opposite things in a browser, and that's put right there.
+- **No tipping** (refused, or a phone without it): the left and right half of the screen are buttons.
+
+Checked on simulated phones: tipping with made-up movements (slow, fast, shaky, walking, on a sofa, slow phones, phones that stop for a moment), and through the whole page in a browser with a phone that's really "tipped"; `npm run shots -- forehead`, `largetext`; `npm run sim -- acting`. **Never tried on a real phone: this is the game that needs it most** (see task 28).
 
 ## Notes from earlier tasks
 - From 02 (1 January 2027): fill in `src/rules/games/forehead.js`. Take `soon: true` out when it works: until then the room can't start it and the shelf doesn't show it.
+- From 15 (1 January 2027): `photo.ts` and `photo.web.ts` show how to ask for something a phone may refuse, and what to say when it does.

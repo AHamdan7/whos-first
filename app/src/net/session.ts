@@ -47,13 +47,16 @@ export class Session {
   private behind = 0; private ink: { key: string; ops: any[] } = { key: '', ops: [] }; private inkNo = 0;
   private wants = new Map<string, number>(); private steady = new Map<string, { since: number; drops: number; on: boolean }>();
   private dirty = false; private unsaved = false; private flushed = 0; private again = 0; private minds = new Map<string, { n: number; at: number }>();
-  private me2: { own: Uint8Array; pub: Uint8Array } | null = null; private knocks = new Map<string, number>(); private reacts = new Map<string, number>(); private was = '';
+  private me2: { own: Uint8Array; pub: Uint8Array } | null = null; private knocks = new Map<string, number>(); private reacts = new Map<string, number>(); private was = ''; private moves = new Map<string, { r: unknown; had: Set<number>; top: Record<string, number> }>();
 
   constructor({ store = own, relays = RELAYS, life = onLife }: Options = {}) { this.store = store; this.relays = relays; life(here => this.life(here)); }
 
   // For screens
   hear = (f: () => void) => { this.ears.add(f); return () => { this.ears.delete(f); }; };
   version = () => this.v;
+  // A line being drawn comes in many small pieces. Only the drawing listens for those: telling the whole screen each time made the ink fall behind the finger.
+  private inkEars = new Set<() => void>(); private inkV = 0; hearInk = (f: () => void) => { this.inkEars.add(f); return () => { this.inkEars.delete(f); }; }; inkVersion = () => this.inkV;
+  private inked() { this.inkV++; for (const f of this.inkEars) f(); }
   private changed() { this.v++; for (const f of this.ears) f(); }
   get me() { return this.self.id; }
   get isMaster() { return !!this.room; }
@@ -144,14 +147,23 @@ export class Session {
     r.test = this.mode === 'demo' || this.bots.length > 0; r.touch();
   }
   private opts() { return { now: this.now, used: this.store.get<any>('used') ?? {} }; }
+  /** This room is over for this phone: nothing of it is kept, baby photos least of all. */
+  private forget() { this.store.set('last', null); const my = this.store.get<any>('baby'); if (my) { pics.drop(my.p); this.store.set('baby', null); } this.babies([]); }
+  /** Baby photos leave this phone as soon as the room has no more use for them. Which ones it holds is noted, so they go even if the page was closed in the middle. */
+  private babies(now: string[]) {
+    const was = this.store.get<string[]>('babies') ?? [], my = this.store.get<any>('baby')?.p; for (const p of was) if (!now.includes(p) && p !== my) pics.drop(p);
+    if (now.join() !== was.join()) this.store.set('babies', now.length ? now : null);
+  }
+  /** The photo of me as a baby that's waiting for the game, if there is one. */
+  baby(): { p: string; pk: string } | null { const x = this.store.get<any>('baby'); return x && x.code === this.code ? x : null; }
   /** Leaves for good. If this phone was the master's, the steadiest other phone takes over, with everything as it is. */
   leave() {
     if (this.room && this.mode === 'host') { const to = this.room.next.find((id: string) => this.room.on.includes(id)); if (to) this.crown(to); this.store.set('host', null); }
     else this.send('h', { k: 'bye', id: this.me });
-    this.store.set('last', null); this.stop(); this.changed();
+    this.forget(); this.stop(); this.changed();
   }
   /** The master ends the night for everybody. */
-  end() { if (!this.room) return; this.send('a', { k: 'end', epoch: this.room.epoch }); this.store.set('host', null); this.store.set('last', null); this.stop(); this.trouble = 'ended'; this.changed(); }
+  end() { if (!this.room) return; this.send('a', { k: 'end', epoch: this.room.epoch }); this.store.set('host', null); this.forget(); this.stop(); this.trouble = 'ended'; this.changed(); }
   /** Changes my name or picture, in the room too. */
   /** The family key, from someone who has it to a room that doesn't. Only the master reads it. */
   giveFam(f: string) { if (this.joined && !this.room) this.send('h', { k: 'fam', id: this.me, f }); }
@@ -202,7 +214,7 @@ export class Session {
     this.room = room; this.joined = true; this.half.drop(); this.catching = false; if (this.at) this.net!.listen(this.at.base + '/h', b => this.open(b, 'h'));
     room.onchange = () => { this.take(room.pub()); this.dirty = true; };
     // A drawing goes out stroke by stroke, straight away. Anything a phone misses it asks for again.
-    room.onink = (i: number) => { this.send('a', { k: 'ink', r: this.inkKey(), i, ops: [room.G.ops[i]] }); this.changed(); };
+    room.onink = (i: number) => { this.send('a', { k: 'ink', r: this.inkKey(), i, ops: [room.G.ops[i]] }); this.inked(); };
     room.touch(); this.flush();
   }
   // The evening may be open in two tabs on the master's phone. The newest runs it and the other steps aside.
@@ -227,11 +239,11 @@ export class Session {
   }
   // The newest copy of the evening.
   private take(s: RoomState) {
-    const old = this.S?.g, had = this.S?.baby?.pics ?? [], my = this.store.get<any>('baby');
+    const old = this.S?.g, my = this.store.get<any>('baby');
     if (s.g?.tok !== old?.tok) for (const [k, v] of this.box) if (!v.keep) this.box.delete(k);
     this.S = s; this.read(s); this.quizDone(s);
     if (s.g?.id === 'baby' && my) this.store.set('baby', null);                     // baby photos are forgotten as soon as the game is over
-    if (s.g?.id !== 'baby') for (const p of had) if (!s.baby?.pics.includes(p) && p !== my?.p) pics.drop(p);
+    this.babies(s.baby?.pics ?? []);
     this.changed();
   }
   private hello() { this.send('h', this.looking ? { k: 'look', id: this.me } : { k: 'join', ...this.self }); }
@@ -251,8 +263,8 @@ export class Session {
       if (this.S && m.epoch < this.S.epoch) return;
       this.lastHeard = t; this.clock.guess(m.t); this.inkNo = m.no ?? 0;
       if (!this.S || m.epoch !== this.S.epoch || m.seq > this.S.seq) { this.behind = t; this.peer(350); } else if (this.catching) { this.catching = false; this.changed(); }
-    } else if (m.k === 'end') { if (!this.S || m.epoch >= this.S.epoch) { this.store.set('last', null); this.stop(); this.trouble = 'ended'; this.changed(); } }
-    else if (m.k === 'ink' && Array.isArray(m.ops)) { if (this.ink.key !== m.r) this.ink = { key: m.r, ops: [] }; m.ops.forEach((o: any, k: number) => { if (o && m.i + k < 1000) this.ink.ops[m.i + k] = o; }); this.changed(); }
+    } else if (m.k === 'end') { if (!this.S || m.epoch >= this.S.epoch) { this.forget(); this.stop(); this.trouble = 'ended'; this.changed(); } }
+    else if (m.k === 'ink' && Array.isArray(m.ops)) { if (this.ink.key !== m.r) this.ink = { key: m.r, ops: [] }; m.ops.forEach((o: any, k: number) => { if (o && m.i + k < 1000) this.ink.ops[m.i + k] = o; }); this.inked(); }
     else if (m.k === 'pic') { if (this.pictures().includes(m.p) && !pics.get(m.p)) pics.put(m.p, m.c, this.S!.players.some(p => p.ph === m.p)); }
     if (to !== 'p') return;
     if (m.k === 'echo') this.alive = t;
@@ -264,7 +276,7 @@ export class Session {
     else if (m.k === 'need') { const s = this.half.shard; if (s && s.gen === m.gen && s.holder === m.id && this.silence * 1000 > TAKE_OVER - 500) this.send('p/' + m.id, { k: 'key', gen: s.gen, key: s.key }); }
     else if (m.k === 'key') { const parts = this.silence * 1000 > TAKE_OVER - 500 && this.half.open(m.gen, m.key); if (parts) { if (parts.count === this.S?.g?.tok.split('.')[1]) this.carryOn(parts); else this.half.copy = null; } }      // a copy of the game before this one is no use: then the scores are kept, and this game ends
     else if (m.k === 'crown' && m.parts) this.carryOn(m.parts, false);
-    else if (m.k === 'no') { if (m.why === 'out' || !this.joined) { this.stop(); this.store.set('last', null); this.trouble = m.why; this.changed(); } }
+    else if (m.k === 'no') { if (m.why === 'out' || !this.joined) { this.stop(); this.forget(); this.trouble = m.why; this.changed(); } }
   }
   private asHost(m: any, to: string) {
     const { room } = this, id = String(m.id ?? '').slice(0, 20);
@@ -283,7 +295,7 @@ export class Session {
     else if (m.k === 'look') this.tell(id);
     else if (m.k === 'ops') reply({ k: 'ink', r: this.inkKey(), i: m.from | 0, ops: this.ops.slice(m.from | 0, (m.from | 0) + 100) });
     else if (m.k === 'hi') { if (!room.hear(id)) { if (!room.gone[id]) this.tell(id); } else if (m.seq !== room.seq || m.epoch !== room.epoch) this.tell(id); }
-    else if (m.k === 'act') { room.hear(id); room.act(id, m.tok, m.a); this.unsaved = true; reply({ k: 'ack', n: m.n }); }
+    else if (m.k === 'act') { room.hear(id); if (this.fresh(id, m)) { room.act(id, m.tok, m.a); this.unsaved = true; } reply({ k: 'ack', n: m.n }); }
     else if (m.k === 'got') this.spare.heard(id, m);
     else if (m.k === 'quiz' || m.k === 'votes') { const fun = m.k === 'votes'; if (room.players.some((p: any) => p.id === id) && room.setQuiz(m.quiz, id, fun)) this.store.set(fun ? 'fvotes' : 'fquiz', { ...m.quiz, by: id }); reply({ k: 'ack', n: m.n }); }
     else if (m.k === 'pic') { const o = this.owners().find(x => x.p === m.p); if (o && !pics.get(m.p) && room.players.some((p: any) => p.id === id)) { pics.put(m.p, m.c, true); if (!room.players.some((p: any) => p.ph === m.p)) quizPic(m.p); this.changed(); } }
@@ -293,6 +305,12 @@ export class Session {
     else if (m.k === 'brb') room.away(id);
     else if (m.k === 'crown') { if (id === room.owner) this.crown(id); }
   }
+  /** Each move counts once, and an older one of its kind never undoes a newer one, however late it arrives. Numbers begin again when a page is opened again. */
+  private fresh(id: string, m: any) {
+    let x = this.moves.get(id); if (!x || x.r !== m.r) this.moves.set(id, x = { r: m.r, had: new Set(), top: {} });
+    if (x.had.has(m.n) || m.s && m.n < (x.top[m.s] ?? 0)) return false;
+    x.had.add(m.n); if (x.had.size > 200) x.had.delete(x.had.values().next().value!); if (m.s) x.top[m.s] = m.n; return true;
+  }
   private reacted(m: any) { const k = m.r | 0, t = mono(), id = String(m.id); if (k < 0 || k > 5 || !this.S?.players.some(p => p.id === id) || t - (this.reacts.get(id) ?? -1e9) < 800) return; this.reacts.set(id, t); this.onReact?.({ id, k }); }
   /** A quick reaction, 0 to 5. Once a second at most. */
   react(k: number) { const t = mono(); if (t - (this.sent.re ?? -1e9) < 1000) return false; this.sent.re = t; this.send('a', { k: 're', id: this.me, r: k }); this.reacts.delete(this.me); this.reacted({ id: this.me, r: k }); return true; }
@@ -301,7 +319,7 @@ export class Session {
   act(a: object, slot?: string) {
     const tok = this.S?.g?.tok ?? '';
     if (this.room) { this.unsaved = true; return void this.room.act(this.me, tok, a); }
-    const n = ++this.n, msg = { k: 'act', id: this.me, n, tok, a };
+    const n = ++this.n, msg = { k: 'act', id: this.me, n, r: this.tab, ...(slot ? { s: slot } : {}), tok, a };
     if (slot) for (const [k, v] of this.box) if (v.slot === slot) this.box.delete(k);
     this.box.set(n, { msg, at: mono(), slot, gap: 400 }); this.send('h', msg);
   }

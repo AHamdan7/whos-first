@@ -29,3 +29,4 @@ Ask the owner how it went, with selectable answers as after night 1. Write it in
 *None yet.*
 - From 07 (1 January 2027): Send the family link round before the night, or have one signed-in person in the room: everyone else then gets the key by themselves.
 - From 11 (1 January 2027): For 15 people allow 15 minutes for Colour Clash, and up to 25 if people are slow.
+- From 15 (1 January 2027): Ask for baby photos a few days before. They can be added as soon as the room is open, and everyone needs the room's link for that.

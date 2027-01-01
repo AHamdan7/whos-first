@@ -6,11 +6,11 @@ export type Photo = { uri: string; w: number; h: number };
 export type Cut = { x: number; y: number; side: number };
 const EDGE = 256, LIMIT = 20000, STEPS = [.84, .72, .6, .48, .36, .24];
 
-/** Asks for one. Nothing if they changed their mind, 'bad' if it can't be opened, 'no' if it isn't allowed. */
-export async function pickPhoto(from: 'camera' | 'photos'): Promise<Photo | null | 'bad' | 'no'> {
+/** Asks for one: a selfie, the camera at the back, or the photos on the phone. Nothing if they changed their mind, 'bad' if it can't be opened, 'no' if it isn't allowed. */
+export async function pickPhoto(from: 'camera' | 'back' | 'photos'): Promise<Photo | null | 'bad' | 'no'> {
   try {
-    if (from === 'camera' && !(await Picker.requestCameraPermissionsAsync()).granted) return 'no';
-    const r = from === 'camera' ? await Picker.launchCameraAsync({ cameraType: Picker.CameraType.front, mediaTypes: ['images'], quality: 1, exif: false }) : await Picker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, exif: false });
+    if (from !== 'photos' && !(await Picker.requestCameraPermissionsAsync()).granted) return 'no';
+    const r = from !== 'photos' ? await Picker.launchCameraAsync({ cameraType: from === 'back' ? Picker.CameraType.back : Picker.CameraType.front, mediaTypes: ['images'], quality: 1, exif: false }) : await Picker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, exif: false });
     if (r.canceled) return null; const a = r.assets[0], wide = a.width >= a.height;
     const i = await ImageManipulator.manipulate(a.uri).resize(wide ? { width: Math.min(1280, a.width) } : { height: Math.min(1280, a.height) }).renderAsync(), s = await i.saveAsync({ compress: .92, format: SaveFormat.JPEG });       // the right way up, and small enough to drag about
     return { uri: s.uri, w: s.width, h: s.height };

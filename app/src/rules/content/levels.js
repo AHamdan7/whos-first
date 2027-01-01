@@ -1,0 +1,9 @@
+// How hard each word of words.js is to draw, by its English name. One that isn't here is in the middle.
+export const EASY = ('Moon Sun Star Sea Mountain Island Rain Cloud Tree Flower Cat Fish Bird Snake Bee Butterfly Rabbit Sheep Elephant Turtle Bread Egg Lemon Apple Banana Melon Coffee Tea Cake|Ice cream|Key Door Window Chair Table Bed Clock Lamp Candle Book Pen Letter Phone Camera Umbrella Bag Shoe Hat Shirt Ring Glasses Scissors '
+  + 'Hammer Ladder Car Bus Train Plane Boat Bicycle Rocket Castle Tent Ghost Robot Eye Hand Heart Tooth Nose Moustache Ball Guitar Drum Balloon Kite Gift Crown Lightning Rainbow Volcano Leaf Cactus|Palm tree|Mushroom Giraffe Penguin Mouse Duck Octopus Crab Spider Snail Bone Grapes Cherry Pineapple Carrot Pizza Spoon Knife Cup Bottle '
+  + 'Teapot Comb Sofa Lock Bell Stairs Wall Box Screen Envelope Ruler Brush Diamond Glove Sock Dress Boots Wheel Anchor Arrow Sword Flag Ear Mouth Foot Hair Smile Piano Dice Medal Trophy Target Bow Pyramid Snowman Candy').split('|').flatMap((x, i) => i % 2 ? [x] : x.split(' '));
+export const HARD = ('Wind Desert Cedar Garden Salt Honey Rice Cheese Olive Rope Market Hotel Museum Cinema School Hospital Gold Money Wedding Party Dance Sleep Dream Earth Storm Ice Stone Sand Shadow Wheat Wolf Goat Fig Apricot Dates Peach Garlic Falafel Soup Oven Razor Balcony Thread Nail Battery Radio Newspaper Stamp Painting Chain Pearl '
+  + 'Coin Wallet Pocket Engine Submarine Petrol Airport Station Harbour Raft Prison Bank Library Pharmacy Bakery Theatre Circus Zoo Well Police Farmer Soldier Judge Thief Magician Dentist Sailor Artist Twins Giant Statue Brain Tear Whistle Puzzle Treasure Smoke Time Secret Song Birthday Nurse Barber Teacher Curtain Blanket Magnet').split(' ');
+const easy = new Set(EASY), hard = new Set(HARD);
+/** 0 easy, 1 in the middle, 2 hard. */
+export const levelOf = word => easy.has(word) ? 0 : hard.has(word) ? 2 : 1;

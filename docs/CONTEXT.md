@@ -82,6 +82,10 @@ If a chat ends half way, do the same with State "Half done" and say exactly what
 ## Traps already found
 - **The first download** may be 300 KB, and the build fails above it. Don't import Reanimated, Gesture Handler or Skia in anything Home needs; fetch screens that use them with `lazy(() => import(…))`.
 - **What two late-fetched parts share moves into the first download.** So a part is fetched in one way only: the session comes with `Inside`, never by itself. Look at the size after every `lazy()`.
+- **Everything drawn with Skia is fetched from `src/stage/all.ts`**, after `loadStage()`. A second late part that imports Skia puts all of it into the first download (it went from 239 KB to 494 KB).
+- **Messages can arrive late and out of order.** The session drops an older move when a newer one of the same `slot` is in, and counts each move once. So give `act` a slot whenever a newer move replaces an older one, and never when both count.
+- **Telling every screen that something changed is slow when it happens many times a second.** `useSession()` draws the whole page again. Something that comes in small pieces gets its own ears, like `useInk()` for a line being drawn: that took the ink from 42 to 24 ms behind the finger on a slow phone.
+- **Large text on a small phone** lands on whatever is under it unless the middle of the page can scroll: use `Middle`. The picture tests look for words lying on other words.
 - **Buttons ignore a tap within a quarter of a second of another.** Tests have to wait too.
 - **Publishing to Expo Go** works in the cloud environment called Layali, where the key is. In another one it fails with "not allowed": tell the owner to start the chat with Layali chosen.
 - **Anything that moves picture by picture** uses `everyPicture()` in `src/stage`, so it rests while the app is out of sight. An iPhone doesn't do that by itself.
@@ -92,6 +96,8 @@ If a chat ends half way, do the same with State "Half done" and say exactly what
 - **Figtree weights** are picked by font file name, never `fontWeight`; Android smears it otherwise.
 - **React Native for the web ignores `accessibilityState`.** Use `aria-checked`, `aria-selected`, `aria-disabled`: they work in both. `Press` does it for you.
 - **`onPressIn` alone misses quick taps in a browser.** Give the same `Pressable` an `onPress`, even an empty one.
+- **A `//` comment in the middle of a long line swallows the rest of it.** Put it at the end, or on a line of its own.
+- **A canvas with more dots than the screen shows** is slow to paint. Size it by the screen (`Ink.web.tsx`).
 - **Digits in two groups change places in Arabic** (`482 915` becomes `915 482`), and so do a plus and its number. `Say kind="code"` and `t()` fence them off; anything else needs `\u2066…\u2069` round it.
 - **Words inside an `Svg` move in Arabic.** Put the drawing in `<Way scene>`.
 - **`pointerEvents: 'box-none'`** works in a browser only from a style sheet. Use `through` from `src/ui`, or an empty layer swallows taps.

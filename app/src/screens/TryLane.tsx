@@ -11,7 +11,7 @@ export default function TryLane({ back }: { back(): void }) {
   const [got, setGot] = useState<{ down: number; fps: number }>();
   const load = () => {
     const t = Date.now(); setBad(false);
-    loadStage().then(() => import('../stage/Lane')).then(m => { setLane(() => m.Lane); setTook(Date.now() - t); }, () => setBad(true));
+    loadStage().then(() => import('../stage/all')).then(m => { setLane(() => m.Lane); setTook(Date.now() - t); }, () => setBad(true));
   };
   useEffect(load, []);
   const words = bad ? 'The drawing engine didn’t arrive. Check the connection.' : !Lane ? 'Setting up the lane' : got ? `${got.down === 10 ? 'All ten' : got.down} down` : 'Rolling';

@@ -16,3 +16,5 @@ if (testing) (globalThis as any).gn = { session, pics, cloud, lang: (l: 'en' | '
 
 /** Draws again whenever anything in the room changes. */
 export function useSession() { useSyncExternalStore(session.hear, session.version, session.version); return session; }
+/** The drawing so far. Only what uses this is drawn again as a line comes in, not the rest of the screen. `has`: for whoever is drawing, how much they have themselves: they only need to hear of more than that. */
+export function useInk(has?: () => number): any[] { const at = () => has && session.ops.length <= has() ? -1 : session.inkVersion(); useSyncExternalStore(session.hearInk, at, at); return session.ops; }

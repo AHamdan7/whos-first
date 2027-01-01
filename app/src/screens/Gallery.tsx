@@ -11,6 +11,7 @@ import * as words from './gallery.words';
 import { GalleryMoves } from './GalleryMoves';
 import { useScreen } from './useScreen';
 
+const GalleryInk = lazy(() => import('./Inside').then(m => ({ default: m.GalleryInk })));
 const TryLane = lazy(() => import('./TryLane'));       // a try of the drawing engine, until task 19
 const four = (['layali', 'classic', 'desert', 'smoke'] as const).map(k => ({ k, parts: justParts(LOUNGES.find(l => l.k === k) as unknown as Lounge) }));
 /** Made-up people. One has a name as long as names may be, one writes in Arabic, and two have no picture. */
@@ -33,7 +34,7 @@ export default function Gallery() {
         <Say kind="h3">{t('lounges')}</Say>
         <Chips>{four.map(l => <Chip key={l.k} on={name === l.k} onPress={() => set(l.parts)}>{t(`ready.${l.k}`)}</Chip>)}</Chips>
       </Card>
-      <Words /><Nows /><Buttons /><Lists /><Writing /><People /><Extras /><Drawings /><GalleryMoves />
+      <Words /><Nows /><Buttons /><Lists /><Writing /><People /><Extras /><Drawings /><Suspense fallback={null}><GalleryInk /></Suspense><GalleryMoves />
       <Btn kind="quiet" onPress={() => show(true)}>Roll a ball</Btn>
     </Screen>
   );

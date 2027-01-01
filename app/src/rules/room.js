@@ -22,7 +22,7 @@ export class Room {
   get tok() { return `${this.epoch}.${this.count}.${this.stepNo}`; }
   get env() {
     const sit = this.G?.sit ?? [];          // `on`: those playing whose phones are awake. `all`: everyone in the room, watching or not
-    return { rnd: this.rnd, now: this.now(), on: this.on.filter(id => !sit.includes(id)), all: this.players.map(p => p.id), hostId: this.hostId, easy: !!this.test, used: this.used, left: this.timer(), added: this.added, pace: PACE[this.pace] ?? 1,
+    return { rnd: this.rnd, now: this.now(), on: this.on.filter(id => !sit.includes(id)), all: this.players.map(p => p.id), hostId: this.hostId, easy: !!this.test, used: this.used, left: this.timer(), added: this.added, pace: PACE[this.pace] ?? 1, home: id => this.teamsOn ? this.players.find(p => p.id === id)?.team : undefined,
       stat: (id, k, n) => { const s = this.stats[id] ??= {}; s[k] = (s[k] ?? 0) + n; } };
   }
   touch() { this.seq++; this.onchange?.(); }
@@ -93,7 +93,7 @@ export class Room {
 
   // Games
   /** Can this game be started with what's here: a quiz, or enough baby photos? */
-  has(id) { return id === 'family' ? !!this.fq : id === 'votes' ? !!this.vq : id === 'baby' ? this.photos().length > 1 : !!GAMES[id]; }
+  has(id) { return id === 'family' ? !!this.fq : id === 'votes' ? !!this.vq : id === 'baby' ? this.photos().length > (this.test ? 0 : 1) : !!GAMES[id]; }
   /** Asks everyone who's playing. The game begins when they've all answered, or when the time is up and there are enough. */
   ask(id, cfg = {}) {
     const key = id === 'votes' ? 'family' : id, logic = GAMES[key]; if (!this.players.length || !this.has(id)) return false;
@@ -129,7 +129,7 @@ export class Room {
     // The votes run on the family quiz.
     const fun = id === 'votes', key = fun ? 'family' : id, logic = GAMES[key];
     if (key === 'family') { const quiz = fun ? this.vq : this.fq; if (!quiz) return false; cfg = { quiz, read: cfg.read, secs: cfg.secs, gap: cfg.gap }; }
-    if (key === 'baby') { const photos = this.photos().filter(x => !cfg.lack?.includes(x.p)); if (photos.length < 2) return false; cfg = { ...cfg, photos }; }
+    if (key === 'baby') { const photos = this.photos().filter(x => !cfg.lack?.includes(x.p)); if (photos.length < (this.test ? 1 : 2)) return false; cfg = { ...cfg, photos }; }
     this.wish = {}; this.titles = null; this.played[id] = (this.played[id] ?? 0) + 1;
     this.G = { id: key, round: 1, pts: {}, in: {}, sit: this.players.map(p => p.id).filter(x => !ids.includes(x)), ...(full.length ? { full } : {}) };
     Object.assign(this.G, logic.init(cfg, this.env), fun ? { fun: 1 } : {});

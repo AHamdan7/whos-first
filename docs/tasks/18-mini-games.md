@@ -27,3 +27,4 @@ Rules, finished and tested, in `src/rules/games/`: `blink`, `odd`, `count`, `buz
 *None yet.*
 - From 06 (1 January 2027): Copy `src/games/count`. Its words, picture, small moving pictures, screen and test are about 120 lines in all.
 - From 14 (1 January 2027): `onTile` and `onWord` in `src/ui/theme/fonts.ts` size a letter on a tile and a word on a card. `LetterTile` is in `src/games/letters/Tiles.tsx`.
+- From 16 (1 January 2027): `Huge` and `Big` in `src/ui/Huge.tsx` for words and numbers that fill a space; `Halves` in `src/games/acting.tsx` for two large buttons; `Middle` in `src/ui/Middle.tsx` for the middle of a page.

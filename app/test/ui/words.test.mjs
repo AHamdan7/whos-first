@@ -36,3 +36,6 @@ test('counted in Arabic the way people say it, and names keep their place', () =
   assert.equal(phrase('en', { one: '1 card', other: '{n} cards' }, { n: 0 }), '0 cards');
   assert.equal(phrase('ar', 'دور {name}', { name: 'Omar' }), 'دور \u2068Omar\u2069'); assert.equal(phrase('en', '{name}’s turn', { name: 'Omar' }), 'Omar’s turn');
 });
+test('a game has the same name on the shelf and in the scores', async () => {
+  const { NAMES } = await import('../../src/games/names.ts'); for (const [f, b] of books) { const id = /games[\\/](\w+)[\\/]words\.ts$/.exec(f)?.[1]; if (id && b.en.name) assert.deepEqual(NAMES[id], [b.en.name, b.ar.name], id); }
+});

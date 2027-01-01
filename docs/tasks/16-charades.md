@@ -1,6 +1,6 @@
 # 16 Charades
 
-**State:** To do · **Needs:** 06 · **You own:** `app/src/games/charades/`, `app/src/rules/games/charades.js`, `app/src/rules/content/charades.js`
+**State:** Done, 1 January 2027 · **Needs:** 06 · **You own:** `app/src/games/charades/`, `app/src/rules/games/charades.js`, `app/src/rules/content/charades.js`
 
 ## Goal
 One person acts, no words; the others shout. It works for a family spread over several houses on one video call, with several people in some houses.
@@ -28,15 +28,24 @@ At least **400**, each in English and Arabic, with a kind and easy, medium or ha
 Forehead (task 17) keeps its own list, since what's good to act and what's good to describe differ.
 
 ## Done when
-- [ ] Passes `npm run shots`; the word is readable from 2 metres (at least 64 points, or as large as fits)
-- [ ] Only the actor's phone ever gets the word
-- [ ] Works with 3 people and with 15, alone and in teams
-- [ ] Rules tests, including the actor leaving, nobody guessing, and running out of words
-- [ ] The words have been read through by a fresh reviewer for family-friendliness, repeats, and Arabic
+- [x] Passes `npm run shots`; the word is readable from 2 metres (at least 64 points, or as large as fits)
+- [x] Only the actor's phone ever gets the word
+- [x] Works with 3 people and with 15, alone and in teams
+- [x] Rules tests, including the actor leaving, nobody guessing, and running out of words
+- [x] The words have been read through by a fresh reviewer for family-friendliness, repeats, and Arabic
 
 ## What was built
-*Filled in by whoever does this task.*
+- **Charades** (`src/games/charades`), with the pieces it shares with Forehead in `src/games/acting.tsx` and `acting.words.ts`: the settings, the two large halves (`Halves`), the kind of word (`Kind`) and the page after a turn (`Sum`). `src/rules/turns.js` chooses whose turn it is and the next word for both.
+- **A turn:** ready (12 seconds rather than 8: people need to stand up and step back), acting, a moment more if time ran out while the actor was choosing who said it, then the words with who got each. The actor taps **Got it**, then the face of whoever said it.
+- **Words:** 411, and only those with a word in the actor's own language. `src/ui/Huge.tsx` makes words as large as the space allows, measures them, and makes them smaller until they fit: `npm run shots -- huge` tries every word of both games.
+- **In teams** everyone acts for their own side, and each side gets as many turns as the largest one, so somebody in a small team may act twice. Turns go round the houses where there are teams, and never to the same person twice running.
+- **Added:** take back the last one, "not this time" for someone who'd rather not act, and with more than 8 a choice of half tonight.
+- **For every page:** `src/ui/Middle.tsx` centres what's in the middle and scrolls when large text doesn't fit. The picture tests now also find words lying on top of other words.
+
+Checked on simulated phones: `npm run shots -- charades`, `huge`, `largetext`; `npm run sim -- acting` (15 phones, a fifth of the messages lost: the word sent only to the actor, every tap counted once). A fresh reviewer read all the words; about 60 were changed or taken out. Never tried: standing back from a real phone.
 
 ## Notes from earlier tasks
 - From 02 (1 January 2027): fill in `src/rules/games/charades.js`. Take `soon: true` out when it works: until then the room can't start it and the shelf doesn't show it.
 - From 06 (1 January 2027): More than `max`, or someone who'd rather watch: the room does both. Sides are shown by `Sides.tsx`.
+- From 15 (1 January 2027): `Sketch` has the same "out loud" turn: the actor taps the face of whoever said it. See `Loud` in `src/games/sketch/Screen.tsx` and `{ said: id }` in its rules. `People` in `src/ui/quiz` shows four in two rows of two or more when there's room.
+- From 15 (1 January 2027): Easy, medium and hard for words is in `src/rules/content/levels.js`.
