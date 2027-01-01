@@ -18,7 +18,8 @@ Don't reopen one without a new reason. Add to the end as tasks decide things.
 | Must-haves | All the new games |
 | Check-ins | Only the look, then the end. Plus a rehearsal with 3 or 4 relatives |
 | Name | **Layali / ليالي**, chosen from six (1 January 2027) |
-| Logo | First pick from round one: Six seats. Then asked for a few more ideas with the name fixed. Waiting for the final pick |
+| Logo | **Six seats and a moon**, chosen from six drawn for Layali |
+| The lounge everyone starts with | The owner's own mix: blue table, walnut, brass, Bold cards, Stars on the back |
 | The look, in the end | **Evening lounge**, improved, "and have multiple lounge themes that can be changed in settings such as table colour, general theme colour, amongst other things". All of it is in `docs/look/LOOK.md` |
 | Logins and rankings | All kept |
 | Date | When it's ready |

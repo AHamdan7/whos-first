@@ -1,6 +1,6 @@
 # 01 Name, logo and look
 
-**State:** Doing (1 January 2027). The owner chose Evening lounge and Layali, and asked for improvements, changeable colours and more logo ideas. All made; waiting for the final logo and the lounge everyone starts with. Then: put both in `LOOK.md`, run `source/final_logo.js`, mark this Done · **Needs:** nothing · **You own:** `docs/look/` · **The owner is needed at the end**
+**State:** Done (1 January 2027) · **Needs:** nothing · **You own:** `docs/look/` · **The owner is needed at the end**
 
 ## Goal
 The owner picks a name, a logo and a look from real pictures, before any screen is built. This is one of only two stops, so it must settle everything about how the app feels.
@@ -37,7 +37,7 @@ Which name? Which logo? Which look? Anything to change? Use selectable answers, 
 - `logo.svg`, `icon.png` (1024), and the chosen pictures as small JPEGs
 
 ## Done when
-- [ ] The owner has chosen all three, in their own words
+- [x] The owner has chosen all three, in their own words
 - [x] LOOK.md is complete enough that task 03 needs no design decisions
 - [x] The chosen name is written into DECISIONS, and a line in tasks 02, 03, 05 and 08 (also 07, 10 and 20, for the lounge settings)
 
@@ -46,9 +46,10 @@ Which name? Which logo? Which look? Anything to change? Use selectable answers, 
 
 **Round two:**
 - The room redone: a floor and a rug under the table, a pool of lamp light on the cloth, satin wood in place of glossy, calmer bowling lane.
-- **Your lounge**, in Settings: 8 ready-made lounges, or your own mix of 8 tables, 3 woods, 7 colours, 3 card fronts and 4 backs, light or dark. Only on your own phone. Colours come from `docs/look/theme.js`, checked for contrast in all 112 mixes.
+- **Your lounge**, in Settings: 9 ready-made lounges (the first is the owner's own mix, and everyone starts with it), or your own mix of 8 tables, 3 woods, 7 colours, 3 card fronts and 4 backs, light or dark. Only on your own phone. Colours come from `docs/look/theme.js`, checked for contrast in all 112 mixes.
 - One see-through picture for each room takes any table colour.
-- Six logos for Layali: Six seats redrawn, and five new.
+- Six logos for Layali: Six seats redrawn, and five new. The owner chose **Six seats and a moon**.
+- The files: `LOOK.md`, `theme.js`, `logo.svg`, `name.svg`, `icon.png`, `icon-light.png`, and 18 pictures in `page/img/`.
 
 **Not done:** the pictures are at 1.5 times size, enough for choosing. Task 03 or 10 makes them at 3 times.
 

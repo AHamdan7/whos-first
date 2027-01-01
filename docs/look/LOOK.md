@@ -2,8 +2,8 @@
 
 **Name: Layali / ليالي** ("nights"). Said la-YAH-lee. Chosen by the owner, 1 January 2027. Same name in both languages.
 **Look: Evening lounge.** Chosen by the owner, who then asked for it to be improved, and for colours each person can change in Settings. Both are done here.
-**Logo:** the owner first picked Six seats, then asked for more ideas with the name fixed. Six are on the page, waiting for a choice. Until then build with `moonseats`.
-**The lounge everyone starts with:** waiting for the owner. Until then, **Classic**.
+**Logo: Six seats and a moon** (`moonseats`): six cards round a table, and the table is the moon. Chosen by the owner from six. Files: `logo.svg` (the mark), `name.svg` (Layali ليالي as outlines, never typed), `icon.png` and `icon-light.png` (1024, square: phones round the corners). The icon is always green, ivory and gold, as the owner picked it. **Inside the app** the mark takes the person's colours (`mk1`, `mk2`, `mk3`), so it starts blue.
+**The lounge everyone starts with: the owner's own mix.** Blue table, walnut, brass, Bold cards, Stars on the back. It's the first ready-made lounge and is called Layali. Light or dark follows the phone.
 
 ## The idea
 One room, in the evening: wood slats, a brass lamp, a cloth table, tea. In the light version it's the same room in the afternoon. The room is in pictures; everything you tap is flat, calm and clear. Nothing glossy, no cartoon colours, no confetti except for a winner.
@@ -13,7 +13,7 @@ In Settings, "Your lounge". It changes **only that person's phone**. Nobody else
 
 | Setting | Choices |
 |---|---|
-| Lounge | Eight ready-made ones, below. Changing anything after that makes it "Your own mix" |
+| Lounge | Nine ready-made ones, below. Changing anything after that makes it "Your own mix" |
 | Table | Green, Teal, Blue, Wine, Plum, Rust, Sand, Charcoal |
 | Wood | Walnut, Oak, Black |
 | Colour | Brass, Copper, Rose, Lilac, Sky, Sea, Silver: the lit ring, highlights, logo and the tint of the ground |
@@ -23,6 +23,7 @@ In Settings, "Your lounge". It changes **only that person's phone**. Nobody else
 
 | Lounge | Table | Wood | Colour | Fronts | Backs |
 |---|---|---|---|---|---|
+| **Layali** (the start) | Blue | Walnut | Brass | Bold | Stars |
 | **Classic** | Green | Walnut | Brass | Ivory | Moon |
 | **Midnight** | Blue | Black | Sky | Night | Stars |
 | **Velvet** | Wine | Walnut | Rose | Ivory | Lines |
@@ -34,7 +35,7 @@ In Settings, "Your lounge". It changes **only that person's phone**. Nobody else
 
 **`theme.js` is the source of every colour.** `theme(lounge, 'dark' or 'light')` returns all the values below for any of the mixes. Task 03 copies it in as it is; don't retype the values. Run `node theme.js` to check contrast in all 112 mixes of table, colour and light (ordinary text at least 4.5 to 1, rings and arrows at least 3 to 1).
 
-### Classic, as an example
+### Layali, the starting lounge
 | Value | Dark | Light | For |
 |---|---|---|---|
 | `bg` | `#0F0E0C` | `#F3EEE4` | The ground |
@@ -42,20 +43,20 @@ In Settings, "Your lounge". It changes **only that person's phone**. Nobody else
 | `surf2` | `#2E2C28` | `#E6DDCD` | Quiet buttons, raised things |
 | `ink` | `#F6F3EE` | `#1D1912` | Text |
 | `mut` | `#B8B0A2` | `#635948` | Quieter text |
-| `cta` | `#F7EAD2` | `#1D5A48` | The one main button |
+| `cta` | `#F7EAD2` | `#27418A` | The one main button |
 | `ctai` | `#1B150A` | `#FFFFFF` | Text on it |
 | `acc` | `#E3BA6F` | `#7E5D14` | Links and small highlights |
 | `ring` | `#E3BA6F` | `#A17924` | Whose turn, chosen things |
 | `line` | `rgba(255,255,255,.1)` | `rgba(40,30,20,.13)` | Hairlines |
-| `table` | `#1D5A48` | `#3F7D66` | The cloth, the bowling ball, the wall behind the pins |
+| `table` | `#27418A` | `#4A69A8` | The cloth, the bowling ball, the wall behind the pins |
 | `arrow` | `#FFFFFF` | `#FFFFFF` | Arrows drawn on the cloth |
 | `lit` | `#F5D293` | `#FEECCC` | The light running round the table edge |
-| `backc` | `#164134` | `#164134` | Card backs |
+| `backc` | `#1D2F62` | `#1D2F62` | Card backs |
 | `trim` | `#DEB870` | `#DEB870` | The pattern on card backs |
 | `glow` | `#7F5D09` | `#D8B982` | The soft glow at the top of a page |
 | `mk1` | `#E3BA6F` | `#AD8532` | Logo: moon or your card |
-| `mk2` | `#2F8265` | `#1D5A48` | Logo: cards |
-| `mk3` | `#F5EEE0` | `#88AEA0` | Logo: every other card |
+| `mk2` | `#5476D6` | `#27418A` | Logo: cards |
+| `mk3` | `#F5EEE0` | `#8FA2C9` | Logo: every other card |
 
 | Table | In the dark room | In the light room |
 |---|---|---|

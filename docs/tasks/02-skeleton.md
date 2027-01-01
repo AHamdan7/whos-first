@@ -46,4 +46,4 @@ Tested on 1 January 2027; the working files are in `docs/reference/spike`:
 *Filled in by whoever does this task.*
 
 ## Notes from earlier tasks
-- From 01: the app is called **Layali** (ليالي in Arabic). Use it for the app name and the web page title. The slug and addresses stay neutral; nothing called `lamma` in version 1 is renamed. The icon comes from `docs/look/icon.png` once it exists; until then the `moonseats` mark in `docs/look/source/logos2.js`.
+- From 01: the app is called **Layali** (ليالي in Arabic). Use it for the app name and the web page title. The slug and addresses stay neutral; nothing called `lamma` in version 1 is renamed. The icon is `docs/look/icon.png`, with `icon-light.png` for phones set to light; the web page's small icon is `docs/look/logo.svg`.

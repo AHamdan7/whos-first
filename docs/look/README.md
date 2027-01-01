@@ -8,7 +8,7 @@
 - `picks/choice`, round one: lounge, layali, seats, and a note asking for improvements, changeable colours and more logo ideas.
 - `picks/round2`: `start` (the lounge everyone starts with), `logo` (seats, moonseats, hexmoon, lam, card, rise), `notes`.
 
-**Still to do once they've picked:** put both in `LOOK.md`, then run `node final_logo.js <logo>` in `source/`: it makes `logo.svg`, `name.svg`, `icon.png` (1024) and `icon-light.png`.
+**Both are chosen** (1 January 2027): `moonseats`, and the owner's own mix, now the lounge called Layali. `node final_logo.js moonseats` in `source/` made `logo.svg`, `name.svg`, `icon.png` and `icon-light.png`.
 
 **How it's made** (`source/`, run from that folder):
 - `lounge.py <table|room|bowl> <dark|light> <walnut|oak|black> <white|black> [samples] [scale]`: the rooms, in Blender as a Python package (`uv venv --python 3.13 v`, then `uv pip install bpy==5.2.6 pillow numpy`). Each is made twice, with a white cloth and a black one. `all.sh` makes the full set into `r2/`, about 12 minutes at scale 1.5.

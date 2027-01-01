@@ -5,7 +5,9 @@ const WOODS={walnut:['Walnut','#6A4630','#3E2617'],oak:['Oak','#C39A68','#9C7549
 // colour: name, where it is on the colour wheel, how strong, how much of it goes into the background
 const TONES={brass:['Brass',82,1,.35],copper:['Copper',48,1.05],rose:['Rose',12,1],lilac:['Lilac',308,1],sky:['Sky',248,1],sea:['Sea',190,.9],silver:['Silver',270,.06]};
 const FRONTS={ivory:'Ivory',night:'Night',bold:'Bold'}, BACKS={moon:'Moon',seats:'Six seats',stars:'Stars',lines:'Lines'};
+// the first one is what everyone starts with: the owner's own mix
 const LOUNGES=[
+ {k:'layali',t:'Layali',table:'blue',wood:'walnut',tone:'brass',front:'bold',back:'stars'},
  {k:'classic',t:'Classic',table:'green',wood:'walnut',tone:'brass',front:'ivory',back:'moon'},
  {k:'midnight',t:'Midnight',table:'blue',wood:'black',tone:'sky',front:'night',back:'stars'},
  {k:'velvet',t:'Velvet',table:'wine',wood:'walnut',tone:'rose',front:'ivory',back:'lines'},
