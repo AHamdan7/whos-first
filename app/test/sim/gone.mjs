@@ -36,4 +36,8 @@ const short = async () => {     // a quick look at another app, or a call
   const s = await T.phone('Karim', h.store); h.s.stop(); await wait(300); s.me = { ...h.me }; s.s.back(s.me); await until(() => s.s.isMaster && rest.every(p => p.S.epoch === s.S.epoch), 'the master’s page opened again'); ok(s.S.players.length === 3 && s.S.pace === 'quick', 'the master refreshes and nothing is lost');
   s.s.leave(); await until(() => rest.some(p => p.s.isMaster), 'handing over'); await until(() => rest.every(p => rest.some(q => q.me.id === p.S.host)), 'both know'); ok(rest[0].S.players.length === 3, 'the master leaves and someone else has the room'); T.close();
 };
-await part('gone', () => Promise.all([cards(), long(), both(), short()]));
+const early = async () => {     // one game has ended and the next is only just starting: the old one must not come back
+  const [T, h, rest] = await start(3); h.s.room.start('long'); h.s.room.advance(); await until(() => T.same(h), 'play'); await wait(1300); h.s.room.finishGame(); await wait(1500); const nights = h.s.room.night.length; h.s.room.start('cards', { bots: 0 }); await until(() => rest.every(p => p.g?.id === 'cards'), 'the new game'); await wait(40); T.kill(h);
+  await until(() => rest.every(p => p.S.host !== h.me.id), 'someone carrying on', 24000); const n = rest.find(p => p.s.isMaster); ok(n.s.room.G ? n.s.room.G.id !== 'long' && n.g.id === 'cards' : n.s.room.night.length === nights, 'a game that has ended never comes back', n.s.room.G ? 'the new one goes on' : 'the scores are kept'); T.close();
+};
+await part('gone', () => Promise.all([cards(), long(), both(), short(), early()]));

@@ -3,6 +3,8 @@ import { add, tally, deal } from '../rules.js';
 import { QUIZ, PACKS } from '../content/quiz.js';
 
 export const quiz = {
+  min: 1, max: 15, mins: 5,
+  late() {},          // joins at once: nothing to hand out
   cap: 100, first: 'ask', paced: ['ask'],
   init(cfg, env) {
     const packs = Object.keys(PACKS).filter(p => (cfg.packs ?? Object.keys(PACKS)).includes(p));

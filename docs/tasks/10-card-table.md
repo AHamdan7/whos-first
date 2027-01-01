@@ -77,3 +77,5 @@ A phone that missed a few messages jumps to the right state rather than playing 
 - From 03 (1 January 2027): `CardFront`, `CardBack` and `Sign` are in `src/ui/CardArt.tsx`, drawn from the owner's page; `RoomPicture what="table"` is the table, straight down, sharp at 3 times. Put the whole table in `<Way scene>`, or seats and cards turn round in Arabic.
 - From 03 (1 January 2027): the card's `v` is `'rev'`, `'skip'`, `'+2'` or a digit. The wild card and plus four aren't drawn yet.
 - From 09 (1 January 2027): `Fly` takes places measured from the top left of what it is in, and `delay`: deal a round with one `Fly` a card. Sixty at once stay smooth.
+- From 06 (1 January 2027): `table: true` puts the card table behind the game. `keep` decides what a screen is kept by: for a hand that stays in place from turn to turn, leave the step out of it.
+- From 06 (1 January 2027): Cards overlap in a hand, so give `game()` in `test/help/game.mjs` the list `small`, with the reason.

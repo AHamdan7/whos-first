@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useT } from '../words';
 import { Round } from './Btn';
@@ -11,11 +11,11 @@ export type Clock = { end: number; dur: number; paused?: boolean; left?: number 
 const LAST = 10;       // seconds: from here it's a number
 
 /** Game, round, time left and the menu. The room draws it above every game; a game never does. */
-export function TopBar({ game, round, of, clock, now = Date.now, onMenu, onLeave }: { game: string; round?: number; of?: number; clock?: Clock | null; now?: () => number; onMenu?(): void; onLeave?(): void }) {
+export function TopBar({ game, round, of, clock, now = Date.now, onMenu, onLeave, extra }: { game: string; round?: number; of?: number; clock?: Clock | null; now?: () => number; onMenu?(): void; onLeave?(): void; /** Another button, before the menu. */ extra?: ReactNode }) {
   const { color: c } = useTheme(), { t } = useT(), secs = useSecs(clock, now), line = clock?.paused ? t('now.paused') : round && of && of > 1 ? t('round', { n: round, of }) : '';
   return (
     <View style={{ gap: space.small }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.small, zIndex: 2 }}>
         {onLeave && <Round icon="x" label={t('leave')} onPress={onLeave} />}
         <View style={{ flex: 1, paddingHorizontal: onLeave ? 0 : 4 }}>
           <Say kind="h3" lines={1}>{game}</Say>
@@ -25,6 +25,7 @@ export function TopBar({ game, round, of, clock, now = Date.now, onMenu, onLeave
           <View accessible accessibilityRole="timer" accessibilityLabel={t('secs', { n: secs })} style={{ minWidth: size.tap, height: size.tap, paddingHorizontal: 8, borderRadius: size.tap / 2, borderWidth: 2, borderColor: c.ring, backgroundColor: c.surf, alignItems: 'center', justifyContent: 'center' }}>
             <Say kind="h2" num>{secs}</Say>
           </View>)}
+        {extra}
         {onMenu && <Round icon="more" label={t('menu')} onPress={onMenu} />}
       </View>
       {clock ? <Bar clock={clock} now={now} /> : <View style={{ height: 4 }} />}

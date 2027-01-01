@@ -3,6 +3,9 @@ import { add } from '../rules.js';
 
 // Who's First? The master asks out loud, everyone buzzes, and the earliest tap (on the master's clock) answers.
 export const buzz = {
+  min: 2, max: 15, mins: 5,
+  master: (G, a) => !!(a.right || a.wrong || a.again || a.none),
+  late() {},          // joins at once: nothing to hand out
   cap: 50, first: 'open', paced: [],
   init: cfg => ({ of: int(cfg.rounds, 3, 20, 5) }),
   enter(G, step, env) {

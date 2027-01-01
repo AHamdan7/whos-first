@@ -60,3 +60,4 @@ Everyone plays **at once**, each on their own phone, on the same course. About t
 - From 02 (1 January 2027): on the owner's iPhone the test lane ran at 120 pictures a second in Expo Go and 60 in Safari. The first time, Safari needed 2.4 s for the engine: show something worth looking at meanwhile, and start fetching it before the person taps.
 - From 05 (1 January 2027): `TryLane` is now opened from the bottom of the gallery, and `test/shots/away.mjs` uses it.
 - From 09 (1 January 2027): `rolling()` gives back a function that stops the sound.
+- From 06 (1 January 2027): A sport uses `load: () => import('./Screen')` in place of `Screen`; the room calls `loadStage()` first, shows "Getting the game ready", and keeps trying on a poor line. All sports must be in ONE late part: import them from one file, or what they share goes into the first download.

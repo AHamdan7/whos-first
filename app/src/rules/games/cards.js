@@ -18,6 +18,7 @@ export const fitsCard = (g, x) => g.pend ? !!g.pile && x.v === g.top.v : x.c ===
 export const GOAL = 500, CATCH = 1500;       // a moment to say "last card" before anyone may catch you
 const pc = s => !s.who.length;               // an empty seat is played by the computer
 export const cards = {
+  min: 1, max: 8, mins: 10,
   cap: 100, first: 'deal', paced: ['turn'],
   seats: cfg => cfg.mode === 'teams' ? { solo: true, pc: true } : { each: true, bots: Number.isInteger(cfg.bots) ? int(cfg.bots, 0, 3, 0) : null },
   init: cfg => ({ goal: cfg.rounds === 'goal', of: cfg.rounds === 'goal' ? 1 : int(cfg.rounds, 1, 3, 1), solo: cfg.mode !== 'teams', who: cfg.mode === 'teams' && cfg.who === 'cap' ? 'cap' : 'any', pile: !!cfg.pile, size: int(cfg.hand, 5, 7, 7), lead: -1 }),
@@ -30,9 +31,9 @@ export const cards = {
       Object.assign(G, { hands: G.seats.map(() => d.splice(0, G.size)), deck: d, gone: [], top, col: top.c, dir: 1, turn: G.lead, pend: 0, dare: null, drew: null, called: [], open: null, sug: {}, last: null, won: null, n: 0, idle: 0, plus: 0 });
       // The first card counts too: a skip, a plus two or a turn around lands on whoever was due to start, and "any colour" lets them choose.
       const s = G.lead;
-      if (top.v === 'nap') { G.turn = this.peek(G); G.last = { s, k: 'start', skip: s }; }
-      else if (top.v === 'two') { this.take(G, s, 2, env); G.turn = this.peek(G); G.last = { s, k: 'start', hit: [s, 2] }; }
-      else if (top.v === 'turn') { G.dir = -1; G.turn = this.peek(G); G.last = { s, k: 'start', flip: 1 }; }
+      if (top.v === 'nap') { G.turn = this.nextUp(G); G.last = { s, k: 'start', skip: s }; }
+      else if (top.v === 'two') { this.take(G, s, 2, env); G.turn = this.nextUp(G); G.last = { s, k: 'start', hit: [s, 2] }; }
+      else if (top.v === 'turn') { G.dir = -1; G.turn = this.nextUp(G); G.last = { s, k: 'start', flip: 1 }; }
       return 3200;
     }
     if (step === 'turn') { const { who } = G.seats[G.turn]; G.drew = null; G.sug = {}; G.at = env.now; return who.length && !who.some(id => env.on.includes(id)) ? 10000 : n > 6 ? 30000 : 45000; }
@@ -60,8 +61,8 @@ export const cards = {
     while (got.length < n) { if (!G.deck.length) { G.deck = shuffle(G.gone, env.rnd); G.gone = []; } if (!G.deck.length) break; got.push(G.deck.pop()); }
     G.hands[s].push(...got); G.called[s] = false; if (G.open?.s === s) G.open = null; return got;
   },
-  peek(G, by = 1) { const n = G.seats.length; return ((G.turn + G.dir * by) % n + n) % n; },
-  move(G, by = 1) { G.turn = this.peek(G, by); return ++G.n > Math.max(220, 40 * G.seats.length) || G.idle >= 3 * Math.max(1, G.seats.filter(s => !pc(s)).length) ? this.stop(G) : 'turn'; },
+  nextUp(G, by = 1) { const n = G.seats.length; return ((G.turn + G.dir * by) % n + n) % n; },
+  move(G, by = 1) { G.turn = this.nextUp(G, by); return ++G.n > Math.max(220, 40 * G.seats.length) || G.idle >= 3 * Math.max(1, G.seats.filter(s => !pc(s)).length) ? this.stop(G) : 'turn'; },
   stop(G) { const l = G.hands.map(sum); G.won = l.indexOf(Math.min(...l)); return 'over'; },
   act(G, id, a, env) {
     const s = seatOf(G.seats, id); if (G.step !== 'turn' || s < 0) return false;
@@ -90,11 +91,11 @@ export const cards = {
       const was = G.col, had = hand.some(y => y.c === was), two = G.seats.length < 3; let by = 1;
       hand.splice(k, 1); G.gone.push(G.top); G.top = x; G.col = x.c === 4 ? a.c | 0 : x.c; G.dare = G.open = null; G.last = { s, by: id, k: 'play' };
       if (hand.length !== 1) G.called[s] = false; else { if (a.call) G.called[s] = true; if (!G.called[s]) G.open = { s, at: env.now, eye: env.rnd() < .5 }; }
-      if (x.v === 'nap') { G.last.skip = this.peek(G); by = 2; }
-      if (x.v === 'turn') { G.dir = -G.dir; if (two) { G.last.skip = this.peek(G); by = 2; } else G.last.flip = 1; }       // with two sides it works like a skip
+      if (x.v === 'nap') { G.last.skip = this.nextUp(G); by = 2; }
+      if (x.v === 'turn') { G.dir = -G.dir; if (two) { G.last.skip = this.nextUp(G); by = 2; } else G.last.flip = 1; }       // with two sides it works like a skip
       if (x.v === 'two' || x.v === 'four') {
         G.pend += x.v === 'two' ? 2 : 4;
-        if (!hand.length || x.v === 'two' && !G.pile) { const to = this.peek(G); this.take(G, to, G.pend, env); G.last.hit = [to, G.pend]; G.pend = 0; by = 2; }        // even the very last card counts
+        if (!hand.length || x.v === 'two' && !G.pile) { const to = this.nextUp(G); this.take(G, to, G.pend, env); G.last.hit = [to, G.pend]; G.pend = 0; by = 2; }        // even the very last card counts
         else if (x.v === 'four') G.dare = { s, c: was, had };
       }
       if (!hand.length) { G.won = s; return { go: 'over' }; }
@@ -123,7 +124,7 @@ export const cards = {
     if (G.col === 4) return { col: best };
     const has = hand.some(x => x.c === G.col), ok = hand.filter(x => fitsCard(G, x) && (G.drew === null || x.i === G.drew) && (x.v !== 'four' || !has || r() < .1));
     if (!ok.length) return G.dare && r() < .2 ? { dare: 1 } : G.drew === null ? { draw: 1 } : { pass: 1 };
-    const plain = ok.filter(x => x.c < 4), near = G.hands[this.peek(G)].length < 3 && plain.filter(x => typeof x.v !== 'number'), x = near?.length ? any(near, r) : plain.length ? any(plain, r) : ok.find(x => x.v === 'any') ?? ok[0];
+    const plain = ok.filter(x => x.c < 4), near = G.hands[this.nextUp(G)].length < 3 && plain.filter(x => typeof x.v !== 'number'), x = near?.length ? any(near, r) : plain.length ? any(plain, r) : ok.find(x => x.v === 'any') ?? ok[0];
     return { play: x.i, c: best, ...(r() < .85 ? { call: 1 } : {}) };
   },
   // Someone new gets a hand of their own, or takes over from the computer. In teams they join the smallest one.
@@ -136,7 +137,7 @@ export const cards = {
     G.hands.push([]); for (const k of ['score', 'base', 'wins']) G[k].push(0);
     if (G.step !== 'over') this.take(G, G.seats.length - 1, G.size, env);
   },
-  view: G => ({ top: G.top, col: G.col, turn: G.turn, dir: G.dir, after: cards.peek(G), pend: G.pend, pile: G.pile, count: G.hands.map(h => h.length), last: G.last, drew: G.drew !== null, cap: G.who === 'cap', won: G.won, dare: G.dare && { s: G.dare.s, c: G.dare.c }, open: G.open?.s ?? null, called: G.seats.map((_, s) => !!G.called[s]), goal: G.goal, solo: G.solo, ...(G.step === 'over' ? { plus: G.plus, score: G.score } : {}) }),
+  view: G => ({ top: G.top, col: G.col, turn: G.turn, dir: G.dir, after: cards.nextUp(G), pend: G.pend, pile: G.pile, count: G.hands.map(h => h.length), last: G.last, drew: G.drew !== null, cap: G.who === 'cap', won: G.won, dare: G.dare && { s: G.dare.s, c: G.dare.c }, open: G.open?.s ?? null, called: G.seats.map((_, s) => !!G.called[s]), goal: G.goal, solo: G.solo, ...(G.step === 'over' ? { plus: G.plus, score: G.score } : {}) }),
   secret(G, id) { const s = seatOf(G.seats, id); return s < 0 || !G.hands ? null : { hand: [...G.hands[s]].sort((a, b) => a.c - b.c || String(a.v).localeCompare(String(b.v))), drew: s === G.turn ? G.drew : null, sug: Object.fromEntries(Object.entries(G.sug).filter(([p]) => G.seats[s].who.includes(p))) }; },
   bot(G, id, env) {
     const s = seatOf(G.seats, id); if (G.step !== 'turn' || s < 0) return null;

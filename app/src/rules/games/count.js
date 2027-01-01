@@ -3,6 +3,8 @@ import { add, deal } from '../rules.js';
 import { COUNT } from '../content/count.js';
 
 export const count = {
+  min: 3, max: 15, mins: 4,
+  late() {},          // joins at once: nothing to hand out
   played: (G, id) => G.pick[id]?.g != null,
   cap: 50, first: 'ask', paced: ['ask'],
   init(cfg, env) { const of = int(cfg.rounds, 1, 6, 3); return { of, list: deal('count', COUNT, of, env) }; },

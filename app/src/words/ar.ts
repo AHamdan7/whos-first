@@ -17,7 +17,7 @@ export const ar: Record<keyof typeof en, Phrase> = {
   'now.watchNext': 'تشاهد الآن، وتلعب في القادمة',
   'now.paused': 'توقف مؤقت',
 
-  'round': 'الجولة {n} من {of}',
+  'rounds': 'عدد الجولات', 'round': 'الجولة {n} من {of}',
   'secs': { one: 'بقيت ثانية واحدة', two: 'بقيت ثانيتان', few: 'بقيت {n} ثوانٍ', many: 'بقيت {n} ثانية', other: 'بقيت {n} ثانية' },
   'points': { one: 'نقطة واحدة', two: 'نقطتان', few: '{n} نقاط', many: '{n} نقطة', other: '{n} نقطة' },
   'place': 'المركز {n}',

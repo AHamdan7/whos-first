@@ -11,17 +11,19 @@ export function slept() {
 }
 /** The gap between this phone's clock and the master's, from round trips. The quickest trip is trusted most. */
 export class Clock {
-  list: { rtt: number; off: number; at: number }[] = []; rough: number | null = null; kept: number | null = null;
+  list: { rtt: number; off: number; at: number; lo: number; hi: number }[] = []; rough: number | null = null; kept: number | null = null;
   add(t0: number, theirs: number) {
     const t1 = mono(), rtt = t1 - t0;
     if (!(rtt >= 0 && rtt < 5000) || !Number.isFinite(theirs)) return;
-    this.list.push({ rtt, off: theirs - (t0 + t1) / 2, at: t1 });
+    this.list.push({ rtt, off: theirs - (t0 + t1) / 2, at: t1, lo: theirs - t1, hi: theirs - t0 });
     if (this.list.length > 12) this.list.shift();
   }
   /** Until the first round trip is back, the time written on any message is close enough. */
   guess(theirs: number) { if (!this.list.length && Number.isFinite(theirs)) this.rough = Math.max(this.rough ?? -Infinity, theirs - mono()); }
   get best() { return this.list.reduce<{ rtt: number; off: number } | null>((a, b) => !a || b.rtt < a.rtt ? b : a, null); }
-  get off() { return this.kept ?? this.best?.off ?? this.rough ?? 0; }
+  /** A reply says the difference is between `lo` and `hi`. The quickest way there and the quickest way back may come from different replies, so together they say more than the best one alone. */
+  private get between() { const lo = Math.max(...this.list.map(x => x.lo)), hi = Math.min(...this.list.map(x => x.hi)); return this.list.length && lo <= hi ? (lo + hi) / 2 : this.best?.off; }
+  get off() { return this.kept ?? this.between ?? this.rough ?? 0; }
   get rtt() { return this.list.at(-1)?.rtt ?? 0; }
   /** The phone that runs the room stops comparing: from then on its time is the room's time. */
   keep() { this.kept = this.off; }

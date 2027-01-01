@@ -27,6 +27,8 @@ const NEAR = [800, 600, 400];       // closest-number questions: 1,000 for spot 
 export const TIMES = { read: [0, 60, 2, 12], secs: [5, 120, 5, 30], gap: [0, 60, 5, 0] };
 const timed = (k, v) => int(v, TIMES[k][0], TIMES[k][1], TIMES[k][3]);
 export const family = {
+  min: 2, max: 15, mins: 10,
+  late() {},          // joins at once: nothing to hand out
   played: G => G.list[G.round - 1].k !== 'vote',       // joining in with a bonus vote never counts as playing for 0
   cap: 100, first: 'read', paced: [], grace: 2500,       // a moment to change a slip once the last answer is in
   init(cfg) { const z = cleanQuiz(cfg.quiz) ?? { list: [], secs: 20 }; return { of: z.list.length, list: z.list, read: timed('read', cfg.read), secs: timed('secs', cfg.secs), gap: timed('gap', cfg.gap), by: z.name ?? '', run: {} }; },

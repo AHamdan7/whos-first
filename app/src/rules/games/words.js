@@ -1,12 +1,14 @@
 import { int, shuffle, norm } from '../util.js';
 import { add, any, deal } from '../rules.js';
-import { seatOf, boss } from '../seats.js';
+import { seatOf, lateSeat, boss } from '../seats.js';
 import { WORDS, BOT_CLUES } from '../content/words.js';
 
 // Secret Words. Each side's clue-giver sees whose words are whose. One word and a number, and the rest of the side finds them.
 const SPLIT = { 1: [16, [8]], 2: [20, [7, 6]], 3: [24, [6, 5, 5]], 4: [28, [6, 5, 5, 5]] };
 const FREE = -1, TRAP = -2;
 export const words = {
+  min: 4, max: 15, mins: 12,
+  late: (G, p) => lateSeat(G.seats, p.id),
   cap: 100, first: 'clue', paced: ['clue', 'guess'], seats: () => ({}),
   init: cfg => ({ of: 1, who: cfg.who === 'cap' ? 'cap' : 'any' }),
   enter(G, step, env) {

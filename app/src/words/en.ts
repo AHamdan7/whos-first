@@ -17,7 +17,7 @@ export const en = {
   'now.watchNext': 'Watching. You’re in the next one',
   'now.paused': 'Paused',
 
-  'round': 'Round {n} of {of}',
+  'rounds': 'Rounds', 'round': 'Round {n} of {of}',
   'secs': { one: '1 second left', other: '{n} seconds left' },
   'points': { one: '1 point', other: '{n} points' },
   'place': 'Place {n}',

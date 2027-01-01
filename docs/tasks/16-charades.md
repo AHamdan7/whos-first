@@ -39,3 +39,4 @@ Forehead (task 17) keeps its own list, since what's good to act and what's good 
 
 ## Notes from earlier tasks
 - From 02 (1 January 2027): fill in `src/rules/games/charades.js`. Take `soon: true` out when it works: until then the room can't start it and the shelf doesn't show it.
+- From 06 (1 January 2027): More than `max`, or someone who'd rather watch: the room does both. Sides are shown by `Sides.tsx`.

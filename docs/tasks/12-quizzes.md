@@ -41,3 +41,5 @@ The other three work differently today:
 *None yet.*
 - From 03 (1 January 2027): questions use `<Peek kind="ask" {...both('q')} />` or `{ en, ar }` from the question itself. Answer tiles use `<Sign n tile />`.
 - From 04 (1 January 2027): `giveQuiz(quiz, fun)` and `pics.show(q.p, q.pk)` work as in version 1, without a browser's own lock.
+- From 06 (1 January 2027): A game that can't start yet (no quiz, too few photos) gives a reason with `not(S)`. `votes` is its own line on the shelf and runs on the rules of `family`: `nameOf(S)` in `src/games` tells them apart.
+- From 06 (1 January 2027): `both()` and `one()` in `src/games/say.ts` turn `[English, Arabic]` into what `Peek` wants. Judging by a master who only watches: `master(G, a)` in the rules.

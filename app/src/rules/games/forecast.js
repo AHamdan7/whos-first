@@ -3,6 +3,8 @@ import { add, tally, deal } from '../rules.js';
 import { FORECAST } from '../content/forecast.js';
 
 export const forecast = {
+  min: 3, max: 15, mins: 4,
+  late() {},          // joins at once: nothing to hand out
   cap: 100, first: 'ask', paced: ['ask'],
   init(cfg, env) { const of = int(cfg.rounds, 2, 8, 4); return { of, list: deal('forecast', FORECAST, of, env) }; },
   enter(G, step, env) {

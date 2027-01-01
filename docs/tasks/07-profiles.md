@@ -47,3 +47,4 @@ Everyone keeps their login, PIN and scores from version 1, can use a photo or se
 - From 04 (1 January 2027): the family key's hooks (`room.fam`, `onFam`, message `fam`) are as in version 1.
 - From 05 (1 January 2027): `MeForm.tsx` is the name and picture, used at the door, in the room's menu and in the profile. Add the selfie and the photo there. `Profile.tsx` is plain: fill it.
 - From 05 (1 January 2027): After `setMe()` in a room, call `session.update(me())`.
+- From 06 (1 January 2027): `Final.tsx` has room for "Save my scores" under the titles. `Results.tsx` is where a game's points could be saved: `S.last` has `gain` and `in`, `S.night` every game so far.

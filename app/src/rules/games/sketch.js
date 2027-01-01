@@ -1,6 +1,6 @@
 import { int, norm } from '../util.js';
 import { add, any, deal } from '../rules.js';
-import { seatOf } from '../seats.js';
+import { seatOf, lateSeat } from '../seats.js';
 import { WORDS } from '../content/words.js';
 
 // Sketch and Guess. One person draws live, everyone else types what they think it is.
@@ -20,11 +20,13 @@ const apart = (a, b) => { let row = [...Array(b.length + 1).keys()]; for (let i 
 export const guessed = (text, word) => { const g = norm(text), d = Math.min(...word.map(w => { const n = norm(w), x = apart(g, n); return x === 0 || x === 1 && n.length > 4 ? 0 : x <= (n.length > 5 ? 2 : 1) && n.length > 2 ? 1 : 2; })); return g ? d : 2; };       // 0 right, 1 close, 2 no
 const mask = (w, h) => [...w.replace(/[\u064B-\u0652]/g, '')].map((x, i) => x === ' ' ? ' ' : h > 0 && i === 0 || h > 1 && i === Math.floor(w.length / 2) ? x : '_').join('');
 export const sketch = {
+  min: 3, max: 15, mins: 10,
+  late: (G, p) => lateSeat(G.seats, p.id),
   hush: 1, cap: 100, first: 'choose', paced: ['choose'], seats: cfg => cfg.mode === 'teams' ? {} : null,
   init: cfg => ({ of: int(cfg.rounds, 2, 15, 6), secs: int(cfg.secs, 45, 180, 80), drawn: {}, said: [] }),
   enter(G, step, env) {
     if (step === 'choose') {
-      const here = env.all.filter(id => env.on.includes(id)), pool = here.length ? here : env.all, side = G.seats?.[(G.round - 1) % G.seats.length].who.filter(id => pool.includes(id));
+      const here = env.all.filter(id => env.on.includes(id)), pool = here.length ? here : env.all.filter(id => !G.sit?.includes(id)), side = G.seats?.[(G.round - 1) % G.seats.length].who.filter(id => pool.includes(id));
       const can = (side?.length ? side : pool), fresh = can.filter(id => !G.said.includes(id)), list = fresh.length ? fresh : can, few = Math.min(...list.map(id => G.drawn[id] ?? 0));
       Object.assign(G, { art: any(list.filter(id => (G.drawn[id] ?? 0) === few), env.rnd), opts: deal('sketch', WORDS, 3, env), w: null, ops: [], right: [], chat: [], close: {}, h: 0 });
       return 20000;

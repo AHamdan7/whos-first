@@ -3,6 +3,9 @@ import { add, any, deal } from '../rules.js';
 import { CATS, LETTERS, BOT_WORDS } from '../content/letters.js';
 
 export const letters = {
+  min: 2, max: 15, mins: 12,
+  master: (G, a) => G.step === 'check' && !!(a.fix || a.ok),          // the master's job, even when they only watch
+  late() {},          // joins at once: nothing to hand out
   cap: 100, first: 'spin', paced: ['write'],
   init(cfg, env) {
     const all = Object.keys(CATS), cats = all.filter(c => (cfg.cats ?? all).includes(c));

@@ -24,6 +24,8 @@ function scribble(prompt, r) {
   return [...wheels, ring(46, 44, 16, 10), ring(63, 28, 9, 8), part(57, 22, 55, 11, 62, 20), part(66, 20, 71, 11, 71, 23), part(31, 43, 20, 34, 24, 20), part(41, 53, 44, 70), part(55, 50, 68, 48), part(60, 27, 60, 29), part(67, 27, 67, 29), part(70, 31, 82, 29), part(70, 33, 81, 35)];
 }
 export const draw = {
+  min: 3, max: 15, mins: 5,
+  late() {},          // joins at once: nothing to hand out
   played: (G, id) => G.art[id]?.length > 0,
   cap: 100, first: 'draw', paced: ['draw', 'vote'],
   init(cfg, env) { const of = int(cfg.rounds, 1, 4, 2); return { of, list: Array.isArray(cfg.only) ? shuffle([0, 7, 11], env.rnd).slice(0, of) : deal('draw', DRAW, of, env) }; },

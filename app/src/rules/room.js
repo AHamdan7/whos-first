@@ -4,7 +4,7 @@ import { GAMES, cleanQuiz, onlyVotes } from './games.js';
 import { TITLES, SPARE_TITLES } from './content.js';
 import { uid, shuffle, norm } from './util.js';
 import { cleanPlaces, teamList } from './teams.js';
-import { seatUp, seatOf, lateSeat, dropSeat } from './seats.js';
+import { seatUp, seatOf, dropSeat } from './seats.js';
 
 export const MAX = 15;
 const AWAY = 16000;          // a phone that has been silent this long is not waited for
@@ -14,14 +14,15 @@ const PACE = { calm: 1.5, normal: 1, quick: .7 };
 export class Room {
   constructor({ hostId, now = () => Date.now(), rnd = Math.random, used = {} }) {
     Object.assign(this, { hostId, now, rnd, used, epoch: 1, seq: 0, nightId: uid(), started: Date.now(), phase: 'lobby', players: [], wish: {}, night: [],
-      stats: {}, G: null, count: 0, step: '', stepNo: 0, endAt: 0, dur: 0, left: 0, paused: false, tv: 0, got: [], lock: false, pace: 'calm', last: null, titles: null, fam: null, fq: null, have: 0, vq: null, vhave: 0, added: 0, baby: {}, prv: {}, pn: Date.now() % 1e9, owner: hostId, gone: {}, next: [], test: false, teamsOn: false, places: [], tmem: {} });
+      stats: {}, G: null, count: 0, step: '', stepNo: 0, endAt: 0, dur: 0, left: 0, paused: false, tv: 0, got: [], lock: false, pace: 'calm', last: null, titles: null, fam: null, fq: null, have: 0, vq: null, vhave: 0, added: 0, baby: {}, prv: {}, pn: Date.now() % 1e9, owner: hostId, gone: {}, next: [], played: {}, first: [], cfg: {}, was: 'lobby', test: false, teamsOn: false, places: [], tmem: {} });
     this.seen = {};
   }
   get on() { return this.players.filter(p => p.on).map(p => p.id); }
   get logic() { return GAMES[this.G?.id]; }
   get tok() { return `${this.epoch}.${this.count}.${this.stepNo}`; }
   get env() {
-    return { rnd: this.rnd, now: this.now(), on: this.on, all: this.players.map(p => p.id), hostId: this.hostId, used: this.used, left: this.timer(), added: this.added,
+    const sit = this.G?.sit ?? [];          // `on`: those playing whose phones are awake. `all`: everyone in the room, watching or not
+    return { rnd: this.rnd, now: this.now(), on: this.on.filter(id => !sit.includes(id)), all: this.players.map(p => p.id), hostId: this.hostId, used: this.used, left: this.timer(), added: this.added,
       stat: (id, k, n) => { const s = this.stats[id] ??= {}; s[k] = (s[k] ?? 0) + n; } };
   }
   touch() { this.seq++; this.onchange?.(); }
@@ -29,7 +30,7 @@ export class Room {
   // People
   // `lock` closes the door to people who only have the code (the session does that). Someone with the link can still come in.
   join({ id, name, av, ph }) {
-    let p = this.players.find(p => p.id === id);
+    let p = this.players.find(p => p.id === id); const fresh = !p;
     if (!p) {
       if (this.gone[id]) return 'out';
       if (this.players.length >= MAX) return 'full';
@@ -41,7 +42,8 @@ export class Room {
     if (/^[0-9a-f]{16}$/.test(ph)) p.ph = ph; else delete p.ph;
     let n = String(name ?? '').replace(/\s+/g, ' ').trim().slice(0, 16) || '…', k = 2;
     const base = n; while (this.players.some(o => o !== p && o.name === n)) n = `${base.slice(0, 13)} ${k++}`;
-    p.name = n; p.on = true; this.G && this.logic.late ? this.logic.late(this.G, p, this.env) : lateSeat(this.G?.seats, id); this.recall(p); this.seen[id] = this.now();
+    // Someone new watches a game that's going, until they tap "Join in".
+    p.name = n; p.on = true; if (this.G && fresh && this.step !== 'who') this.G.sit.push(id); this.recall(p); this.seen[id] = this.now();
     this.touch();
     return 'ok';
   }
@@ -52,8 +54,10 @@ export class Room {
     if (!p.on) { p.on = true; this.touch(); }
     return true;
   }
+  // Gone for good, rather than just out of sight: they don't keep a place in a game that hasn't begun.
+  leave(id) { if (this.step === 'who') for (const l of [this.G.yes, this.G.no]) if (l.includes(id)) l.splice(l.indexOf(id), 1); this.away(id); }
   away(id) { const p = this.players.find(p => p.id === id); if (p?.on) { p.on = false; this.touch(); } }
-  remove(id) { const p = this.players.find(p => p.id === id); if (p) this.gone[id] = p.name; this.players = this.players.filter(p => p.id !== id); delete this.wish[id]; delete this.baby[id]; dropSeat(this.G?.seats, id); this.touch(); }
+  remove(id) { const p = this.players.find(p => p.id === id); if (p) this.gone[id] = p.name; this.players = this.players.filter(p => p.id !== id); delete this.wish[id]; delete this.baby[id]; dropSeat(this.G?.seats, id); for (const l of [this.G?.sit, this.G?.yes, this.G?.no, this.first]) if (l?.includes(id)) l.splice(l.indexOf(id), 1); this.touch(); }
 
   letBack(id) { delete this.gone[id]; this.touch(); }
 
@@ -88,23 +92,66 @@ export class Room {
   }
 
   // Games
-  start(id, cfg = {}) {
-    // The votes run on the family quiz, so a phone that still has yesterday's page open can join in.
-    const fun = id === 'votes'; if (fun) id = 'family';
-    if (id === 'family') { const quiz = fun ? this.vq : this.fq; if (!quiz) return; cfg = { quiz, read: cfg.read, secs: cfg.secs, gap: cfg.gap }; }
-    if (id === 'baby') { const photos = this.photos().filter(x => !cfg.lack?.includes(x.p)); if (photos.length < 2) return; cfg = { ...cfg, photos }; }
-    const logic = GAMES[id];
-    if (!logic || !this.players.length) return;
-    this.count++; this.wish = {}; this.titles = null;
-    this.G = { id, round: 1, pts: {}, in: {}, sit: id === 'family' && !fun ? this.writer() : [], ...logic.init(cfg, this.env), ...(fun ? { fun: 1 } : {}) };
-    const how = logic.seats?.(cfg); this.how = how && { ...how, want: cfg.sides | 0, mix: !!cfg.mix }; if (how) this.G.seats = seatUp(this, this.how, this.rnd);
-    this.phase = 'game';
-    this.go('intro');
+  /** Can this game be started with what's here: a quiz, or enough baby photos? */
+  has(id) { return id === 'family' ? !!this.fq : id === 'votes' ? !!this.vq : id === 'baby' ? this.photos().length > 1 : !!GAMES[id]; }
+  /** Asks everyone who's playing. The game begins when they've all answered, or when the time is up and there are enough. */
+  ask(id, cfg = {}) {
+    const key = id === 'votes' ? 'family' : id, logic = GAMES[key]; if (!this.players.length || !this.has(id)) return false;
+    if (this.phase !== 'game') this.was = this.phase;
+    this.count++; this.cfg = cfg; this.phase = 'game';
+    this.G = { id: key, ...(id === 'votes' ? { fun: 1 } : {}), round: 1, of: 1, pts: {}, in: {}, sit: [], yes: [], no: id === 'family' ? this.writer() : [], min: logic.min ?? 1, max: logic.max ?? MAX, ...(this.played[id] ? { again: 1 } : {}) };
+    this.go('who'); return true;
   }
+  get name() { return this.G?.fun ? 'votes' : this.G?.id; }
+  // One person's answer. The writer of a quiz can't play their own.
+  say(id, yes) {
+    const { G } = this, [a, b] = yes ? [G.yes, G.no] : [G.no, G.yes]; if (yes && this.name === 'family' && this.writer().includes(id) || a.includes(id)) return false;
+    a.push(id); if (b.includes(id)) b.splice(b.indexOf(id), 1); this.touch(); this.asked(); return true;
+  }
+  asked() {
+    const { G } = this, left = this.endAt - this.now(), set = ms => { this.endAt = this.now() + ms; this.dur = ms; this.tv++; this.touch(); };
+    if (this.paused || G.yes.length < G.min) return;
+    if (this.on.every(id => G.yes.includes(id) || G.no.includes(id))) { if (!this.endAt || left > 1100) set(1000); } else if (!this.endAt) set(8000);      // the time ran out before, and now there are enough
+  }
+  /** Everyone has said, or the master won't wait: draws up the sides and begins. Too many? The first to tick in play, and the others are first in the next one. */
+  begin() {
+    const { G } = this; if (this.step !== 'who' || G.yes.length < G.min) return false;
+    const line = [...this.first.filter(id => G.yes.includes(id)), ...G.yes.filter(id => !this.first.includes(id))], ids = line.slice(0, G.max), full = line.slice(G.max);
+    if (!this.deal(this.name, this.cfg, ids, full)) { this.cancel(); return false; }
+    this.first = full; this.go(this.G.seats?.some(s => s.who.length > 1) ? 'intro' : this.logic.first); return true;
+  }
+  /** Starts at once with everyone in, and nobody asked. For tests; the shelf uses ask(). */
+  start(id, cfg = {}) {
+    if (!GAMES[id === 'votes' ? 'family' : id] || !this.players.length || (id === 'family' || id === 'votes') && !this.has(id)) return;
+    this.count++; if (this.deal(id, cfg, this.players.map(p => p.id).filter(x => id !== 'family' || !this.writer().includes(x)))) { this.phase = 'game'; this.go('intro'); }
+  }
+  deal(id, cfg, ids, full = []) {
+    // The votes run on the family quiz.
+    const fun = id === 'votes', key = fun ? 'family' : id, logic = GAMES[key];
+    if (key === 'family') { const quiz = fun ? this.vq : this.fq; if (!quiz) return false; cfg = { quiz, read: cfg.read, secs: cfg.secs, gap: cfg.gap }; }
+    if (key === 'baby') { const photos = this.photos().filter(x => !cfg.lack?.includes(x.p)); if (photos.length < 2) return false; cfg = { ...cfg, photos }; }
+    this.wish = {}; this.titles = null; this.played[id] = (this.played[id] ?? 0) + 1;
+    this.G = { id: key, round: 1, pts: {}, in: {}, sit: this.players.map(p => p.id).filter(x => !ids.includes(x)), ...(full.length ? { full } : {}) };
+    Object.assign(this.G, logic.init(cfg, this.env), fun ? { fun: 1 } : {});
+    const how = logic.seats?.(cfg); this.how = how && { ...how, want: cfg.sides | 0, mix: !!cfg.mix }; if (how) this.G.seats = this.sides(this.how.mix, this.step === 'who');
+    return true;
+  }
+  // Sides, from the people playing. `all`: also those who ticked in and whose phone has just gone to sleep.
+  sides(mix, all) { return seatUp({ players: this.players.filter(p => !this.G.sit.includes(p.id)).map(p => all ? { ...p, on: true } : p), places: this.places, teamsOn: this.teamsOn }, { ...this.how, mix }, this.rnd); }
+  /** Someone watching comes in, if the game knows where to put them and there's room. */
+  enter(id) {
+    const { G, logic } = this, p = this.players.find(p => p.id === id);
+    if (!p || !G || this.step === 'who' || !logic.late || !G.sit.includes(id) || this.name === 'family' && this.writer().includes(id) || this.players.length - G.sit.length >= (logic.max ?? MAX)) return false;
+    G.sit = G.sit.filter(x => x !== id); if (G.full) G.full = G.full.filter(x => x !== id); logic.late(G, p, this.env); this.touch(); return true;
+  }
+  /** Stops before it has begun, as if it had never been asked. */
+  cancel() { this.G = null; this.step = ''; this.endAt = 0; this.paused = false; this.phase = this.was; this.tv++; this.touch(); }
+  /** From the results back to the lobby. */
+  lobby() { if (this.phase === 'board' || this.phase === 'final') { this.phase = 'lobby'; this.touch(); } }
   go(step) {
     const { G, logic } = this;
     G.step = step; this.step = step; this.stepNo++; this.got = []; this.paused = false; this.tv++; this.added = 0;
-    const base = step === 'intro' ? (G.seats?.some(s => s.who.length > 1) ? 45000 : 20000) : logic.enter(G, step, this.env);
+    const base = step === 'who' ? (G.again ? 15000 : 30000) : step === 'intro' ? (G.seats?.some(s => s.who.length > 1) ? 45000 : 20000) : logic.enter(G, step, this.env);
     this.dur = Math.round(base * (logic.paced.includes(step) ? PACE[this.pace] ?? 1 : 1));
     this.endAt = this.dur ? this.now() + this.dur : 0;
     this.touch();
@@ -112,6 +159,7 @@ export class Room {
   advance() {
     const { G, logic } = this;
     if (!G) return;
+    if (G.step === 'who') { if (!this.begin() && this.G) { this.endAt = this.dur = 0; this.tv++; this.touch(); } return; }          // too few: it waits, with no clock
     if (G.step === 'intro') return this.go(logic.first);
     const n = logic.next(G, this.env);
     if (n !== 'round') return this.go(n);
@@ -126,18 +174,21 @@ export class Room {
       if (a.like && (GAMES[a.like] || a.like === 'votes')) { this.wish[id] === a.like ? delete this.wish[id] : this.wish[id] = a.like; this.touch(); return true; }
       return false;
     }
-    if (tok !== this.tok || this.G.sit.includes(id)) return false;
+    if (tok !== this.tok) return false;
+    if (this.step === 'who') return typeof a.in !== 'number' ? false : this.say(id === this.hostId && this.players.some(p => p.id === a.who) ? a.who : id, !!a.in);
+    const sits = this.G.sit.includes(id); if (sits && a.join) return this.enter(id);
+    if (sits && !(id === this.hostId && this.step !== 'intro' && this.logic.master?.(this.G, a))) return false;      // the master may be watching, and still has the job of moving it on
     // While the rules are on screen, sides can be reshuffled by the master, and anyone can offer to give the clues or be captain.
     if (this.G.step === 'intro' && this.G.seats) {
       const s = this.G.seats[seatOf(this.G.seats, id)];
-      if (a.mix && id === this.hostId) { this.G.seats = seatUp(this, { ...this.how, mix: a.mix > 1 }, this.rnd); this.touch(); return true; }
+      if (a.mix && id === this.hostId) { this.G.seats = this.sides(a.mix > 1); this.touch(); return true; }
       if (s && (a.role === 'giver' || a.role === 'cap')) { s[a.role] = id; this.touch(); return true; }
     }
     let r = this.G.step === 'intro' ? (a.ok ? 'in' : false) : this.logic.act(this.G, id, a, this.env);
     if (!r) return false;
     // Only people who really took part are counted. Looking on, or a phone left lying there, never earns a 0.
-    if (this.G.step !== 'intro' && (this.logic.played?.(this.G, id) ?? true)) this.G.in[id] = 1;
-    const inn = r === 'in' || r.in, fresh = inn && !this.got.includes(id);
+    if (!sits && this.G.step !== 'intro' && (this.logic.played?.(this.G, id) ?? true)) this.G.in[id] = 1;
+    const inn = !sits && (r === 'in' || r.in), fresh = inn && !this.got.includes(id);
     if (fresh) this.got.push(id);
     if (r.cut && this.endAt) { const e = this.now() + r.cut; if (e < this.endAt) { this.endAt = e; this.dur = r.cut; this.tv++; } }
     if (r.go) this.go(r.go);
@@ -148,7 +199,8 @@ export class Room {
   }
   // Nobody waits for the clock once every phone that is awake has answered.
   early() {
-    if (this.phase !== 'game' || this.paused || !this.endAt || !this.got.length) return;
+    if (this.phase !== 'game' || this.paused) return; if (this.step === 'who') return this.asked();
+    if (!this.endAt || !this.got.length) return;
     const last = this.G.step !== 'intro' && this.logic.grace || 800;
     if (this.on.every(id => this.got.includes(id) || this.G.sit.includes(id)) && this.endAt - this.now() > last + 100 && this.cut !== this.tok) { this.cut = this.tok; this.endAt = this.now() + last; this.dur = last; this.tv++; this.touch(); }
   }
@@ -174,13 +226,13 @@ export class Room {
   skip() { if (this.phase === 'game') { this.paused = false; this.advance(); } }
   finishGame() {
     const { G, logic } = this;
-    if (!G) return;
+    if (!G) return; if (G.step === 'who' || G.step === 'intro') return this.cancel();
     logic.stats?.(G, this.env);
     const max = Math.max(0, ...Object.values(G.pts)), gain = {};
     if (max > 0) for (const p of this.players) if (G.pts[p.id]) { gain[p.id] = Math.round(G.pts[p.id] / max * logic.cap); p.pts += gain[p.id]; }
     const win = Object.keys(gain).filter(id => G.pts[id] === max);
     for (const id of win) this.env.stat(id, 'win', 1);
-    this.last = { id: G.fun ? 'votes' : G.id, gain, win, ...(max > 0 && !win.length ? { pc: 1 } : {}) };
+    this.last = { id: this.name, gain, win, in: this.players.map(p => p.id).filter(id => !G.sit.includes(id)), ...(max > 0 && !win.length ? { pc: 1 } : {}) };
     const alone = G.seats?.some(s => !s.who.length) && G.seats.flatMap(s => s.who).length < 2;       // practice against the computer never counts
     if (G.seats?.some(s => s.who.length > 1) && win.length) { const w = G.seats.filter(s => s.who.some(id => win.includes(id))); if (w.length < G.seats.length) this.last.side = w.map(s => s.n); }
     if (G.id === 'baby') this.baby = {};
@@ -192,18 +244,18 @@ export class Room {
   }
   finish() {
     if (this.G) this.finishGame();
-    const free = shuffle(this.players, this.rnd), titles = {}, keys = shuffle(Object.keys(TITLES), this.rnd);
+    const free = shuffle(this.players, this.rnd), titles = {}, ALL = Object.assign({}, ...Object.values(GAMES).map(g => g.titles), TITLES), keys = shuffle(Object.keys(ALL), this.rnd);
     // Best at something gets that title, once each. Everyone else draws a silly one, so nobody leaves without.
     for (const k of keys) {
       const best = free.filter(p => !titles[p.id] && this.stats[p.id]?.[k] > 0).sort((a, b) => this.stats[b.id][k] - this.stats[a.id][k])[0];
       const top = Math.max(0, ...this.players.map(p => this.stats[p.id]?.[k] ?? 0));
-      if (best && this.stats[best.id][k] >= top) titles[best.id] = TITLES[k];
+      if (best && this.stats[best.id][k] >= top) titles[best.id] = ALL[k];
     }
     const spare = shuffle(SPARE_TITLES, this.rnd);
     for (const p of free) titles[p.id] ??= spare.pop();
     this.titles = titles; this.phase = 'final'; this.touch();
   }
-  again() { this.players.forEach(p => p.pts = 0); Object.assign(this, { night: [], stats: {}, last: null, titles: null, phase: 'lobby', nightId: uid(), started: Date.now() }); this.touch(); }
+  again() { this.players.forEach(p => p.pts = 0); Object.assign(this, { night: [], stats: {}, played: {}, last: null, titles: null, phase: 'lobby', nightId: uid(), started: Date.now() }); this.touch(); }
 
   // The master's phone was frozen for a while (screen off, or in another app): nobody loses that time.
   slept(ms) {
@@ -214,14 +266,14 @@ export class Room {
   timer() { return this.paused ? this.left : this.endAt ? Math.max(0, this.endAt - this.now()) : 0; }
   pub() {
     const s = { epoch: this.epoch, host: this.hostId, owner: this.owner, next: this.next, seq: this.seq, phase: this.phase, lock: this.lock, pace: this.pace, nightId: this.nightId, started: this.started,
-      players: this.players.map(({ id, name, av, ph, on, pts, team }) => ({ id, name, av, ...(ph ? { ph } : {}), on, pts, ...(this.teamsOn && team ? { team } : {}) })), teams: this.teamsOn && this.places.length ? this.places : null, wish: this.wish, night: this.night, last: this.last, stats: this.stats, titles: this.titles, fam: this.fam, quiz: this.about(this.fq, this.have), votes: this.about(this.vq, this.vhave), test: this.test };
-    if (this.G) s.g = { ...(this.G.step === 'intro' ? { cats: this.G.cats, capped: this.G.who === 'cap' } : this.logic.view(this.G, this.env)), id: this.G.id, round: this.G.round, of: this.G.of, step: this.G.step,
-      tok: this.tok, tv: this.tv, left: this.timer(), end: this.paused ? 0 : this.endAt, dur: this.dur, timed: !!this.dur, paused: this.paused, got: this.got, sit: this.G.sit, ...(this.G.fun ? { fun: 1 } : {}), ...(this.G.seats ? { seats: this.G.seats } : {}), ...(this.logic.secret ? { pv: this.notes() } : {}) };
+      players: this.players.map(({ id, name, av, ph, on, pts, team }) => ({ id, name, av, ...(ph ? { ph } : {}), on, pts, ...(this.teamsOn && team ? { team } : {}) })), teams: this.teamsOn && this.places.length ? this.places : null, wish: this.wish, night: this.night, last: this.last, stats: this.stats, titles: this.titles, fam: this.fam, played: this.played, first: this.first, quiz: this.about(this.fq, this.have), votes: this.about(this.vq, this.vhave), test: this.test };
+    if (this.G) s.g = { ...(this.G.step === 'who' ? { yes: this.G.yes, no: this.G.no, min: this.G.min, max: this.G.max, again: !!this.G.again } : this.G.step === 'intro' ? { cats: this.G.cats, capped: this.G.who === 'cap' } : this.logic.view(this.G, this.env)), id: this.G.id, round: this.G.round, of: this.G.of, step: this.G.step,
+      tok: this.tok, tv: this.tv, left: this.timer(), end: this.paused ? 0 : this.endAt, dur: this.dur, timed: !!this.dur, paused: this.paused, got: this.got, sit: this.G.sit, late: !!this.logic.late && this.step !== 'who', ...(this.G.full ? { full: this.G.full } : {}), ...(this.G.fun ? { fun: 1 } : {}), ...(this.G.seats ? { seats: this.G.seats } : {}), ...(this.logic.secret ? { pv: this.notes() } : {}) };
     const b = this.photos(); if (b.length) s.baby = { pics: b.map(x => x.p).sort() };
     return s;
   }
   // What only this player may know: their side's cards, the word to draw, whose secret words are whose.
-  mine(id) { return this.G && this.G.step !== 'intro' && !this.G.sit.includes(id) ? this.logic.secret?.(this.G, id, this.env) ?? null : null; }
+  mine(id) { if (!this.G || this.G.step === 'intro' || this.G.step === 'who') return null; return this.logic[this.G.sit.includes(id) ? 'peek' : 'secret']?.(this.G, id, this.env) ?? null; }
   // Private notes are numbered, and everyone hears only the numbers, so a phone can tell when it has missed its own.
   notes() {
     const out = {};
@@ -247,7 +299,7 @@ export class Room {
   // The jump of 20 means the old master's phone gives way when it wakes up, even if it refreshes a few times.
   static takeOver(s, hostId, opts) {
     const r = new Room({ ...opts, hostId });
-    Object.assign(r, { epoch: s.epoch + 20, seq: s.seq + 1, nightId: s.nightId, started: s.started, lock: s.lock, pace: s.pace, night: s.night ?? [], stats: s.stats ?? {}, last: s.last, titles: s.titles, fam: s.fam ?? null, owner: s.owner ?? hostId, test: !!s.test, teamsOn: !!s.teams, places: s.teams ?? [], tmem: Object.fromEntries(s.players.filter(p => p.team).map(p => [norm(p.name), p.team])),
+    Object.assign(r, { epoch: s.epoch + 20, seq: s.seq + 1, nightId: s.nightId, started: s.started, lock: s.lock, pace: s.pace, night: s.night ?? [], stats: s.stats ?? {}, last: s.last, titles: s.titles, fam: s.fam ?? null, played: s.played ?? {}, first: s.first ?? [], owner: s.owner ?? hostId, test: !!s.test, teamsOn: !!s.teams, places: s.teams ?? [], tmem: Object.fromEntries(s.players.filter(p => p.team).map(p => [norm(p.name), p.team])),
       players: s.players.map(p => ({ ...p, on: p.on && (p.id !== s.host || p.id === hostId) })), phase: s.phase === 'game' ? (s.night?.length ? 'board' : 'lobby') : s.phase });
     for (const p of r.players) r.seen[p.id] = r.now();
     return r;

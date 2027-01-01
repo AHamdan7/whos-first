@@ -37,7 +37,7 @@ export class Session {
   clock = new Clock(); bots: { id: string; name: string }[] = [];
   private store: Store; private relays: string[]; private net: Relays | null = null; private at: { base: string; key: Uint8Array } | null = null;
   private ears = new Set<() => void>(); private beat: any; private tab = uid(); private sole = false; private v = 0;
-  private half = new Half(); private spare = new Spare();
+  private counted = -1; private half = new Half(); private spare = new Spare();
   private box = new Map<number, { msg: any; at: number; slot?: string; keep?: boolean }>(); private n = 0; private sent: Record<string, number> = {};
   private lastHeard = 0; private alive = 0; private began = 0; private lostAt = 0; private doubt = 0; private gap = 0; private away = false;
   private notes = new Map<number, any>(); private note: { game: string; v: any } | null = null; private said: Record<string, number> = {};
@@ -251,7 +251,7 @@ export class Session {
     else if (m.k === 'pong') this.clock.add(m.t0, m.th);
     else if (m.k === 'copy' || m.k === 'shard') { const r = this.half.take(m); if (r) this.send('h', { ...r, id: this.me }); }
     else if (m.k === 'need') { const s = this.half.shard; if (s && s.gen === m.gen && s.holder === m.id && this.silence * 1000 > TAKE_OVER - 500) this.send('p/' + m.id, { k: 'key', gen: s.gen, key: s.key }); }
-    else if (m.k === 'key') { const parts = this.silence * 1000 > TAKE_OVER - 500 && this.half.open(m.gen, m.key); if (parts) this.carryOn(parts); }
+    else if (m.k === 'key') { const parts = this.silence * 1000 > TAKE_OVER - 500 && this.half.open(m.gen, m.key); if (parts) { if (parts.count === this.S?.g?.tok.split('.')[1]) this.carryOn(parts); else this.half.copy = null; } }      // a copy of the game before this one is no use: then the scores are kept, and this game ends
     else if (m.k === 'crown' && m.parts) this.carryOn(m.parts, false);
     else if (m.k === 'no') { if (m.why === 'out' || !this.joined) { this.stop(); this.store.set('last', null); this.trouble = m.why; this.changed(); } }
   }
@@ -278,7 +278,8 @@ export class Session {
     else if (m.k === 'pic') { const o = this.owners().find(x => x.p === m.p); if (o && !pics.get(m.p) && room.players.some((p: any) => p.id === id)) { pics.put(m.p, m.c, true); this.changed(); } }
     else if (m.k === 'want' && Array.isArray(m.ids)) { for (const p of m.ids.slice(0, 4)) if (okPic(p) && !this.wants.has(p) && pics.get(p)) this.wants.set(p, 0); }
     else if (m.k === 'fam') { if (!room.fam) this.onFam?.(m.f); }
-    else if (m.k === 'brb' || m.k === 'bye') room.away(id);
+    else if (m.k === 'bye') room.leave(id);
+    else if (m.k === 'brb') room.away(id);
     else if (m.k === 'crown') { if (id === room.owner) this.crown(id); }
   }
   private reacted(m: any) { const k = m.r | 0, t = mono(), id = String(m.id); if (k < 0 || k > 5 || !this.S?.players.some(p => p.id === id) || t - (this.reacts.get(id) ?? -1e9) < 800) return; this.reacts.set(id, t); this.onReact?.({ id, k }); }
@@ -388,7 +389,7 @@ export class Session {
     if (this.bots.length) this.play(t);
     room.tick(); if (!this.room) return;
     this.carry();
-    if (this.every('rank', 1000)) { this.rank(); if (this.net) room.G ? this.spare.beat(room.parts(), room.next, (id, m) => this.send('p/' + id, m)) : this.spare.stop(); }
+    if (this.every('rank', 1000) || room.G && room.count !== this.counted) { this.counted = room.count; this.rank(); if (this.net) room.G ? this.spare.beat(room.parts(), room.next, (id, m) => this.send('p/' + id, m)) : this.spare.stop(); }
     // Whatever changed goes out at once, and twice more a moment later in case it was lost.
     if (this.dirty && t - this.flushed > 50) this.flush();
     else if (this.again && t - this.flushed > 300 * this.again ** 2) { this.again = this.again < 2 ? 2 : 0; this.send('a', { k: 'st', s: room.pub() }); }

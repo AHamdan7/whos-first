@@ -8,7 +8,11 @@ import { useT } from '../words';
 import { JoinCode } from './JoinCode';
 import { JoinDoor } from './JoinDoor';
 import { JoinTrouble } from './JoinTrouble';
+import { Final } from './Final';
 import { Lobby } from './Lobby';
+import { Results } from './Results';
+import { Room } from './Room';
+import { Shelf } from './Shelf';
 import { MeForm } from './MeForm';
 import * as words from './room.words';
 import { RoomSheets, type Open } from './RoomSheets';
@@ -16,7 +20,7 @@ import { useScreen, type Ask } from './useScreen';
 
 /** From the door onwards. The room itself decides what's on screen: this only asks who you are, and says what's wrong. */
 export default function Inside() {
-  const { ask, home } = useScreen(), { t } = useT(words), s = useSession(), [how, setHow] = useState<Ask | undefined>(ask), [ready, setReady] = useState(known), [sheet, open] = useState<Open>(null), [keen, setKeen] = useState(false), code = useRef('');
+  const { ask, home } = useScreen(), { t } = useT(words), s = useSession(), [how, setHow] = useState<Ask | undefined>(ask), [ready, setReady] = useState(known), [sheet, open] = useState<Open>(null), [keen, setKeen] = useState(false), [choosing, pick] = useState(false), code = useRef('');
   const begin = (a = how) => {
     setHow(a); if (!a) return home();
     if (a.how === 'link') s.look(me(), a.where);
@@ -32,9 +36,12 @@ export default function Inside() {
   useEffect(() => { if (inn && s.isMaster && how?.how !== 'start' && how?.how !== 'alone' && how?.how !== 'back') toast(t('crowned.you'), 'crown'); }, [s.isMaster]);
   const out = () => { holdBack.ask = null; home(); };
 
-  if (s.trouble) return <JoinTrouble why={s.trouble} typed={typed} onHome={() => { s.clear(); out(); }} onAgain={() => {
+  const trouble = s.trouble && <JoinTrouble why={s.trouble} typed={typed} onHome={() => { s.clear(); out(); }} onAgain={() => {
     const why = s.trouble; s.clear(); if (why === 'twin') return begin({ how: 'back' }); setKeen(why === 'full' || why === 'out'); if (!typed) begin(how); else if (why !== 'none' && why !== 'wait') s.look(me(), code.current); }} />;
-  if (inn) return <><Lobby open={open} /><RoomSheets at={sheet} open={open} out={out} /></>;
+  const phase = s.S?.phase, shelf = () => pick(true);
+  useEffect(() => { if (phase === 'game') { pick(false); } }, [phase]);
+  if (s.trouble) return trouble;
+  if (inn) return <>{phase === 'game' ? <Room open={open} /> : choosing ? <Shelf close={() => pick(false)} /> : phase === 'board' ? <Results open={open} shelf={shelf} /> : phase === 'final' ? <Final open={open} /> : <Lobby open={open} shelf={shelf} />}<RoomSheets at={sheet} open={open} out={out} /></>;
   if (typed && (!s.key || known())) return <JoinCode busy={!!s.mode} onBack={out} onCode={where => { code.current = where; s.look(me(), where); }} />;
   if (how?.how === 'link' || typed) return <JoinDoor onBack={() => { s.leave(); out(); }} />;
   if (!ready && how?.how !== 'back') return <Screen glow onBack={out} title={t('who')}><MeForm act={t(how?.how === 'start' ? 'open' : 'go')} onDone={() => { setReady(true); begin(); }} /></Screen>;

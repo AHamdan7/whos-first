@@ -1,6 +1,6 @@
 # 06 Game shelf, "I'm in", how to play
 
-**State:** To do · **Needs:** 05, 09 · **You own:** `app/src/screens/Shelf*`, `Ready*`, `Room*`, `Results*`, `app/src/games/index.ts`, `app/test/shots/`, and the "who plays" part of `app/src/rules/room.js`
+**State:** Done, 1 January 2027 · **Needs:** 05, 09 · **You own:** `app/src/screens/Shelf*`, `Ready*`, `Room*`, `Results*`, `app/src/games/index.ts`, `app/test/shots/`, and the "who plays" part of `app/src/rules/room.js`
 
 ## Goal
 Everything around a game: choosing it, saying who's in, learning it in ten seconds, and seeing who won. After this task, each game only has to build its own middle.
@@ -35,15 +35,21 @@ In the rules: a new step `who` before everything; only then are seats drawn up (
 To try it all, fill in `src/games/index.ts` with every id (the new ones from their placeholder files, hidden from the shelf until they have a screen), so nobody else has to edit it. Then bring over **one** small game from version 1 in the new look: Count Us In (`count` in `games.js`; the screen is `CountUs` in `lamma/js/play.js`). It's the example other tasks copy. Say so in its file.
 
 ## Done when
-- [ ] With 6 phones: 4 in, 1 watching, 1 not answering. The game starts, doesn't wait for the other two, and they aren't scored
-- [ ] A watcher joins the next game without leaving the room
-- [ ] The master drops out at the "who's in" step and nothing breaks
-- [ ] Count Us In passes `shots` in full
-- [ ] Rules tests cover `who`: nobody in, too few in, leaving after ticking in, joining late
-- [ ] CONTRACTS is right about everything you built, since 15 tasks rely on it
+- [x] With 6 phones: 4 in, 1 watching, 1 not answering. The game starts, doesn't wait for the other two, and they aren't scored
+- [x] A watcher joins the next game without leaving the room
+- [x] The master drops out at the "who's in" step and nothing breaks
+- [x] Count Us In passes `shots` in full
+- [x] Rules tests cover `who`: nobody in, too few in, leaving after ticking in, joining late
+- [x] CONTRACTS is right about everything you built, since 15 tasks rely on it
 
 ## What was built
-*Filled in by whoever does this task.*
+Checked on simulated phones: types, 83 tests, `shots -- shelf` (306 checks, real pages talking to each other), `shots -- count` (every step, both languages, player and watcher), and the pretend phones.
+- **The shelf** (`src/screens/Shelf.tsx`): the same page for the master, who starts a game, and for everyone else, who gives one a heart. Each game's picture is drawn, in the person's own lounge, so there are no picture files.
+- **Who's in** (`Ready.tsx`, and `who` in `room.js`), **the sides** (`Sides.tsx`), **a game** (`Room.tsx`: top bar, menu, pause, reactions, watching, a guard that lets one phone mend itself), **results** (`Results.tsx`), **the last screen** (`Final.tsx`, with a picture to share: `share.web.ts` in a browser, `SharePoster.tsx` on a phone).
+- **Count Us In** in `src/games/count` is the game to copy. CONTRACTS, part 2, says how.
+- **`test/help/game.mjs`** draws every step of a game by itself.
+- **Found on the way and mended:** if the master's phone died in the first second of a game, the game before it could come back. And phones now agree on the time about twice as closely (16 to 20 ms on a poor line), which fast games need.
+- **Left for 07:** "Save my scores" on the last screen, for people without a profile.
 
 ## Notes from earlier tasks
 - From 02 (1 January 2027): `npm run shots` exists: each file in `test/shots` gets `open()` and `ok()`, and runs on four kinds of phone (320 and 390, light and dark), side by side. It already fails on errors, sideways scrolling, and anything to tap under 44. Add the language, player and watcher, `Now` and cut-off text.

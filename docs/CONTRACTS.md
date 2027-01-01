@@ -30,7 +30,7 @@ export const mygame = {
 };
 ```
 - `G.pts[id]` is points in this game. The room turns them into the night's points: the best gets `cap`, the rest in proportion.
-- `G.sit` lists people who are in the room but watching. `env.on` is the people **playing** with a live phone (task 06 makes this so).
+- `G.sit` lists people who are in the room but watching. `env.on` is the people **playing** with a live phone (see below).
 - Every game has its own file, `src/rules/games/<id>.js`, and is already in the list in `src/rules/games.js`: old games with their rules, new ones as a placeholder saying `soon: true`, which the room can't start and the shelf doesn't show. Fill in your file and take `soon` out; the list needn't change.
 - Questions and words are in `src/rules/content/`, one file a list, so two tasks never edit the same one.
 
@@ -47,40 +47,35 @@ export const mygame = {
 
 - Everything in `G` must survive JSON, because the master's phone saves it.
 
-## 2. A game's screens (`src/games/<id>/index.ts`)
-```ts
-export default {
-  id: 'bowling',                         // the same as its rules
-  group: 'sports',                       // 'table' | 'party' | 'quiz' | 'words' | 'sports' | 'quick'
-  icon: require('./icon.webp'),          // 3:2 picture for the shelf, 600 wide, light and dark if needed
-  words: { en: {...}, ar: {...} },       // name, one-line promise, how-to lines, and everything else it says
-  how: [Step1, Step2, Step3],            // up to three small moving pictures, each with a line of 8 words or fewer
-  Options,                               // optional settings, 4 rows at most, good defaults
-  Lobby,                                 // optional: something to do in the lobby beforehand, such as adding a baby photo
-  load: () => import('./Screen'),        // the screen, fetched when needed. Sports: loadStage() first
-} satisfies Game;
-```
-`Screen` gets `GameProps`:
-```ts
-type GameProps = {
-  S: RoomState;            // the room as this phone sees it: S.players, and S.g, which is view() plus
-                           //   id, round, of, step, seats, got (who has answered), sit (who is watching),
-                           //   dur and end (this step's length, and when it ends on now()), left, paused
-  dark: boolean;
-  me: string;              // my id
-  role: 'player' | 'watcher';
-  mine: any;               // my secret(), or null while it's on its way
-  act(a: object): void;    // send a move. Repeats until the master has it
-  now: () => number;       // the room's clock
+**Who plays** (`src/rules/room.js`): every game starts with the step `who`: `room.ask(id, cfg)`. People send `{ in: 1 }` or `{ in: 0 }`, the master also `{ who: id, in }`, and it begins a second after the last answer, or after 30 seconds if `min` is reached. No answer is watching. `S.g` then has `yes, no, min, max, again`. Only then are seats made and `init` called, so **`env.on` is only the people playing**; `env.all` is everyone in the room, and `G.sit` the watchers. `intro` (the sides) comes next only if a side has more than one person. More than `max`: the first to tick play, the others are in `S.g.full` and come first next time.
+- `late`: someone watching, or someone new, may join halfway (`{ join: 1 }`). Without it they wait for the next game. `S.g.late` says so.
+- `master(G, a)`: true for a move the master may make even while watching (judging, the next question).
+- `S.played` is how often each game was played tonight; `S.last` is `{ id, win, gain, in, side?, pc? }`.
+
+## 2. A game's screens (`src/games/<id>/index.tsx`)
+**Copy `src/games/count`**, the smallest game there is. The types are in `src/games/types.ts`:
+```tsx
+export const count: Game = {
+  id: 'count', group: 'quick',           // party, table, quiz, words, sports, quick
+  words,                                 // words.ts: `name`, `line` (one line), `how1` to `how3` (8 words at most), and the game's own
+  art: Art,                              // the picture on the shelf, drawn: <Cloth> from ../art, 300 by 200, in the person's own lounge. No picture files
+  how: [Mine, Guess, Win],               // up to 3 small moving pictures, 120 by 80: Pic, Bit, Tap, Txt, Head, shows(), fades() from ../how
+  cfg: { rounds: 3 }, Options,           // what it starts with, and up to 4 rows (Choice and Rounds in ../Options). The last settings are remembered
+  Screen: CountUs,                       // drawn from the same late part as everything else. Sports: load: () => import('./Screen') instead; loadStage() is done for you
+  // also: Lobby (something to do beforehand, shown in the lobby), not(S) → a phrase saying why it can't start yet, table (the card table behind it),
+  //       keep(g) (what the screen is kept by, if not each round and step), role: 'giver' | 'cap' (with the phrases `role`, and `role.is` with {name})
 };
 ```
-- It must handle **every step, for a player and a watcher**, in both languages. A test draws them all.
-- It must return its `<Now>` line (below) in every one of them.
-- `src/games/index.ts` already has a line for every id, pointing at `src/games/<id>/`. Fill in your folder.
+Then add it to `SHELF` in `src/games/index.ts`, and take `soon` out of its rules. That's all: the shelf, the lobby, who's in, the sides, the top bar, the menu, pausing, reactions, watching, results and titles are the room's.
+
+`Screen` gets `GameProps`: `S` (the room as this phone sees it; `S.g` is `view()` plus `id, round, of, step, seats, got` (who has answered), `sit` (who is watching), `dur, end, left, paused`), `g` (the same `S.g`), `me`, `role` ('player' or 'watcher'), `mine` (my `secret()`, or null while it's on its way), `boss` (is this the master's phone), `dark`, `act(a, slot?)` (sends a move, and repeats until the master has it), `now()`.
+- It must handle **every step, for a player and a watcher**, in both languages, and return its `<Now>` line first in every one. `useWho(S, me)` in `../who` gives `waiting` and `line` ("Waiting for Yara").
+- It's in a column with room between: use `<ScrollView style={{ flex: 1 }}>` for the middle and a `Btn big` under it.
+- **Test:** `test/shots/<id>.mjs` with `game(id, { crowd, cfg, before, play, each, mid, small, cut })` from `test/help/game.mjs`. It draws every step for a player and a watcher in both languages, and fails if the `Now` line is missing, text is cut off, or something to tap is too small or off the screen. `small` and `cut` are exceptions: give the reason beside them.
 
 **A player** in `S.players`: `{ id, name, av, ph, on, pts, team }`. `av` is a portrait's **number** (200 to 239), because version 1, the room and the scores database all expect a whole number. `ph` is the id of their photo, or missing. Show people with `<Face p={player} />`, never by hand.
 
-**Reactions** go outside the game: `session.react(k)`, `k` from 0 to 5. `session.onReact` gives `{ id, k }`.
+**Reactions** are the room's (`src/screens/Reactions.tsx`): `session.react(k)`, `k` from 0 to 5.
 
 ## 3. Shared pieces (`src/ui`, built in task 03)
 | Name | Use |
@@ -144,7 +139,7 @@ Import from `src/net` only in screens that are fetched with `lazy()`, never on t
 - **`session`** (one on each phone), and in React `useSession()`, which draws again when anything changes. Who I am is `Me = { id, name, av, ph? }`.
 - **Coming in:** `create(me)`; `join(me, code or link)`; `back(me)`, to the room in `before` (`{ code, key, t, host? }`, or null after 6 hours); `practise(me, n, room => …)`. `look(me, where)` only looks in, and `sit(me)` then joins. `pretend(n)` adds pretend players to a real room. `finding` is true while a code is being tried, `joined` once we're in the list, `trouble` says why not: `'none' | 'signal' | 'full' | 'out' | 'ended' | 'wait' | 'twin'`; `waitFor` seconds; `clear()`.
 - **In a room:** `S`, `me` (my id), `self`, `role`, `mine`, `master` (a player), `isMaster`, `code`, `link`, `now()`, `status` (`'on' | 'weak' | 'off'`), `catching` (just back, for 2 seconds at most), `quiet` (the master's phone: 0, 1 quiet, 2 offer `takeOver()`), `act(a, slot?)`, `react(k)` and `onReact({ id, k })`, `update({ name, av, ph })`, `leave()`.
-- **For the master:** `room` (only on that phone: `room.start(id, cfg)`, `pause()`, `more()`, `skip()`, `finishGame()`, `finish()`, `again()`, `lock`, `pace`, `setTeams()`, `letBack(id)`; after setting a field call `room.touch()`), `kick(id)`, `crown(id)`, `end()`. `S.owner` opened the room, and can `askCrown()` to have it back.
+- **For the master:** `room` (only on that phone: `room.ask(id, cfg)` asks who plays and then begins; `begin()` now, `cancel()` not now; `start(id, cfg)` puts everyone in, for tests; `lobby()`, `pause()`, `more()`, `skip()`, `finishGame()`, `finish()`, `again()`, `lock`, `pace`, `setTeams()`, `letBack(id)`; after setting a field call `room.touch()`), `kick(id)`, `crown(id)`, `end()`. `S.owner` opened the room, and can `askCrown()` to have it back.
 - **If the master's phone goes,** someone else carries on after 8 seconds with everything as it was. For a game it's only a new `tok`: key a screen on `round + step`, not on `tok`, or it starts again.
 - **An invite link** is `https://ahamdan7.github.io/whos-first/play/#<six digits>.<room key, 43 letters>`. Nothing after `#` reaches a web server.
 - `now()` is matched to the master's clock all the time, to within about 30 ms. `S.g.end` is on it.
@@ -157,7 +152,7 @@ Import from `src/net` only in screens that are fetched with `lazy()`, never on t
 | `npm run check` | Types, every `*.test.mjs` in `test/` and `src/`, and a look for anything private. 2 seconds |
 | `npm run build` | The website in `app/dist`, to try here |
 | `npm run sim -- <part>` | Pretend phones on a private relay on this machine. Each file in `test/sim` is a part, and they run side by side. `phones.mjs` has phones without a browser (`table()` → `host()`, `join(name, 'code')`, `kill(p)`, `wake(p)`, `lose(.2)`), quick enough for 15; `pages.mjs` has real pages (`pages()` → `host()`, `join()`, `room(r => …)`, `step(page, 'ask')`, `drop(page, seconds)`) |
-| `npm run shots -- <name>` | Every step as pictures: 320 and 390, light and dark, both languages, player and watcher. Sets are in `test/shots`. `--no-build` uses the last build |
+| `npm run shots -- <name>` | Every step as pictures: 320 and 390, light and dark, both languages, player and watcher. Sets are in `test/shots`; for a game, see section 2. `--no-build` uses the last build |
 | `npm run publish:go` | To Expo Go. Prints the link, and the address of a page with a button for it: give the owner that one |
 | `npm run publish:web` | Builds into `play/`, refuses if private data is found, pushes, waits until it's live |
 
@@ -167,7 +162,8 @@ So that chats working at the same time don't edit the same file.
 | File | Owner |
 |---|---|
 | `package.json` | 02 installs every package later tasks need |
-| `src/rules/games.js`, `src/games/index.ts` | 02 and 06 list every id once. Nobody else needs to touch them |
+| `src/rules/games.js` | 02. Nobody else needs to touch it |
+| `src/games/index.ts` | 06. Each game adds its own line to `SHELF` |
 | `src/rules/games/<id>.js` | The task that builds that game |
 | `src/rules/room.js` | 04 (connection, players), then 06 (who plays, results) |
 | `content/quiz.js`, `proverbs.js`, `forecast.js` | 12 |

@@ -3,6 +3,8 @@ import { add, tally } from '../rules.js';
 
 // Guess the baby. Everyone sees a photo and picks who it is. The person in it plays along, and scores for each one they fool.
 export const baby = {
+  min: 3, max: 15, mins: 4,
+  late() {},          // joins at once: nothing to hand out
   hush: 1, cap: 50, first: 'ask', paced: ['ask'],
   init(cfg, env) { const list = shuffle(cfg.photos ?? [], env.rnd).slice(0, 15); return { of: Math.max(1, list.length), list }; },
   enter(G, step, env) {

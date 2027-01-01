@@ -3,6 +3,8 @@ import { add, tally, any } from '../rules.js';
 import { FOODS } from './odd.js';
 
 export const blink = {
+  min: 1, max: 15, mins: 3,
+  late() {},          // joins at once: nothing to hand out
   cap: 50, first: 'look', paced: ['ask'],
   init: cfg => ({ of: int(cfg.rounds, 2, 6, 4) }),
   enter(G, step, env) {

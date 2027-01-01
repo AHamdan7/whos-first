@@ -3,6 +3,8 @@ import { add } from '../rules.js';
 
 export const FOODS = 15;
 export const odd = {
+  min: 1, max: 15, mins: 1,
+  late() {},          // joins at once: nothing to hand out
   played: (G, id) => G.hits[id] > 0,
   cap: 50, first: 'play', paced: [],
   init: () => ({ of: 1, n: 0 }),

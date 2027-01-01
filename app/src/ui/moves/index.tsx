@@ -1,5 +1,6 @@
-import { Children, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Children, useRef, type ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { useClimb } from '../climb';
 import { Say, type SayProps } from '../Say';
 import { grouped } from '../places';
 import { time, useCalm } from '../theme/motion';
@@ -29,14 +30,7 @@ export function Flip({ up, front, back, ms = time.card, delay = 0, onDone }: { u
 }
 
 /** A number climbing to its new value. `from` is where it starts the first time; without it, it starts there already. */
-export function Count({ n, from = n, ms = 900, delay = 0, ...say }: { n: number; from?: number; ms?: number; delay?: number } & Omit<SayProps, 'children'>) {
-  const calm = useCalm(), [at, set] = useState(from), now = useRef(from);
-  useEffect(() => {
-    if (calm || now.current === n) { now.current = n; return set(n); }
-    const a = now.current, t0 = Date.now() + delay, w = setInterval(() => { const t = Math.min(1, Math.max(0, (Date.now() - t0) / ms)), v = Math.round(a + (n - a) * (1 - (1 - t) ** 3)); now.current = v; set(v); if (t >= 1) clearInterval(w); }, 40); return () => clearInterval(w);
-  }, [n, calm]);
-  return <Say num {...say}>{grouped(at)}</Say>;
-}
+export function Count({ n, from, ms, delay, ...say }: { n: number; from?: number; ms?: number; delay?: number } & Omit<SayProps, 'children'>) { return <Say num {...say}>{grouped(useClimb(n, from, ms, delay))}</Say>; }
 
 /** A few things coming in one after another, the first time they're shown. Never round the rows of a long list. */
 export const Arrive = ({ children, gap = 70, y = 14, style }: { children: ReactNode; gap?: number; y?: number; style?: StyleProp<ViewStyle> }) => <>{Children.toArray(children).map((c, i) => <Keys key={(c as { key?: string }).key ?? i} frames={[{ y, opacity: 0 }, {}]} ms={320} delay={i * gap} style={style}>{c}</Keys>)}</>;

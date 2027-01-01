@@ -25,3 +25,4 @@ Rules, finished and tested, in `src/rules/games/`: `blink`, `odd`, `count`, `buz
 
 ## Notes from earlier tasks
 *None yet.*
+- From 06 (1 January 2027): Copy `src/games/count`. Its words, picture, small moving pictures, screen and test are about 120 lines in all.

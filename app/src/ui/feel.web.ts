@@ -19,7 +19,7 @@ function play(k: Feel, loop = false) {
   const n = (next.get(k) ?? 0) % list.SOUNDS[k].length, b = have.get(k + n); next.set(k, n + 1); if (!b) { get(k, n); return null; }
   const s = box.createBufferSource(); s.buffer = b; s.loop = loop; s.connect(out); s.start(); return s;
 }
-export function feel(k: Feel) { const p = prefs(); if (p.buzz && BUZZ[k] && typeof navigator !== 'undefined') try { navigator.vibrate?.(BUZZ[k]!); } catch { /* not allowed yet */ } if (p.sound) play(k); heard(k); }
+export function feel(k: Feel) { const p = prefs(); if (p.buzz && BUZZ[k] && typeof navigator !== 'undefined' && (navigator as any).userActivation?.hasBeenActive !== false) try { navigator.vibrate?.(BUZZ[k]!); } catch { /* not allowed yet */ } if (p.sound) play(k); heard(k); }
 export function rolling() { const s = prefs().sound ? play('roll', true) : null, stop = () => { clearTimeout(w); try { s?.stop(); } catch { /* stopped already */ } }, w = setTimeout(stop, 6000); return stop; }
 /** What was played, for tests. */
 const heard = (k: Feel) => { const g = globalThis as any; if (g.heard) g.heard.push([k, !!prefs().sound && have.size > 0]); };
