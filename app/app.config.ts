@@ -4,7 +4,7 @@ import type { ExpoConfig } from 'expo/config';
 // Which copy this is: the last change to the app itself, so building twice from the same work gives the same files.
 const git = (format: string) => { try { return execFileSync('git', ['log', '-1', `--format=${format}`, '--', '.'], { encoding: 'utf8' }).trim(); } catch { return ''; } };
 // The app's place in the owner's Expo account. Not a secret: it's in every link to the app.
-const PROJECT = '';
+const PROJECT = '07080d62-72b6-4783-9c6d-fc71e07cf937';
 
 const config: ExpoConfig = {
   name: 'Layali',
