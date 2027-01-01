@@ -1,11 +1,10 @@
 import { View } from 'react-native';
 import { course, HOT } from '../../rules/courses/hoops.js';
 import { sport, type Under } from '../../stage/Sport';
-import { radius, Say, useTheme } from '../../ui';
-import { Keys } from '../../ui/moves';
 import { useT } from '../../words';
 import { Circle, Cloth, Ellipse, G, M, Path, Rect, Shade } from '../art';
 import { Bit, Pic, Txt } from '../how';
+import { Tally } from '../tally';
 import type { Game } from '../types';
 import * as words from './words';
 
@@ -22,15 +21,6 @@ const Worth = () => <Pic>{[0, 1].map(j => { const x = 32 + j * 56; return <View 
 const Fire = () => <Pic>{[0, 1, 2].map(i => <B key={i} x={28 + i * 32} y={40} w={22} h={22} r={11} go={[{ at: 0, opacity: .25, scale: .8 }, { at: .1 + i * .16, opacity: .25, scale: .8 }, { at: .18 + i * .16, scale: 1.2 }, { at: .24 + i * .16 }, { at: .94 }, { at: 1, opacity: .25, scale: .8 }]} />)}{[0, 1, 2].map(i => <Bit key={`g${i}`} x={28 + i * 32} y={40} w={32} h={32} r={16} line="ring" go={[{ at: 0, opacity: 0 }, { at: .54, opacity: 0, scale: .7 }, { at: .64, scale: 1.15 }, { at: .76 }, { at: .84, scale: 1.12 }, { at: .94 }, { at: 1, opacity: 0 }]} />)}</Pic>;
 
 // --- the board over the hoop: seconds, points, and how many in a row ---
-const Score: Under = ({ hud, total }) => {
-  const { color: c } = useTheme(), { t } = useT(words), run = (hud.run ?? 0) as number, left = (hud.left ?? course.secs) as number, last = left <= 10, hot = run >= HOT;
-  return (
-    <View testID="score" accessible accessibilityLabel={t('score', { n: total, left, run })} style={{ flexDirection: 'row', alignSelf: 'center', alignItems: 'center', width: '100%', maxWidth: 340, borderRadius: radius.small, borderWidth: 1, borderColor: hot ? c.ring : c.line, backgroundColor: c.surf + 'E6', paddingVertical: 4 }}>
-      <View style={{ flex: 1, alignItems: 'center' }}><Say kind="meta" tone="mut" lines={1} most={1}>{t('secs')}</Say><Say bold num lines={1} most={1.1} tone={last ? 'bad' : 'ink'}>{String(left)}</Say></View>
-      <View style={{ flex: 1, alignItems: 'center' }}><Keys again={total} frames={[{ scale: total ? 1.35 : 1 }, {}]} ms={260}><Say kind="h1" num lines={1} most={1.1}>{String(total)}</Say></Keys>{hud.add > 0 && <Keys again={hud.n} frames={[{ y: 8, opacity: 0, scale: .6 }, { at: .2, y: 0, scale: 1.1 }, { at: .7 }, { y: -10, opacity: 0 }]} ms={800} style={{ position: 'absolute', end: 0, top: 4 }}><Say bold num tone="acc" most={1.1}>{`\u200e+${hud.add}`}</Say></Keys>}</View>
-      <View style={{ flex: 1, alignItems: 'center', gap: 4 }}><Say kind="meta" tone="mut" lines={1} most={1}>{t('row')}</Say>{hot ? <Say bold num lines={1} most={1.1} tone="acc">{String(run)}</Say> : <View style={{ flexDirection: 'row', gap: 5, height: 20, alignItems: 'center' }}>{[0, 1, 2].map(i => <View key={i} style={{ width: 11, height: 11, borderRadius: 6, borderWidth: 1.5, borderColor: c.ring, backgroundColor: i < run ? c.ring : undefined }} />)}</View>}</View>
-    </View>
-  );
-};
+const Score: Under = ({ hud, total }) => { const { t } = useT(words), run = (hud.run ?? 0) as number, left = (hud.left ?? course.secs) as number; return <Tally secs={t('secs')} row={t('row')} label={t('score', { n: total, left, run })} left={left} total={total} run={run} hot={HOT} add={hud.add} n={hud.n} />; };
 const Best = (v: number, t: (k: string, a?: Record<string, string | number>) => string) => t(v >= 2000 ? 'best.net' : 'best.in');
 export const hoops: Game = { id: 'hoops', group: 'sports', words, art: Art, how: [Flick, Worth, Fire], load: sport(course, m => m.Court, { words, Over: Score, sounds: ['net', 'hit', 'whoosh', 'bounce', 'good'], best: Best }), keep: g => String(g.round), due: () => false };

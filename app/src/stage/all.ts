@@ -9,4 +9,5 @@ export { Alley } from '../games/bowling/World';
 export { Greens } from '../games/golf/World';
 export { Court } from '../games/hoops/World';
 export { Fair } from '../games/ramp/World';
+export { Garden } from '../games/cups/World';
 export type All = typeof import('./all');

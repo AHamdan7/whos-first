@@ -1,2 +1,3 @@
-// Built in task 24. While it says `soon`, the room can't start it and the shelf doesn't show it. Take that out when the game works.
-export const cups = { soon: true };
+import { course } from '../courses/cups.js';
+import { sport } from '../shots.js';
+export const cups = sport(course);

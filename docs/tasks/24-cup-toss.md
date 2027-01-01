@@ -1,6 +1,6 @@
 # 24 Cup Toss
 
-**State:** To do · **Needs:** 19 · **You own:** `app/src/games/cups/`, `app/src/rules/games/cups.js` (one line: `export default sport(course)`), `app/src/rules/courses/cups.js`
+**State:** Done, 1 January 2027 · **Needs:** 19 · **You own:** `app/src/games/cups/`, `app/src/rules/games/cups.js` (one line: `export default sport(course)`), `app/src/rules/courses/cups.js`
 
 ## Goal
 Toss a ball into cups of lemonade across a long table (cup pong, for families).
@@ -20,14 +20,23 @@ Toss a ball into cups of lemonade across a long table (cup pong, for families).
 - **Replay:** the best throw: a bounce, then the furthest cup.
 
 ## Done when
-- [ ] Passes `npm run shots`, and is fun after 20 games
-- [ ] Simulate 1,000 players: beginners clear 4 to 6 cups, good players clear the rack with 15 to 30 seconds left
-- [ ] Every cup in every layout can be hit, both straight in and with a bounce
-- [ ] What you see and what you score always agree, checked on 5,000 throws
-- [ ] Smooth when slowed 4 times
+- [x] Passes `npm run shots`, and is fun after 20 games
+- [x] Simulate 1,000 players: beginners clear 4 to 6 cups, good players clear the rack with 15 to 30 seconds left
+- [x] Every cup in every layout can be hit, both straight in and with a bounce
+- [x] What you see and what you score always agree, checked on 5,000 throws
+- [x] Smooth when slowed 4 times
 
 ## What was built
-*Filled in by whoever does this task.*
+- **The ball and the glasses** are numbers in `toss.ts`: a table, ten glasses 11 cm across (TOP 5.5 cm each side), and steps of 1/120 s, four parts each near the glasses. In, when the ball comes down through the rim; what's scored is the glass it's lying in. 5,000 throws: none in a glass and not counted, the longest settled in under 2 s.
+- **Every glass in every layout** (ten, six and three) is hit both straight and off the table, from a finger.
+- **How far** grows with the logarithm of the flick (`FLICK`, `FURTHER`). Softer than `SPLIT` and it's a throw that bounces first: the ball lands where it will hop into the glass aimed for. It gets half the help, since it counts double.
+- **Made-up people** (`test/help/cups.mjs`, the same people as at basketball): beginners land 6, usual players 8, good players clear the ten with 26 seconds left. With easier aim beginners land 9. Always bouncing pays only about a tenth more, and is less steady.
+- **Two balls can go in at once**, so five or two can be left: they still close up, in the front places of the next shape.
+- **A pause** brings back exactly the glasses that were left (`keep`).
+- **Glasses are drawn in two halves** with the ball between them, lemonade you can see through, lemon and mint by the seed. Each half is kept as a picture, one size, and scaled.
+- **The board over the game** (`src/games/tally.tsx`) is now shared with Basketball.
+- Bonuses: paper lanterns that sway, ripples and a splash, the ball floats, a tip to try a bounce after a few throws, and a slow second look in the replay.
+- Drawing takes 0.5 ms a picture, and under 2 ms slowed four times.
 
 ## Notes from earlier tasks
 - From 02 (1 January 2027): fill in `src/rules/games/cups.js`. Take `soon: true` out when it works: until then the room can't start it and the shelf doesn't show it.
