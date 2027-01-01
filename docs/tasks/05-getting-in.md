@@ -33,4 +33,4 @@ Joining was the easiest part but could be a lot clearer. The lobby mixed invitin
 *Filled in by whoever does this task.*
 
 ## Notes from earlier tasks
-*None yet.*
+- From 01: the name is **Layali**; use it in the invite message and on Home. Home has the room picture at the top (LOOK.md, `room`). Waiting-room layout as in the Waiting room screen of `docs/look/page/`.

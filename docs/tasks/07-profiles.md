@@ -40,4 +40,4 @@ Everyone keeps their login, PIN and scores from version 1, can use a photo or se
 *Filled in by whoever does this task.*
 
 ## Notes from earlier tasks
-*None yet.*
+- From 01: Settings gets a first row, **Your lounge**: ready-made lounges, table, wood, colour, card fronts, card backs, and light (like my phone, dark, light), with a small live picture on top. As on the Settings screen of `docs/look/page/`. Uses `LoungePicker` from task 03. Under it: "This only changes your phone."

@@ -1,0 +1,7 @@
+// node final_logo.js <logo> [folder]  ->  logo.svg, name.svg, icon.png (1024, square corners: phones round them), icon-light.png
+const fs=require('fs');const {L,ICON}=require('./logos2.js');const {W}=require('./marks.js');const {chromium}=require('playwright');
+const k=process.argv[2],out=process.argv[3]||'..';if(!L[k]){console.log('one of',Object.keys(L).join(', '));process.exit(1)}
+const d=ICON(k,'dark');
+fs.writeFileSync(out+'/logo.svg',`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${d.mark}</svg>\n`);
+fs.writeFileSync(out+'/name.svg',`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -34 ${(W.layaliEn.w+W.layaliAr.w+22).toFixed(1)} 48"><path d="${W.layaliEn.d}"/><path transform="translate(${W.layaliEn.w+18} 0)" d="${W.layaliAr.d}"/></svg>\n`);
+(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1024,height:1024}});for(const m of ['dark','light']){const i=ICON(k,m);await p.setContent(`<body style="margin:0"><svg width="1024" height="1024" viewBox="0 0 100 100" style="display:block"><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${i.bg[0]}"/><stop offset="1" stop-color="${i.bg[1]}"/></linearGradient><rect width="100" height="100" fill="url(#g)"/><g transform="translate(19 19) scale(.62)">${i.mark}</g></svg>`);await p.screenshot({path:`${out}/icon${m==='dark'?'':'-light'}.png`})}await b.close();console.log('made',k,'in',out)})();

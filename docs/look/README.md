@@ -1,14 +1,18 @@
-# The look: what the owner is choosing from
+# The look
 
-`page/` is the page the owner picks on: three looks (Evening lounge, Gallery, Terrace), light and dark, five screens each, six names, five logos, six sample portraits. Open `page/index.html` to see it. All names and faces are made up.
+**Read `LOOK.md`.** It has the name, the colours and every rule. `theme.js` has every colour as code.
 
-**Where the choice is:** the owner's own copy is a private Claude artifact called **Game Night Look**. Their picks are in its store at `picks/choice`: `look` (lounge, gallery, terrace), `name` (layali, diwan, tavlo, rondi, after, round), `logo` (eclipse, seats, ell, noon, plate) and `notes`. Read it with the artifact tools (`list_artifacts`, then `db_get`). Recommended: lounge, layali, eclipse.
+`page/` is round two of the page the owner picks on: six screens whose table, wood, colour and cards can be changed live, and six logos for Layali. Open `page/index.html`. All faces and people are made up. (Round one, with three looks and six names, is in this file's history at `918409d`.)
 
-**How it was made** (`source/`, run from that folder):
-- `scene.py <table|room|bowl> <look> <dark|light> [samples] [scale]`: the rooms, tables and lanes, in Blender as a Python package (`uv venv --python 3.13 v`, then `uv pip install bpy==5.2.6 pillow`). Full quality was 40 samples at scale 1.5, about 15 to 35 seconds each. Pictures go to `r/`, and `jpg.py` turns them into `site/img/`.
-- `portraits.js`: the portraits, as SVG. Task 08 carries on from here.
-- `marks.js`: the logo shapes. `logos.py` turns words into outlines; it needs Alexandria, El Messiri and Figtree from Google Fonts in `fonts/`.
-- `page.css`, `page.js`, `build.js`: the page. The colours for each look are in `page.css` under "what each look sets".
-- `check.js`: contrast, overflow, tap sizes, saving and the card table, at five sizes.
+**Where the choices are:** the owner's copy is a private Claude artifact called **Game Night Look**. Read its store with the artifact tools (`list_artifacts`, then `db_get`):
+- `picks/choice`, round one: lounge, layali, seats, and a note asking for improvements, changeable colours and more logo ideas.
+- `picks/round2`: `start` (the lounge everyone starts with), `logo` (seats, moonseats, hexmoon, lam, card, rise), `notes`.
 
-`LOOK.md`, `logo.svg` and `icon.png` come once the owner has chosen.
+**Still to do once they've picked:** put both in `LOOK.md`, then run `node final_logo.js <logo>` in `source/`: it makes `logo.svg`, `name.svg`, `icon.png` (1024) and `icon-light.png`.
+
+**How it's made** (`source/`, run from that folder):
+- `lounge.py <table|room|bowl> <dark|light> <walnut|oak|black> <white|black> [samples] [scale]`: the rooms, in Blender as a Python package (`uv venv --python 3.13 v`, then `uv pip install bpy==5.2.6 pillow numpy`). Each is made twice, with a white cloth and a black one. `all.sh` makes the full set into `r2/`, about 12 minutes at scale 1.5.
+- `tint.py`, `pics2.py`: turn each pair into one see-through picture.
+- `logos2.js`: the six logos. `logos.py` turns words into outlines; it needs Alexandria, El Messiri and Figtree from Google Fonts in `fonts/`.
+- `portraits.js`: the six portraits. Task 08 carries on from here.
+- `page2.css`, `page2.js`, `build2.js`: the page. `check2.js`: contrast, overflow, tap sizes, every setting, saving and the card table, at five sizes.

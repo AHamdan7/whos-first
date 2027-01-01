@@ -32,4 +32,4 @@ Draw them as SVG in code, with shared lighting and line rules in `tools/portrait
 *Filled in by whoever does this task.*
 
 ## Notes from earlier tasks
-*None yet.*
+- From 01: the app is **Layali**, and the owner kept the six sample portraits as they are. They are in `docs/look/source/portraits.js`. They sit on any table colour, so check all forty on the green, sand and charcoal cloths too.

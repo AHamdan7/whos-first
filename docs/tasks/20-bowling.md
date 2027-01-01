@@ -29,4 +29,4 @@ Ten-pin bowling from behind the ball: a polished lane, a heavy ball, and pins th
 *Filled in by whoever does this task.*
 
 ## Notes from earlier tasks
-*None yet.*
+- From 01: the ball and back wall take the person's table colour, the lane their wood (LOOK.md, `bowl`). Each phone shows its own; replays of others' shots use your colours too.

@@ -32,4 +32,6 @@ Every button, card, list, face and message the app uses, once, in the chosen loo
 *Filled in by whoever does this task.*
 
 ## Notes from earlier tasks
-*None yet.*
+- From 01: the name is **Layali**. Copy `docs/look/theme.js` in as the source of `theme/palette.ts`, with its contrast check as a test. `useTheme()` gives the colours for the person's **lounge** (table, wood, colour, card front, card back) **and** light or dark. Colours are never fixed at start-up: everything must change live.
+- Also build, as pieces: **`RoomPicture`** (a view in the table colour with the see-through picture on top, `docs/look/LOOK.md`), **`LoungePicker`** (the rows of swatches, used by Settings), and `useLounge()` which keeps the choice on the phone.
+- Show the gallery page in at least three lounges: Classic, Desert (the palest table) and Smoke.

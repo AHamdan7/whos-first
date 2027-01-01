@@ -73,4 +73,4 @@ A phone that missed a few messages jumps to the right state rather than playing 
 *Filled in by whoever does this task.*
 
 ## Notes from earlier tasks
-*None yet.*
+- From 01: the table, wood, card fronts and card backs are the person's own choice (`useLounge()`, LOOK.md). Arrows and edge light use `arrow` and `lit`, which allow for a pale table. The current colour's light on the table must also show on the cloth of the same colour (red on Wine, blue on Blue), so give it a pale edge.

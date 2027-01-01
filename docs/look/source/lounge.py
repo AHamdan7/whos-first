@@ -1,8 +1,10 @@
-# One file makes every room picture. usage: python scene.py <what> <look> <mode> [samples] [scale]
-import bpy, sys, math, random, time
-what, look, mode = sys.argv[1:4]
-samples = int(sys.argv[4]) if len(sys.argv)>4 else 24
-scale = float(sys.argv[5]) if len(sys.argv)>5 else 1
+# The lounge in every colour. Each picture is made twice, once with
+# a white cloth and once with a black one; tint.py turns the pair into one see-through picture that takes any table colour.
+# usage: python lounge.py <table|room|bowl> <dark|light> <walnut|oak|black> <white|black> [samples] [scale]
+import bpy, os, sys, math, random, time
+what, mode, woodc, part = sys.argv[1:5]; look='lounge'
+samples = int(sys.argv[5]) if len(sys.argv)>5 else 24
+scale = float(sys.argv[6]) if len(sys.argv)>6 else 1
 dark = mode=='dark'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 S=bpy.context.scene; C=bpy.context
@@ -138,19 +140,17 @@ def ring(po,pi,z0,z1,bev,m):
     o=bpy.data.objects.new('ring',cu); C.collection.objects.link(o); o.location.z=(z0+z1)/2; cu.materials.append(m); return o
 
 # ---------- materials of each look
-P={
-('lounge','dark'):dict(floor='#121214',floor2='#1a1a1d',rim='#5a3820',rim2='#2f1c10',felt='#123f35',felt2='#184c40',metal='#d8ac66'),
-('lounge','light'):dict(floor='#ddd6ca',floor2='#e9e3d8',rim='#b5834f',rim2='#8c5f38',felt='#3b6b5a',felt2='#467866',metal='#c99f5c'),
-('gallery','dark'):dict(floor='#161618',floor2='#161618',rim='#26262a',rim2='#26262a',felt='#2746c8',felt2='#2746c8',metal='#f2f2f2'),
-('gallery','light'):dict(floor='#efefee',floor2='#efefee',rim='#ffffff',rim2='#ffffff',felt='#1f42d2',felt2='#1f42d2',metal='#ffffff'),
-('terrace','dark'):dict(floor='#6b4a44',floor2='#7d5850',rim='#d8c9b6',rim2='#b9a893',felt='#b9aba0',felt2='#a5978e',metal='#d8b48a'),
-('terrace','light'):dict(floor='#c98f6c',floor2='#d9a886',rim='#f4ece0',rim2='#e6dccb',felt='#efe6d8',felt2='#e2d6c3',metal='#b98a5c'),
-}[(look,mode)]
+CLOTH=('#dcdcdc','#cccccc') if part=='white' else ('#000000','#000000')
+WOOD={'walnut':(('#5b3a26','#341f14'),('#7d5738','#5a3c26')),'oak':(('#a27a50','#7c5936'),('#c8a071','#aa8153')),'black':(('#2b2728','#171415'),('#3b3535','#262121'))}
+i=0 if dark else 1
+P=dict(felt=CLOTH[0],felt2=CLOTH[1],rim=WOOD[woodc][i][0],rim2=WOOD[woodc][i][1],metal='#d8ac66' if dark else '#c99f5c',
+       floor='#3a2a1f' if dark else '#cdb594',floor2='#271b13' if dark else '#b79d7a',rug='#3a3a40' if dark else '#e7dfd1',rug2='#46464d' if dark else '#ddd3c2',rugl='#8d7a5a' if dark else '#a58a62')
 W,H=390,844
 
 def table(z=0,a=1.38,b=2.28):
     if look=='lounge':
-        wood=mat('rim',P['rim'],.3,coat=.6,noise=('wood',(7,.9,7),P['rim2']),bump=.12)
+        if woodc=='walnut' and dark: P.update(rim='#4b372b',rim2='#2a1d17')   # straight down under the lamp, walnut turns orange otherwise
+        wood=mat('rim',P['rim'],.62,coat=0,spec=.06,noise=('wood',(7,.9,7),P['rim2']),bump=.12)
         ring(outline(a+.09,b+.09),outline(a+.02,b+.02),z-.2,z+.05,.05,wood)
         slab(outline(a+.02,b+.02),z-.1,z+.012,.004,mat('felt',P['felt'],.95,sheen=.25,noise=('n',260,P['felt2']),bump=.3,spec=.08))
         ringtube(outline(a-.035,b-.035),z+.014,.011,mat('brass',P['metal'],.22,1))
@@ -182,16 +182,23 @@ def tiles(z,w=3.4,h=5.6,r=.46,x0=0,y0=0):
     bpy.data.objects.remove(src)
 
 def floor(z=-1.6):
-    if look=='lounge': plane(0,0,z,14,14,mat('floor',P['floor'],.5 if dark else .6,noise=('wood',(5,.5,5),P['floor2']),bump=.1))
-    elif look=='gallery': plane(0,0,z,40,40,mat('floor',P['floor'],.75))
-    else: tiles(z)
+    random.seed(3)
+    fm=[mat('fl%d'%k,c1,.6,coat=0,spec=.3,noise=('wood',(.9,7,7),c2),bump=.08) for k,(c1,c2) in enumerate(((P['floor'],P['floor2']),(P['floor2'],P['floor']),(P['floor'],P['rim2'] if dark else P['floor2'])))]
+    for j in range(-16,17):
+        x=-7+random.uniform(-1.2,0)
+        while x<7:
+            L=random.uniform(1.6,2.8); box(x+L/2,j*.42,z-.02,L-.012,.408,.04,random.choice(fm),.006); x+=L
+def rug(z=-1.6,a=2.42,b=3.3):
+    slab(outline(a,b,p=2.2),z,z+.05,.02,mat('rug',P['rug'],.98,sheen=.3,noise=('n',150,P['rug2']),bump=.5,spec=.05))
+    for d,w_ in ((.16,.02),(.25,.008),(.78,.008)): 
+        o_,i_=outline(a-d,b-d,p=2.2),outline(a-d-w_*2,b-d-w_*2,p=2.2); ring(o_,i_,z+.045,z+.054,.001,mat('rl%s'%d,P['rugl'],.95,sheen=.2,spec=.05))
 
 def lights():
     if look=='lounge':
         if dark:
-            world('#4a5060',.14)
-            area((0,.4,6.5),(0,.05,0),1.2,250,'#ffdcae',spread=44); sun((20,-20,0),.25,'#ffd9a8',20)
-            area((-6,5,3),(0,0,0),3,60,'#ffbd80'); area((5,-6,5),(0,-2,0),4,30,'#aebfe0')
+            world('#565c6e',.22)
+            area((0,.5,5.0),(0,.2,0),1.7,260,'#ffdcae',spread=92)
+            area((-6,5,3.5),(0,0,-1),3.5,150,'#ffbd80'); area((5,-6,5),(0,-2,-1),4,70,'#aebfe0')
         else: world('#fff8ec',.62); sun((30,-26,20),2.3,'#fff0d8',5); area((-5,3,6),(0,0,0),4,160,'#fff3e0')
     elif look=='gallery':
         if dark: world('#ffffff',.2); area((-3,4.4,7),(0,0,0),3.4,520,'#fff8f0')
@@ -216,6 +223,10 @@ def card(x,y,z,rot,face,tilt=0,s=1):
     if k==2: q=[(0,R*1.1),(-R*1.05,-R*.8),(R*1.05,-R*.8)]
     if k==3: q=[(-R*.9,-R*.9),(R*.9,-R*.9),(R*.9,R*.9),(-R*.9,R*.9)]
     i=slab(q,.0042,.0062,.0005,col); i.parent=o
+    fnt=bpy.data.fonts.load(os.path.abspath('fonts/Figtree_wght_700.ttf'),check_existing=True)
+    for sg in (0,1):
+        t=bpy.data.curves.new('n','FONT'); t.body='7429'[k]; t.font=fnt; t.size=.1*s; t.align_x='CENTER'; t.align_y='CENTER'; t.extrude=.0006; t.materials.append(col)
+        n=bpy.data.objects.new('n',t); C.collection.objects.link(n); n.parent=o; n.location=((-1 if sg==0 else 1)*.135*s,(1 if sg==0 else -1)*.205*s,.0056); n.rotation_euler=(0,0,math.pi*sg)
     return o
 def lathe(prof,loc,m,seg=72):
     import bmesh
@@ -237,11 +248,11 @@ def render(path,w,h):
     S.render.resolution_x=int(w*scale); S.render.resolution_y=int(h*scale); S.render.resolution_percentage=100
     S.render.image_settings.file_format='PNG'; S.render.filepath=path
     t=time.time(); bpy.ops.render.render(write_still=True); print('DONE',path,round(time.time()-t,1),'s')
-out=f'r/{what}-{look}-{mode}.png'
+os.makedirs('r2',exist_ok=True); out=os.path.abspath(f'r2/{what}-{mode}-{woodc}-{part}.png')
 
 if what=='table':
     # seen from straight above; the middle of the table is at 195,345 of 390x844
-    floor(); table(); lights()
+    floor(); rug(); table(); lights()
     camera((0,-.77,26),(0,-.77001,0),ortho=8.44)
     render(out,W,H)
 
@@ -289,10 +300,12 @@ def pin(x,y,z,s,body,band):
         lathe([(r*s*.86,(h-.014)*s*.86),((r+.004)*s*.86,h*s*.86),(r*s*.86,(h+.014)*s*.86)],(x,y,z),band,48)
 
 if what=='bowl':
+    LW={'walnut':('#8d6a4b','#6b4b32'),'oak':('#b8976f','#977650'),'black':('#4c4340','#352e2c')} if dark else {'walnut':('#a98260','#8b6544'),'oak':('#d6b78e','#bd9a6f'),'black':('#736661','#5b504c')}
     L=9.2; w=.78
     C_={('lounge','dark'):('#a8713f','#7d4e28','#1c1c20','#f3ece0','#c8452f','#1d5a45'),('lounge','light'):('#d8ab74','#c08f58','#ebe5da','#fbf7ef','#c8452f','#1f6b52'),
         ('gallery','dark'):('#e4552f','#e4552f','#19191c','#ffffff','#19191c','#f4f4f4'),('gallery','light'):('#ea5a33','#ea5a33','#f3f3f2','#ffffff','#1b1b1d','#1b1b1d'),
         ('terrace','dark'):('#c9b8a6','#b3a08e','#7d5850','#f3e9da','#b5603f','#2f6f6c'),('terrace','light'):('#f2e8d9','#e2d5c1','#d09a78','#fffaf0','#b5603f','#2f6f6c')}[(look,mode)]
+    C_=(LW[woodc][0],LW[woodc][1])+C_[2:5]+(P['felt'],)
     lane=mat('lane',C_[0],.16 if look=='lounge' else .5 if look=='gallery' else .3,coat=.6 if look=='lounge' else 0,noise=None if look=='gallery' else (('wood',(9,.35,1),C_[1]) if look=='lounge' else ('n',3,C_[1])),bump=0 if look!='terrace' else .06)
     box(0,L/2-2,-.05,w*2,L+4.6,.1,lane,.01)
     mk=mat('mk','#3a2415' if look=='lounge' else C_[4] if look!='gallery' else '#ffffff',.5)
@@ -303,7 +316,7 @@ if what=='bowl':
     body=mat('pin',C_[3],.22,coat=.5); band=mat('band',C_[4],.35)
     for r in range(4):
         for i in range(r+1): pin((i-r/2)*.34,L-1.35+r*.27,0,1.02,body,band)
-    ball=mat('ball',C_[5],.12 if look!='gallery' else .4,coat=.9 if look!='gallery' else 0,noise=('n',2.4,'#2f7d62' if look=='lounge' else '#3f8a86') if look!='gallery' else None)
+    ball=mat('ball','#a8a8a8' if part=='white' else '#000000',.12 if look!='gallery' else .4,coat=.9 if look!='gallery' else 0,noise=('n',2.4,'#8a8a8a' if part=='white' else '#000000'))
     b_=sphere(.17,1.55,.2,.2,ball)
     for (dx,dz) in ((-.05,.17),(.03,.185),(-.015,.19)): pass
     side=mat('side',C_[2],.75,noise=('wood',(.4,6,4),P['rim2']) if False else None)
@@ -315,12 +328,12 @@ if what=='bowl':
             wd=mat('sl',P['rim'],.5,noise=('wood',(9,9,.7),P['rim2']))
             for i in range(26): box(sd*(w+1.75),-1.5+i*.42,1.4,.12,.2,3,wd,.01)
             plane(sd*(w+1.85),L/2-2,1.4,3.4,L+6,side,(0,-sd*math.pi/2,0))
-        plane(0,L+.35,1.5,6,4,mat('back','#123528' if dark else '#dfe8df',.9),(math.pi/2,0,0))
+        plane(0,L+.35,1.5,6,4,mat('back',P['felt'],.9),(math.pi/2,0,0))
         box(0,L-1.75,1.72,6,.16,1.15,mat('hood',P['rim'],.4,coat=.4,noise=('wood',(.7,9,9),P['rim2'])),.03); box(0,L-1.84,1.16,2.2,.03,.03,mat('strip','#ffe1b5',.5,emit=14 if dark else 6),0)
         plane(0,L/2,2.9,8,16,mat('ceil','#151517' if dark else '#f2ede3',.9),(math.pi,0,0))
         if dark:
             world('#4a5060',.2); area((0,L-1.5,1.1),(0,L-.6,.3),1.6,42,'#ffe0b4',spread=170)
-            for y in (0,2.6,5.2): area((0,y,2.75),(0,y,0),.6,30,'#ffd09a',spread=110)
+            for y in (0,2.6,5.2): area((0,y,2.75),(0,y,0),.6,30,'#ffe2c0',spread=110)
         else: world('#fff8ec',.9); area((0,L-1.5,1.1),(0,L-.6,.3),1.6,30,'#fff3e0',spread=170); area((0,2,2.8),(0,2,0),3,120,'#fff6ea')
     elif look=='gallery':
         plane(0,4,-.14,30,30,mat('floor',C_[2],.8)); plane(0,L+1.1,4,30,12,mat('wall',C_[2],.9),(math.pi/2,0,0))

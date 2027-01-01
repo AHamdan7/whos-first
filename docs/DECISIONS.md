@@ -17,7 +17,9 @@ Don't reopen one without a new reason. Add to the end as tasks decide things.
 | Language | One per phone, English or Arabic, with a small button to peek at the other |
 | Must-haves | All the new games |
 | Check-ins | Only the look, then the end. Plus a rehearsal with 3 or 4 relatives |
-| Name | New name and logo; show a mix of styles |
+| Name | **Layali / ليالي**, chosen from six (1 January 2027) |
+| Logo | First pick from round one: Six seats. Then asked for a few more ideas with the name fixed. Waiting for the final pick |
+| The look, in the end | **Evening lounge**, improved, "and have multiple lounge themes that can be changed in settings such as table colour, general theme colour, amongst other things". All of it is in `docs/look/LOOK.md` |
 | Logins and rankings | All kept |
 | Date | When it's ready |
 | Task list | Files in the project |
@@ -45,3 +47,6 @@ Don't reopen one without a new reason. Add to the end as tasks decide things.
 | D18 | No single phone ever holds everyone's hidden cards except the master's | If the master's phone dies, the locked copy of the game is on one phone and its key on another (task 04) |
 | D19 | Version 2 keeps its own storage names, `gn2-…` | Both versions live on one web address. Sharing names would overwrite version 1's rooms and scores |
 | D20 | Sports count as quick games: 50 points, not 100 | They take three or four minutes, like the other quick games |
+| D19 | Each person's lounge (table, wood, colour, cards) changes only their own phone, and is kept on that phone | It's about taste. If the master's choice applied to everyone, people would undo each other's, and it would need the room's messages for nothing |
+| D20 | One see-through picture for each room, with the table colour behind it, in place of a picture for every colour | 18 pictures in place of 144, colours can change live, and new colours cost nothing |
+| D21 | The name changes only what people see. Addresses, database ids and login details keep `lamma` | Changing them would break everyone's login and saved scores |

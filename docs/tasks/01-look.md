@@ -1,6 +1,6 @@
 # 01 Name, logo and look
 
-**State:** Doing (1 January 2027). The page is made and with the owner; waiting for their picks. See `docs/look/README.md` for where the picks are and how everything was made. Left to do: read the picks, then the "Afterwards" part · **Needs:** nothing · **You own:** `docs/look/` · **The owner is needed at the end**
+**State:** Doing (1 January 2027). The owner chose Evening lounge and Layali, and asked for improvements, changeable colours and more logo ideas. All made; waiting for the final logo and the lounge everyone starts with. Then: put both in `LOOK.md`, run `source/final_logo.js`, mark this Done · **Needs:** nothing · **You own:** `docs/look/` · **The owner is needed at the end**
 
 ## Goal
 The owner picks a name, a logo and a look from real pictures, before any screen is built. This is one of only two stops, so it must settle everything about how the app feels.
@@ -38,11 +38,19 @@ Which name? Which logo? Which look? Anything to change? Use selectable answers, 
 
 ## Done when
 - [ ] The owner has chosen all three, in their own words
-- [ ] LOOK.md is complete enough that task 03 needs no design decisions
-- [ ] The chosen name is written into DECISIONS, and a line in tasks 02, 03, 05 and 08
+- [x] LOOK.md is complete enough that task 03 needs no design decisions
+- [x] The chosen name is written into DECISIONS, and a line in tasks 02, 03, 05 and 08 (also 07, 10 and 20, for the lounge settings)
 
 ## What was built
-*Filled in by whoever does this task.*
+**Round one:** three looks, six names, five logos. The owner chose Evening lounge, Layali and Six seats, with this note: "let's firstly optimise them, also on top of that, have multiple lounge themes that can be changed in settings such as table colour, general theme colour, amongst other things that can make it personalised, also for the logo think of a few ideas but locking in layali".
+
+**Round two:**
+- The room redone: a floor and a rug under the table, a pool of lamp light on the cloth, satin wood in place of glossy, calmer bowling lane.
+- **Your lounge**, in Settings: 8 ready-made lounges, or your own mix of 8 tables, 3 woods, 7 colours, 3 card fronts and 4 backs, light or dark. Only on your own phone. Colours come from `docs/look/theme.js`, checked for contrast in all 112 mixes.
+- One see-through picture for each room takes any table colour.
+- Six logos for Layali: Six seats redrawn, and five new.
+
+**Not done:** the pictures are at 1.5 times size, enough for choosing. Task 03 or 10 makes them at 3 times.
 
 ## Notes from earlier tasks
 *None yet.*
