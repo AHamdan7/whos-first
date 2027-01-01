@@ -10,11 +10,11 @@ Done on 1 January 2027, on the website and its rules, with pretend phones. **No 
 | **One long sitting** | Four different phones in one room, all 24 games one after another, nothing reloaded, two people changing language halfway | 888 screens looked at, nothing wrong on any |
 | **The rules** | 327 small tests: scoring, turns, ties, leaving, joining halfway, all 500 Bounce courses. Every golf hole was played thousands of ways in task 21 | All pass |
 | **Secrets** | What's sent to each phone in a game of every kind, and what's on the relay | Nobody is sent a hand, word, answer or photo that isn't theirs. Nothing readable on the relay |
-| **An old phone** | 320 by 568, the processor 4 and 6 times slower | First screen in 0.8 and 0.9 seconds (the limit was 2). Every game opens within a quarter of a second. A tap is answered within a fifth |
+| **An old phone** | 320 by 568, the processor 4 and 6 times slower | First screen in about a second or less (the limit was 2). Every game opens within a quarter of a second. A tap is answered within a fifth |
 | **Moving over from version 1** | A phone with a full history, the switch on and off again | Nothing lost, every old link opens the right place |
 | **Fresh eyes** | A designer, a grandparent and a ten-year-old (played by Claude, given only the pictures and a running copy) | About 70 things found. The serious ones are fixed; what's left is below |
 | **The code** | Three reviews by someone who hadn't written it | Everything they found is fixed |
-| **The website's size** | The first visit | 243 KB, less than one photo |
+| **The website's size** | The first visit | 244 KB, less than one photo |
 
 ## The worst things it found, all fixed
 1. Mini Golf froze, and Archery went black, when a finger touched the very edge of the screen.
