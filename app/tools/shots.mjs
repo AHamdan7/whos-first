@@ -1,5 +1,6 @@
 // npm run shots [-- <name>] [--no-build]: opens the website on pretend phones, tries it, and leaves pictures in test/shots/out.
 // Each file in test/shots is one set: it gets open() → { p, snap } and ok(what, true or false), and runs on every kind of phone below.
+// A set that says `export const phones = 1` runs on the first only: for what can't differ between them.
 import { globSync, mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { APP, buildWeb, say, serve } from './lib.mjs';
@@ -13,8 +14,8 @@ const site = await serve(dir), browser = await openBrowser(); let bad = 0, good 
 const sets = globSync('test/shots/*.mjs', { cwd: APP }).map(f => path.basename(f, '.mjs')).filter(n => !only || n === only);
 if (!sets.length) { say('No set called ' + only); bad++; }
 for (const name of sets) {
-  const { default: go } = await import(path.join(APP, 'test/shots', name + '.mjs'));
-  await Promise.all(PHONES.map(async ([width, height, dark]) => {
+  const { default: go, phones = PHONES.length } = await import(path.join(APP, 'test/shots', name + '.mjs'));
+  await Promise.all(PHONES.slice(0, phones).map(async ([width, height, dark]) => {
     const kind = `${width}-${dark ? 'dark' : 'light'}`, ok = (what, yes) => { yes ? good++ : (bad++, say(`FAIL ${name} ${kind}: ${what}`)); }, all = [];
     try {
       await go({ width, dark, ok, async open(at = '') {

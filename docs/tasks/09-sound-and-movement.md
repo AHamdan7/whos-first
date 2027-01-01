@@ -30,3 +30,4 @@ The small sounds, taps you can feel, and movements that make the difference betw
 
 ## Notes from earlier tasks
 - From 02 (1 January 2027): `src/ui/feel.ts` has the type with every name in CONTRACTS, and does nothing. Home can't import Reanimated (see 03's notes on the 300 KB limit), so nothing in `moves` may be used there unless it has a `.web.tsx` without it.
+- From 02 (1 January 2027): going back is a hard cut in Expo Go, and next to Safari, where the page slides with your finger, it looks abrupt. In `src/ui/Edge.tsx` let the page follow the finger and slide away, and slide the same way for the button on the screen. The swipe itself hasn't been tried on a real phone.

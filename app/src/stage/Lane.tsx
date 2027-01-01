@@ -3,6 +3,7 @@ import { Box, Circle as Round, Vec2, World, type Body } from 'planck';
 import { useEffect } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { useDerivedValue, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { everyPicture } from './everyPicture';
 import { useTheme } from '../ui/theme';
 import { WOODS } from '../ui/theme/colours.js';
 
@@ -25,17 +26,16 @@ export function Lane({ roll, onDone }: { roll: number; onDone(down: number, fps:
   const { width, height } = useWindowDimensions(), { color: c, dark } = useTheme();
   const wide = Math.min(width, 480), k = wide / (LANE + 3.4), at = useSharedValue<number[]>(places(setUp().all));
   useEffect(() => {
-    const { w, all } = setUp(), from = performance.now(); let last = from, owed = 0, played = 0, frames = 0, raf = 0;
-    const turn = () => {
-      const t = performance.now(); owed += Math.min(1, (t - last) / 1000); last = t; frames++;       // a slow phone skips pictures, never part of the roll
+    const { w, all } = setUp(); let owed = 0, played = 0, frames = 0, seen = 0;
+    const stop = everyPicture(seconds => {
+      owed += seconds; seen += seconds; frames++;       // a slow phone skips pictures, never part of the roll
       for (; owed >= HZ; owed -= HZ, played += HZ) w.step(HZ, 8, 3);
       at.value = places(all);
       const still = played > 1.5 && all.slice(0, 10).every(b => b.getLinearVelocity().length() < .25);
-      if (still || played > 5) return onDone(all.slice(0, 10).filter((b, i) => Vec2.distance(b.getPosition(), pins[i]) > .25).length, Math.round(frames * 1000 / (t - from)));
-      raf = requestAnimationFrame(turn);
-    };
-    raf = requestAnimationFrame(turn);
-    return () => cancelAnimationFrame(raf);
+      if (!still && played <= 5) return;
+      stop(); onDone(all.slice(0, 10).filter((b, i) => Vec2.distance(b.getPosition(), pins[i]) > .25).length, Math.round(frames / seen));
+    });
+    return stop;
   }, [roll]);
   const [, wood, deep] = WOODS.walnut, half = LANE / 2;
   return (

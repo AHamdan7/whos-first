@@ -82,6 +82,7 @@ If a chat ends half way, do the same with State "Half done" and say exactly what
 ## Traps already found
 - **The first download** may be 300 KB, and the build fails above it. Don't import Reanimated, Gesture Handler or Skia in anything Home needs; fetch screens that use them with `lazy(() => import(…))`.
 - **Publishing to Expo Go** works in the cloud environment called Layali, where the key is. In another one it fails with "not allowed": tell the owner to start the chat with Layali chosen.
+- **Anything that moves picture by picture** uses `everyPicture()` in `src/stage`, so it rests while the app is out of sight. An iPhone doesn't do that by itself.
 - **Skia on the web** must be loaded before anything imports it. Keep Skia code behind `loadStage()` (task 02). Tested pattern: `reference/spike`.
 - **Skia 2.14.0 in Expo Go can come up blank.** It numbers its drawings from 1000 at every start, and Expo Go drops the first picture sent to a number it has already closed. Import this before anything draws: `import { SkiaViewNativeId } from "@shopify/react-native-skia/src/views/SkiaViewNativeId"; SkiaViewNativeId.current = 1000 + (Math.floor(Date.now()) % 2_000_000_000);` It must be Skia's `src`.
 - **Skia 2.14.0's `saveLayer`** reads its bounds after they're freed on iPhone. Don't pass bounds.

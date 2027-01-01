@@ -1,6 +1,6 @@
 # 02 Empty app in Expo Go and on the web
 
-**State:** Done (1 January 2027), except that the owner hasn’t yet said it opens on their phone · **Needs:** nothing · **You own:** `app/` set-up files, `play/` · **The owner is needed once:** to paste an Expo access key into a secure form
+**State:** Done (1 January 2027) · **Needs:** nothing · **You own:** `app/` set-up files, `play/` · **The owner is needed once:** to paste an Expo access key into a secure form
 
 ## Goal
 A nearly empty app that opens on the owner's iPhone in Expo Go and as a website, with version 1's rules inside it and their tests passing. And two commands that publish it.
@@ -31,7 +31,7 @@ Tested on 1 January 2027; the working files are in `docs/reference/spike`:
 7. **Publishing needs the network to allow `u.expo.dev`, and a key for `api.expo.dev`.** Propose an environment for this project with that host and ask for the key with the secure form, never in chat. The owner makes the key at expo.dev → Account settings → Access tokens. Put any word in `EXPO_TOKEN`; the real key is added on the way out. Create the Expo project with `eas init`.
 
 ## Done when
-- [ ] The owner opens the link in Expo Go and the ball rolls. Ask them to tell you, but carry on meanwhile
+- [x] The owner opens the link in Expo Go and the ball rolls. Ask them to tell you, but carry on meanwhile
 - [x] `https://ahamdan7.github.io/whos-first/play/` opens on a simulated phone: first screen in under 1 second, no errors, and still opens from a refresh
 - [x] Version 1 at `/whos-first/lamma/` still works, and `lamma/` has no changes
 - [x] All of version 1's rules tests pass in the new place
@@ -49,7 +49,8 @@ Tested on 1 January 2027; the working files are in `docs/reference/spike`:
 - **Brought forward for task 03:** the owner's colours (`src/ui/theme/colours.js`), a small `useTheme()`, Figtree, and the logo (`src/ui/Logo.tsx`).
 - **Commands:** `check` (2 s), `build`, `shots`, `publish:web`, `publish:go`, all in `app/tools/`. A page with an "Open in Expo Go" button: `play/go.html#<project>/<update>`.
 - **Different from the plan:** no `FOR_EXPO_GO` switch, because nothing else is built from it; iPhone and Android go out together under one link; planck is held at 1.4.2, because newer ones ask for Node 24; `src/games/index.ts` is left to task 06.
-- **Not tested:** a real phone. And the download of the app's main file from Expo's `assets.eascdn.net`, which Claude's computer may not reach. Expo does list the right files.
+- **Seen on the owner's iPhone** (their screen recording): opens in Expo Go and in Safari; the ball rolls in both, 120 pictures a second in Expo Go and 60 in Safari; a second visit to the lane isn't blank; going back works. In Safari the drawing engine took 2.4 s the first time, then nothing.
+- **Not seen on a real phone:** the swipe from the left edge inside Expo Go, dark mode, and any Android.
 
 ## Notes from earlier tasks
 - From 01: the app is called **Layali** (ليالي in Arabic). Use it for the app name and the web page title. The slug and addresses stay neutral; nothing called `lamma` in version 1 is renamed. The icon is `docs/look/icon.png`, with `icon-light.png` for phones set to light; the web page's small icon is `docs/look/logo.svg`.
