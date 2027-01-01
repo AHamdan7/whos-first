@@ -1,6 +1,6 @@
 # 03 Shared design pieces
 
-**State:** To do · **Needs:** 01, 02 · **You own:** `app/src/ui/`, `app/src/words/`
+**State:** Doing (1 January 2027) · **Needs:** 01, 02 · **You own:** `app/src/ui/`, `app/src/words/`
 
 ## Goal
 Every button, card, list, face and message the app uses, once, in the chosen look. Later tasks build screens only from these, so they all match without rereading the design.
