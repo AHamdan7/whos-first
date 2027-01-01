@@ -1,6 +1,6 @@
 # 01 Name, logo and look
 
-**State:** Doing (1 January 2027) · **Needs:** nothing · **You own:** `docs/look/` · **The owner is needed at the end**
+**State:** Doing (1 January 2027). The page is made and with the owner; waiting for their picks. See `docs/look/README.md` for where the picks are and how everything was made. Left to do: read the picks, then the "Afterwards" part · **Needs:** nothing · **You own:** `docs/look/` · **The owner is needed at the end**
 
 ## Goal
 The owner picks a name, a logo and a look from real pictures, before any screen is built. This is one of only two stops, so it must settle everything about how the app feels.
