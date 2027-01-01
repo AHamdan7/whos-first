@@ -101,6 +101,7 @@ Then add it to `SHELF` in `src/games/index.ts`, and take `soon` out of its rules
 | `portraits` | `{ n, key, set, en, ar, color, src }[]`. `n` is 200 to 239 |
 
 Import them from `src/ui`. **See them all** at `play/?gallery`, or "See every piece" in the app. Tests fail if a screen has a colour or text size of its own (a game's go in its `look.ts`), if a phrase is missing in a language, or if a `now.` phrase can pass 40 letters.
+- **Portraits:** `portraits` (40, numbers 200 to 239, five sets), `portrait(n)`, `freeNear(n, taken)`. `portraits.ts` and the pictures are written by `node tools/portraits/make.mjs`, from the drawings in `tools/portraits/`; with a file name after it, it makes one sheet of all of them on every table. In a tie for a picture the room gives the nearest free one in the same set.
 
 ## 4. Sound and touch (`src/ui/feel.ts`, built in task 09)
 `feel('tap' | 'pick' | 'deal' | 'flip' | 'good' | 'bad' | 'turn' | 'tick' | 'win' | 'hit' | 'roll' | 'whoosh' | 'cup' | 'net')`: plays the sound and the matching tap you can feel, or nothing if turned off. `prepare()` gets sounds ready (a room does it), `rolling()` gives back how to stop it. Only for what this person does, or what concerns them.

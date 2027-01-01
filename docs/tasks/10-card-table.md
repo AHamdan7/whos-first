@@ -79,3 +79,4 @@ A phone that missed a few messages jumps to the right state rather than playing 
 - From 09 (1 January 2027): `Fly` takes places measured from the top left of what it is in, and `delay`: deal a round with one `Fly` a card. Sixty at once stay smooth.
 - From 06 (1 January 2027): `table: true` puts the card table behind the game. `keep` decides what a screen is kept by: for a hand that stays in place from turn to turn, leave the step out of it.
 - From 06 (1 January 2027): Cards overlap in a hand, so give `game()` in `test/help/game.mjs` the list `small`, with the reason.
+- From 08 (1 January 2027): Seats: `portrait(av).color` is deep enough for white writing. Some of the 40 share a family of blues, so never tell two people apart by colour alone: always the picture, and the name where it fits.

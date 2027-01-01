@@ -19,7 +19,7 @@ export { Now } from './Now';
 export { Peek } from './Peek';
 export { grouped, places } from './places';
 export { Chip, Chips, Seg, Stepper, Toggle } from './Pick';
-export { portrait, portraits } from './portraits';
+export { freeNear, portrait, portraits } from './portraits';
 export { Press } from './Press';
 export { useLounge } from './prefs';
 export { RoomPicture } from './RoomPicture';

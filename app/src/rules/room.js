@@ -38,7 +38,7 @@ export class Room {
       this.players.push(p);
     }
     const all = Array.from({ length: PORTRAITS.n }, (_, i) => PORTRAITS.from + i), free = all.filter(i => !this.players.some(o => o !== p && o.av === i));
-    if (free.includes(av)) p.av = av; else if (!free.includes(p.av)) p.av = shuffle(free, this.rnd)[0];       // taken: another one
+    if (free.includes(av)) p.av = av; else if (!free.includes(p.av)) { const far = i => (Math.floor(i / 8) === Math.floor(av / 8) ? 0 : 100) + Math.abs(i - av); p.av = all.includes(av) ? free.sort((a, b) => far(a) - far(b))[0] : shuffle(free, this.rnd)[0]; }       // taken: the nearest one in the same set of eight
     if (/^[0-9a-f]{16}$/.test(ph)) p.ph = ph; else delete p.ph;
     let n = String(name ?? '').replace(/\s+/g, ' ').trim().slice(0, 16) || '…', k = 2;
     const base = n; while (this.players.some(o => o !== p && o.name === n)) n = `${base.slice(0, 13)} ${k++}`;
