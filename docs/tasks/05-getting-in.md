@@ -1,0 +1,36 @@
+# 05 Getting in, and the lobby
+
+**State:** To do · **Needs:** 03, 04 · **You own:** `app/src/screens/Home*`, `Join*`, `Me*`, `Lobby*`
+
+## Goal
+Anyone, of any age, gets from a WhatsApp message to sitting in the room in two taps, and can always tell that it worked.
+
+## What went wrong last time
+Joining was the easiest part but could be a lot clearer. The lobby mixed inviting, test switches, teams, clocks and choosing a game.
+
+## Build
+1. **From a link** (most people): straight to "Join *(master's name)*'s game night". One screen: your picture, your name, **Join**. If this phone has been here before, it's filled in: one tap.
+2. **From home:** two things only. **Join a game** (main) and **Host a night** (quiet). Under them, if there's a room from the last 6 hours: "Back to the room".
+   - Join: six big boxes, the number keyboard, joins by itself at the sixth digit. Below: "Scan the code" (camera, in the app) and "Paste the link".
+   - Say what's wrong in plain words: "No room with that code. Check with whoever sent it." Never a dead end.
+3. **Who are you:** name (16 letters) and a picture. Three portraits offered, "More", "Take a selfie", "Choose a photo" (task 07 does the picking; until then, leave those two out and offer the portraits that exist). No login here.
+4. **You're in.** A clear moment: your face drops into the room with everyone's, "You're in. *(Master)* will start the game." So nobody asks "did it work?".
+5. **The lobby, for players:** who's here, what the master is doing ("Choosing a game"), and hearts on games they'd like. Plus at most one quiet line from a game that wants something beforehand (`Lobby` in CONTRACTS section 2), such as "Add a baby photo". Nothing else.
+6. **The lobby, for the master:** who's here; **Invite** (WhatsApp, QR, copy, and the code in big digits to read aloud); **Choose a game** (main). Everything else is in a menu: teams, practice, test run, pace, lock the room, remove someone, give away the crown, end the night.
+7. **Teams** as in version 1 (`teams.js`; screens in `lamma/js/groups.js`): one for each city or house, each split as needed. In its own sheet. Players pick with one tap.
+8. **Getting back:** closing the app, a call, or a refresh brings you back to your seat without asking anything.
+9. Loading the drawing engine starts here, quietly, once the person is in (`loadStage()`).
+10. The invite message, in the sender's language, 3 lines: what it is, the link, the code.
+
+## Done when
+- [ ] From link to lobby: 2 taps new, 1 tap returning. Counted in a test
+- [ ] Everything on these screens is usable with one thumb at 320 wide and with the largest text
+- [ ] Wrong code, room ended, room full, no signal, name taken: each has its own message and a way on
+- [ ] A player's lobby has at most three things to look at
+- [ ] 15 people fit without scrolling at 390
+
+## What was built
+*Filled in by whoever does this task.*
+
+## Notes from earlier tasks
+*None yet.*

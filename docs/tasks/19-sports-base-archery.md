@@ -1,0 +1,56 @@
+# 19 Sports base, with Archery
+
+**State:** To do · **Needs:** 06 · **You own:** `app/src/stage/`, `app/src/rules/shots.js`, `app/src/rules/games/archery.js`, `app/src/rules/courses/archery.js`, `app/src/games/archery/`
+
+## Goal
+Everything the seven sports share, proven with the simplest one. After this, each sport is one course file and one scene.
+
+## How every sport plays
+Everyone plays **at once**, each on their own phone, on the same course. About three minutes. Live scores along the top. When you finish, you watch the others' scores settle. Then **the best shot of the game is replayed on every phone**, and the results.
+
+## Build
+**1. Rules** (`shots.js`, CONTRACTS section 5). `sport(course)` returns a game in the usual shape. One set of rules for all seven.
+- Steps: `play`, then `best` (the replay, about 6 seconds), then the end.
+- `act({ sc, n, at })`: totals so far. `sc` must be a whole number from 0 to the course's `max`. **Accept any `n` higher than the last one,** never "exactly one more": the master confirms a message even when the rules refuse it, so with "one more", a single late message would freeze that person's score for good. Basketball and Bounce also send less often than they score.
+- `act({ end: sc, n, best })` finishes you. `best` is your best single shot.
+- `act({ path })` is taken only from whoever holds the best shot so far (the earlier one if equal), 24 KB at most; refuse a bigger one and play on without a replay.
+- `view`: `seed`, `start`, `best` (`{ id, v }`), and for everyone `sc`, `n`, `at`, whether they've finished. Live scores go out at most once a second, or 15 phones flood the relay. `path` only at the step `best`.
+- Someone who leaves or runs out of time: their score is `course.unfinished(sc, n)` if the course has it. Without this, in golf, stopping after one hole would win.
+- When all are done, 1.5 seconds and on. When time's up, a shot already in the air counts (2 seconds' grace).
+- Points: in proportion to the best score, or for games where low is good (`lower`), from how far off the best.
+- Joining late is fine with 60 seconds or more left.
+- `bot()`: believable scores, one shot every 6 to 10 seconds.
+
+**2. The stage** (`src/stage`, Skia; through `loadStage()`, with a calm "Setting up" if it isn't ready).
+- `Stage`: fills the space under the top bar. Works in its own units, so it looks the same on every size. Backgrounds are drawn once into a picture, never every frame.
+- `camera({ x, y, z, tilt, zoom })`: a simple pinhole view. Gives the screen place and size of a point in space. Things further away are smaller, a little hazier, and drawn first.
+- **Light:** one light for each scene, with values for the light and dark look from `LOOK.md`. Soft shadows on the ground (a blurred oval under each thing does nearly all the work).
+- `throwBall()`: flight in small fixed steps of 1/120 s with gravity, drag, spin and wind. Returns where it is at any time, so it can be tested without drawing.
+- `useWorld()`: planck, fixed steps, for things that bump each other.
+- `useAim()`: pull back and let go, or flick. Gives angle, power and curl, shows a clear guide, and can be cancelled by sliding back. Measures speed over the last 80 ms, so an unsteady finger is fine. An "easier aim" setting (longer guide, steadier) that anyone can turn on for themselves, and it's nobody else's business.
+- `Recorder` and `Replay`: a place every 66 ms, played back smoothly. Whole numbers, each as the difference from the last, and only for things that moved (CONTRACTS section 5). Ten falling pins must fit in 24 KB: test that here with made-up movement, since Bowling depends on it.
+- `LiveScores`: the top three and you, as small faces along the top, changing places as it happens.
+- **The room's clock for everything that moves by itself** (wind, gates, hoops): `now() - start`, so it's the same on every phone.
+- Keep drawing at 60 a second with `useFrameCallback`. Nothing allocated in the loop, and React not involved while something's moving.
+
+**3. Archery.** Six arrows at a target. Wind changes each time, the same for everybody, shown by a ribbon and a number.
+- Press and hold to draw the bow, drag to aim, let go to shoot. The sight sways a little and settles after a second, then grows unsteady after four.
+- The camera follows the arrow in, and it sticks with a small quiver. Rings 1 to 10, and a gold centre that breaks ties. Best total 60.
+- Three distances: 2 arrows each.
+- Scene from the look: evening range with lanterns, or a clear morning.
+
+**4. A how-to** for the next six sports at the top of `src/stage/README.md`: one page, copied from how Archery is done.
+
+## Done when
+- [ ] Archery passes `npm run shots`, and is fun. Play it 20 times in a browser, and write down what you changed because of it
+- [ ] A beginner (random but sensible aim) scores around 25; a careful player can reach 50. Simulate 1,000 of each and tune
+- [ ] 15 phones at once: scores right, one replay, the same on all of them, and no more than 30 messages a second in all
+- [ ] Median frame under 20 ms in the browser slowed 4 times
+- [ ] Opens and runs in Expo Go (ask the owner, carry on meanwhile; write it in task 28)
+- [ ] If Skia won't load, the person is told kindly and watches instead. The game goes on
+
+## What was built
+*Filled in by whoever does this task.*
+
+## Notes from earlier tasks
+*None yet.*

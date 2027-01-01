@@ -1,0 +1,31 @@
+# 27 Full check
+
+**State:** To do · **Needs:** 07, 08, 09, 26, and every game · **You own:** fixes anywhere
+
+## Goal
+Find what's wrong before the family does. By people, or reviewers, who didn't build it.
+
+## Do
+1. **Fresh eyes.** Three separate reviewers who get only the pictures from `npm run shots` and a running copy, not the code: one as a 70-year-old with a small phone and glasses, one as a 10-year-old, one as a designer who has to say what still looks cheap or doesn't match. Rank what they find.
+2. **A whole night, simulated:** 15 phones, mixed app-size and small screens, half in Arabic, three hours squeezed into minutes: every game once, people dropping out, joining late, watching, changing language half way, the master lost twice. Scores must add up at the end.
+3. **Bad conditions:** 20% of messages lost; 400 ms delays; one relay down; two relays down; no signal for 30 seconds in each game.
+4. **Old phones:** the browser slowed 4 and 6 times, 320 by 568. First screen under 2 seconds, and every game playable.
+5. **Private things:** record everything sent in one game of each kind. No answer, hand, word or photo goes where it shouldn't. Nothing readable on the relay. Nothing private in the repository or the built website.
+6. **Access:** contrast, screen reader on the main path, largest text, Reduce Motion, colours turned grey.
+7. **Arabic:** every screen; hunt for left-over English, wrong direction, cut letters, numbers and punctuation in the wrong place. Collect the 30 phrases most worth a native reader's minute for the owner.
+8. **Words:** is anything on any screen something a tired relative wouldn't understand? Is there one clear thing to do on each?
+9. **Everything against `LOOK.md`.** Put all games side by side in one sheet: do they look like one app?
+10. Run a code review of the whole of `app/`, at high effort.
+
+Fix everything serious, then repeat the part that found it. List what's left, honestly, in order of how much it matters.
+
+## Done when
+- [ ] No known problem that could stop a game, lose a score or show a secret
+- [ ] The sheet of all games looks like one family
+- [ ] `docs/CHECK.md` says what was checked, with numbers, and what couldn't be (real phones, sound, tipping)
+
+## What was built
+*Filled in by whoever does this task.*
+
+## Notes from earlier tasks
+*None yet.*

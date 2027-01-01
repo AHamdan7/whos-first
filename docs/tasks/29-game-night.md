@@ -1,0 +1,29 @@
+# 29 Game night
+
+**State:** To do · **Needs:** 28 · **You own:** the switch, `docs/NIGHT.md`
+
+## Goal
+A calm evening where nobody thinks about the app.
+
+## The week before
+1. **Two days before: no more changes,** except for something that stops a game.
+2. Ask the owner, then switch over (task 26): old links now open version 2. Check each kind of link live. Write how to go back at the top of `NIGHT.md`.
+3. **Check Expo Go** still opens it, for the owner. If Expo Go has moved on, do S1, or the owner uses the website that night like everyone else. The website doesn't depend on Expo.
+4. Messages for the owner to send: an invitation, a reminder an hour before, and "open this once now, to check your phone" two days before.
+5. **A running order** for the time and number of people, asked of the owner in two selectable questions. Start with something everyone can do at once, put the card tournament or charades in the middle, sports after food, and end with a quiz and the titles. Plan for two thirds of the time: nights run over.
+6. A card for the master: start, who's in, pause, someone's stuck, my phone died, end the night. One screen long.
+
+## On the day
+Check the relays, the live site and a practice room in the morning and an hour before. Use a room with scores off, and leave nothing behind.
+
+## Afterwards
+Ask the owner how it went, with selectable answers as after night 1. Write it in `REVIEW.md`, and start the list for night 3.
+
+## Done when
+- [ ] The night happened, and what was learned is written down
+
+## What was built
+*Filled in by whoever does this task.*
+
+## Notes from earlier tasks
+*None yet.*

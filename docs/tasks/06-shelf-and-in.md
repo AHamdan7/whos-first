@@ -1,0 +1,49 @@
+# 06 Game shelf, "I'm in", how to play
+
+**State:** To do · **Needs:** 05, 09 · **You own:** `app/src/screens/Shelf*`, `Ready*`, `Room*`, `Results*`, `app/src/games/index.ts`, `app/test/shots/`, and the "who plays" part of `app/src/rules/room.js`
+
+## Goal
+Everything around a game: choosing it, saying who's in, learning it in ten seconds, and seeing who won. After this task, each game only has to build its own middle.
+
+## What went wrong last time
+Rules were a paragraph on a timer. People weren't sure what to tap. Someone not playing had to leave the room.
+
+## Build
+**1. The shelf.** Two across, big pictures with the name on them, and filters along the top: All, Party, Table, Quiz, Words, Sports, Quick. Each shows how many people it suits and about how long. Hearts from players show on the picture. Games that don't suit the number here are at the end, and say why. Tapping opens a sheet: the picture, one line, at most four settings with good defaults, **Play**.
+
+**2. Who's in.** Every game starts here, for everyone, on one screen:
+- The game's picture and name; three small moving pictures with a line of eight words or fewer each (`how`).
+- **I'm in** (main) and **I'll watch** (quiet). You can change your mind until it starts.
+- Faces under In, Watching and Not answered.
+- It starts 1 second after everyone has answered, or after 30 seconds if enough people are in. No answer means watching.
+- The master can tap a face to put someone in or out, for the relative who never taps, and **Start now**.
+- People who watched the last game are asked again, never assumed.
+- The same game again within the night: shorter, no moving pictures unless tapped.
+
+In the rules: a new step `who` before everything; only then are seats drawn up (version 1 does it in `start()`) and `init` sees only those in. `G.sit` holds the watchers, `env.on` only players. `early()` must not wait for watchers. Games with teams keep the `intro` step after it to show the sides. Use each game's `min` and `max` (table in CONTRACTS). **When more tick in than `max`,** the first to tick in play; the others see "Full this time. You're first in the next one", and are. A watcher's private view comes from the game's `peek()`, if it has one.
+
+**3. Watching.** Watchers see the game as everyone may see it, with the `Now` line saying "Watching". Reactions work. If the game has `late()`, a quiet **Join in** button. If it doesn't: "You're in the next one."
+
+**4. During a game.** `Room` draws the background, `TopBar`, and the game's `Screen`, and checks a `Now` line is there. The menu: how to play again, leave, sound, big text, language. For the master also pause, more time, skip, end the game. Six quick reactions (from a button, small, floating up by the sender's face, at most one a second).
+
+**5. Results.** Top three with their faces, then you, then "Next". Under 5 seconds to take in. Points count up. Then the night's table. The master sees **Next game** with three suggestions: most hearts, not played yet, and suits the number here.
+
+**6. End of the night.** Titles for everyone as in version 1 (`room.finish()`, which reads `content/titles.js`; also read each game's own `titles`), a picture to share, and "Save my scores" for people not logged in.
+
+**7. Tests every game will use.** `npm run shots -- <game>` draws every step for a player and a watcher, 320 and 390, light and dark, both languages, and fails if a `Now` line is missing, if text is cut off, or if anything to tap is under 44 (a game can list exceptions, with the reason: cards in a hand overlap).
+
+To try it all, fill in `src/games/index.ts` with every id (the new ones from their placeholder files, hidden from the shelf until they have a screen), so nobody else has to edit it. Then bring over **one** small game from version 1 in the new look: Count Us In (`count` in `games.js`; the screen is `CountUs` in `lamma/js/play.js`). It's the example other tasks copy. Say so in its file.
+
+## Done when
+- [ ] With 6 phones: 4 in, 1 watching, 1 not answering. The game starts, doesn't wait for the other two, and they aren't scored
+- [ ] A watcher joins the next game without leaving the room
+- [ ] The master drops out at the "who's in" step and nothing breaks
+- [ ] Count Us In passes `shots` in full
+- [ ] Rules tests cover `who`: nobody in, too few in, leaving after ticking in, joining late
+- [ ] CONTRACTS is right about everything you built, since 15 tasks rely on it
+
+## What was built
+*Filled in by whoever does this task.*
+
+## Notes from earlier tasks
+*None yet.*

@@ -1,0 +1,35 @@
+# 03 Shared design pieces
+
+**State:** To do · **Needs:** 01, 02 · **You own:** `app/src/ui/`, `app/src/words/`
+
+## Goal
+Every button, card, list, face and message the app uses, once, in the chosen look. Later tasks build screens only from these, so they all match without rereading the design.
+
+## Read as well
+`docs/look/LOOK.md`. It decides everything visual.
+
+## Build
+1. **Theme:** `theme/palette.ts` (light and dark, same names), `tokens.ts` (space, radius, type, sizes), `motion.ts`, `fonts.ts` (Figtree 400, 500, 600, 700; the phone's own letters for Arabic, with letter spacing 0), and `useTheme()`. Follows the phone, or the person's choice: Automatic, Light, Dark.
+2. **Words:** `useT()`, `en.ts`, `ar.ts`, and the language choice (from the phone at first). Arabic turns the layout round. On the phone, React Native's own right-to-left switch needs a restart, so flip with styles (`start` and `end`, row direction from `rtl`), which also works on the web.
+3. **The pieces** in CONTRACTS section 3, with exactly those names. `moves` comes from task 09. Details that matter:
+   - **`Now`** is the most important piece in the app. Same place, same height, every screen of every game. *Do*: lit, bold, a small tap you can feel when it first becomes your move. *Wait*: quiet, with who or how many we're waiting for. *Watch*: quiet, with an eye. Never more than 40 letters. Read aloud when it changes.
+   - **`TopBar`**: game, round, a time bar that turns to numbers in the last 10 seconds.
+   - **`Face`**: portrait or photo in a circle, 24 to 96. Initials until the picture arrives.
+   - **`Btn`** gives a little when pressed, and can't be pressed twice by accident.
+   - **`Peek`**: hold to see the other language for the text beside it.
+4. **The bottom bar**: Rankings, the raised logo in the middle (Play), Profile. Only outside a room. A plain drawn version, no Skia, so it's there at once.
+5. **A gallery page** (only in test copies) showing every piece in every state, light and dark, both languages.
+6. **`portraits.ts`**, in the shape in CONTRACTS, with the six samples from task 01 as numbers 200 to 205. Task 08 makes the rest. `Face` falls back to initials on the person's colour for a number it doesn't know.
+7. **Tests:** no colour or font size outside `theme/`, except `src/ui/portraits.ts` and a game's own `look.ts`; every readable pair of colours at least 4.5 to 1; `en` and `ar` have the same phrases; `Now` never over 40 letters.
+
+## Done when
+- [ ] The gallery looks right at 320 and 390, light and dark, English and Arabic, and largest text
+- [ ] The tests above exist, and fail when you break the rule on purpose
+- [ ] Each piece has a one-line note on when to use it
+- [ ] The gallery opens in Expo Go and on the web
+
+## What was built
+*Filled in by whoever does this task.*
+
+## Notes from earlier tasks
+*None yet.*

@@ -1,0 +1,37 @@
+# 28 Rehearsal
+
+**State:** To do · **Needs:** 27 · **You own:** `docs/REHEARSAL.md`, fixes anywhere · **The owner is needed here**
+
+## Goal
+Fifteen minutes with real people on real phones. The owner has agreed to gather three or four relatives, with someone on Android and someone older.
+
+## Prepare
+1. Publish both ways. Check the live copy with simulated phones first, in a practice room with scores off.
+2. **For the owner:** a message to send (WhatsApp, three lines, with the link), and a one-page plan:
+
+| Minutes | Do | Watch for |
+|---|---|---|
+| 0 to 3 | Everyone joins from the message, no help | Where does anyone pause or ask? |
+| 3 to 5 | Count Us In, one person watching | Do they find "I'll watch"? |
+| 5 to 9 | Colour Clash | Do they know when it's their turn, without being told? |
+| 9 to 11 | Forehead, both ways | Does tipping work on each phone? |
+| 11 to 13 | Bowling | Is it smooth on the oldest phone? |
+| 13 to 15 | The master goes to WhatsApp and back; someone takes a selfie | Does it recover? |
+
+   Ask them not to explain anything. What people ask out loud is the finding.
+3. Five selectable questions for the owner afterwards: what confused anyone, what looked wrong, what was slow, favourite, and ready or not.
+4. Also for the owner alone: the sounds (Claude can't hear), and the phrases in Arabic from task 27.
+
+## Then
+Fix what came up, in order of how many people it hit. Anything that confused two people is a design fault, not theirs. If a game wasn't smooth on a real phone, simplify its drawing before anything else. Try again, with fewer people if needed.
+
+## Done when
+- [ ] The owner says it's ready
+- [ ] Each finding is fixed, or listed with why not
+- [ ] A date for the night is agreed
+
+## What was built
+*Filled in by whoever does this task.*
+
+## Notes from earlier tasks
+*None yet.*

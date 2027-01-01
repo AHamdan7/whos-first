@@ -1,0 +1,171 @@
+# Contracts: the agreed shapes
+
+These let tasks be done apart. Use the names as written. If one has to change, change it here in the same commit and tell the tasks it touches.
+
+## 1. A game's rules (`src/rules/<name>.js`)
+The same shape version 1 uses, so its games work unchanged. Plain JavaScript, no React, no clock or random of its own.
+
+```js
+export const mygame = {
+  cap: 100,                    // points for winning the night's game: 100 full, 50 mini
+  first: 'ask',                // first step of each round
+  paced: ['ask'],              // steps whose time follows the master's pace
+  grace: 2500,                 // optional: wait this long after the last answer, so a slip can be changed. 800 if missing
+  hush: 1,                     // optional: a private note doesn't show who got one
+  min: 2, max: 15, mins: 3,    // NEW: how many can play, and about how long it takes. Table below
+  titles: { strike: ['Pin crusher', '…'] },   // NEW, optional: an end-of-night title for each env.stat name you use
+  seats: cfg => null,          // or { each:true, bots } / { solo } for games with sides
+  init(cfg, env) {},           // → starting G. Must set `of`, the number of rounds
+  enter(G, step, env) {},      // step begins → how long it lasts in ms (0 = until something happens)
+  next(G, env) {},             // time ran out or everyone answered → next step's name, or 'round'
+  act(G, id, a, env) {},       // someone did something → false | true | 'in' (done for this step) | { go, in, cut }
+  view(G, env) {},             // what EVERYONE may see, watchers included. Never an answer still in play
+  secret(G, id, env) {},       // what only this player may see (their cards, the word to act). Never asked for a watcher
+  peek(G, id, env) {},         // NEW, optional: the same for a watcher, if watchers may see something private too
+  played(G, id) {},            // optional: does what they did this round count as having played? Yes if missing
+  tick(G, env) {},             // optional, several times a second: true if something changed, or { go }
+  late(G, player, env) {},     // optional: where someone goes who joins mid-game. Without it they watch
+  stats(G, env) {},            // optional: env.stat(id, 'fast', 1) feeds the end-of-night titles
+  bot(G, id, env) {},          // what a pretend player does: needed for practice and tests
+};
+```
+- `G.pts[id]` is points in this game. The room turns them into the night's points: the best gets `cap`, the rest in proportion.
+- `G.sit` lists people who are in the room but watching. `env.on` is the people **playing** with a live phone (task 06 makes this so).
+- Every game has its own file, `src/rules/games/<id>.js`, and is already in the list in `src/rules/games.js`: old games with their rules, new ones as a placeholder the shelf doesn't show. Fill in your file; the list needn't change.
+- Questions and words are in `src/rules/content/`, one file a list, so two tasks never edit the same one.
+
+| Game | min–max | mins | cap | | Game | min–max | mins | cap |
+|---|---|---|---|---|---|---|---|---|
+| `cards` | 1–8, then 15 with task 11 | 10 | 100 | | `charades` | 3–15 | 12 | 100 |
+| `family`, `votes` | 2–15 | 10, 6 | 100, none | | `forehead` | 3–15 | 12 | 100 |
+| `quiz`, `proverb` | 1–15 | 5, 3 | 100, 50 | | `archery`, `hoops`, `ramp`, `cups`, `bounce` | 1–15 | 3 | 50 |
+| `forecast` | 3–15 | 4 | 100 | | `bowling`, `golf` | 1–15 | 4 | 50 |
+| `letters` | 2–15 | 12 | 100 | | `odd`, `blink` | 1–15 | 1, 3 | 50 |
+| `words` | 4–15 | 12 | 100 | | `count` | 3–15 | 4 | 50 |
+| `sketch`, `draw` | 3–15 | 10, 5 | 100 | | `buzz` | 2–15 | as long as you like | 50 |
+| `baby` | 3–15 | 4 | 50 | | | | | |
+
+- Everything in `G` must survive JSON, because the master's phone saves it.
+
+## 2. A game's screens (`src/games/<id>/index.ts`)
+```ts
+export default {
+  id: 'bowling',                         // the same as its rules
+  group: 'sports',                       // 'table' | 'party' | 'quiz' | 'words' | 'sports' | 'quick'
+  icon: require('./icon.webp'),          // 3:2 picture for the shelf, 600 wide, light and dark if needed
+  words: { en: {...}, ar: {...} },       // name, one-line promise, how-to lines, and everything else it says
+  how: [Step1, Step2, Step3],            // up to three small moving pictures, each with a line of 8 words or fewer
+  Options,                               // optional settings, 4 rows at most, good defaults
+  Lobby,                                 // optional: something to do in the lobby beforehand, such as adding a baby photo
+  load: () => import('./Screen'),        // the screen, fetched when needed. Sports: loadStage() first
+} satisfies Game;
+```
+`Screen` gets `GameProps`:
+```ts
+type GameProps = {
+  S: RoomState;            // the room as this phone sees it: S.players, and S.g, which is view() plus
+                           //   id, round, of, step, seats, got (who has answered), sit (who is watching),
+                           //   dur and end (this step's length, and when it ends on now()), left, paused
+  dark: boolean;
+  me: string;              // my id
+  role: 'player' | 'watcher';
+  mine: any;               // my secret(), or null while it's on its way
+  act(a: object): void;    // send a move. Repeats until the master has it
+  now: () => number;       // the room's clock
+};
+```
+- It must handle **every step, for a player and a watcher**, in both languages. A test draws them all.
+- It must return its `<Now>` line (below) in every one of them.
+- `src/games/index.ts` already has a line for every id, pointing at `src/games/<id>/`. Fill in your folder.
+
+**A player** in `S.players`: `{ id, name, av, ph, on, pts, team }`. `av` is a portrait's **number** (200 to 239), because version 1, the room and the scores database all expect a whole number. `ph` is the id of their photo, or missing. Show people with `<Face p={player} />`, never by hand.
+
+**Reactions** go outside the game: `session.react(k)`, `k` from 0 to 5. `session.onReact` gives `{ id, k }`.
+
+## 3. Shared pieces (`src/ui`, built in task 03)
+| Name | Use |
+|---|---|
+| `Screen` | Page with safe edges. `tone="room"` in a game |
+| `Say` | All text. `kind`: hero, h1, h2, h3, body, button, meta. `num` for digits that don't jump |
+| `Now` | **The one line that says what to do.** `state`: `'do'` (your move, lit), `'wait'`, `'watch'`. Always directly under the top bar |
+| `TopBar` | Game name, round, time left, and the menu. The room draws it, not the game |
+| `Btn` | `kind`: main (one a screen), quiet, danger. `big` for use in a hurry |
+| `Card`, `Row`, `Seg`, `Chip`, `Toggle`, `Field`, `Sheet`, `Toast`, `Empty` | As in the owner's other apps |
+| `Face` | A person's picture: portrait or photo. `size`, `ring` (their colour), `away`, `badge` |
+| `Faces` | Overlapping faces with a count |
+| `Board` | Top three and "you", with points. Never a last place |
+| `Peek` | The small button that shows the other language while held |
+| `useTheme()` | `{ color, dark }` · `space`, `radius`, `type`, `time`, `spring` from `theme` |
+| `useT()` | `t('key')`, `L` ('en' or 'ar'), `rtl` |
+| `portraits` | `{ n, key, set, en, ar, color, src }[]`. `n` is 200 to 239 |
+
+## 4. Sound and touch (`src/ui/feel.ts`, built in task 09)
+`feel('tap' | 'pick' | 'deal' | 'flip' | 'good' | 'bad' | 'turn' | 'tick' | 'win' | 'hit' | 'roll' | 'whoosh' | 'cup' | 'net')`: plays the sound and the matching tap you can feel, or nothing if turned off. Until task 09 is done it does nothing, so call it anyway.
+
+Movements shared by games are in `src/ui/moves`: `Fly` (from one place on the screen to another), `Flip`, `Count`, `Arrive`, `Nudge`, `Burst`.
+
+## 5. Sports (`src/rules/shots.js` and `src/stage`, built in task 19)
+One set of rules runs every sport. Each sport is a **course** and a **scene**.
+```ts
+// src/rules/courses/<id>.js: shared by every phone, no drawing
+{ id, secs: 180, shots: 10 | null, max: 300, lower: false, cap: 50,
+  seed(rnd, cfg) {},                     // the same course for everyone: wind, lie, moving parts
+  add(list, cfg) {},                     // the score from the list of shots so far: strikes, streaks
+  unfinished(sc, n, cfg) {} }            // optional: the score of someone who didn't finish. Golf adds 8 for each hole not played
+
+// src/games/<id>/Scene.tsx: one phone's own game
+type SceneProps = {
+  course; cfg; seed;
+  score: number; shot: number;           // mine so far
+  locked: boolean;                       // time's up or paused: no new shot
+  now: () => number; start: number;      // the room's clock, and when play began on it. Everything that moves by itself follows these
+  dark: boolean; easy: boolean;          // light or dark scene; this person's "easier aim"
+  others: { id, sc, n, at?, done }[];    // everyone else, about once a second
+  onShot(r: { v: number; path: Path }): void;
+  onAt(at: number[]): void;              // optional: where I am, for others to see (golf ball, height in Bounce). 4 whole numbers at most
+  replay?: Path;                         // set: play this back instead
+};
+```
+- `v` is what one shot was worth. It picks the best shot of the game; the earlier one if equal.
+- **What a phone sends:** `act({ sc, n, at })`, the total so far and how many shots it took, at most once a second. Then `act({ end: sc, n, best: v })`. **Totals, not steps:** the master takes any `n` higher than the last, so a lost message mends itself with the next.
+- **The path** follows in `act({ path })`, only if that phone's best beats or equals `S.g.best.v`. `Path` is `{ dt: 66, p: { ball: { f, v: [x, y, z, dx, dy, dz, …] }, pin3: {…} } }`: whole numbers, first place then differences, and only for things that moved, starting at step `f`. 24 KB at most.
+- From `src/stage`: `Stage` (canvas, size, lighting for light and dark), `camera()` (a point in space → the screen), `useAim()` (drag or swipe → angle, power, curl), `throwBall()` (flight with gravity and wind), `useWorld()` (planck, fixed 1/120 s steps), `Recorder`, `Replay`, `LiveScores`.
+
+## 6. Connection (`src/net`, built in task 04)
+- `session`: `create()`, `join(code | link)`, `leave()`, `act(a)`, `S`, `me`, `role`, `isMaster`, `room` (only on the master's phone), `status` (`'on' | 'weak' | 'off'`).
+- React: `useSession()`.
+- **An invite link** is `https://ahamdan7.github.io/whos-first/play/#<six digits>.<room key, 43 letters>`. Nothing after `#` reaches a web server.
+- `now()` is matched to the master's clock all the time, to within about 30 ms, in every game.
+- **Pictures** (`src/net/pics.ts`): `pics.put(data) → id`, `pics.get(id)`. Any id mentioned in `S` (a player's `ph`, a quiz's or baby's picture) is fetched by itself from whoever has it, scrambled.
+- **Storage** (`src/net/store.ts`): `store.get(name)`, `store.set(name, value)`. Saved as `gn2-<name>`.
+- Practice without other phones: `session.practise(n)` adds n pretend players, who use each game's `bot`.
+
+## 7. Commands (in `app/`)
+| | |
+|---|---|
+| `npm run check` | Types, rules tests, theme and words tests |
+| `npm run sim -- <part>` | Simulated phones against a private relay on this machine. Parts run side by side |
+| `npm run shots -- <game>` | Every step as pictures: 320 and 390, light and dark, both languages, player and watcher |
+| `npm run publish:go` | To Expo Go. Prints the link for the owner |
+| `npm run publish:web` | Builds into `play/`, refuses if private data is found, pushes, waits until it's live |
+
+## 8. Who owns what
+So that chats working at the same time don't edit the same file.
+
+| File | Owner |
+|---|---|
+| `package.json` | 02 installs every package later tasks need |
+| `src/rules/games.js`, `src/games/index.ts` | 02 and 06 list every id once. Nobody else needs to touch them |
+| `src/rules/games/<id>.js` | The task that builds that game |
+| `src/rules/room.js` | 04 (connection, players), then 06 (who plays, results) |
+| `content/quiz.js`, `proverbs.js`, `forecast.js` | 12 |
+| `content/words.js`, `letters.js` | 14. Task 15 reads the words and keeps how hard each is to draw in `content/levels.js` |
+| `content/draw.js` | 15 |
+| `content/charades.js` | 16 |
+| `content/forehead.js` | 17 |
+| `content/count.js` | 18 |
+| `content/titles.js` | 06. New games carry their own `titles` |
+| `src/net/pics.ts` | 04. Task 07 makes the photos that go in |
+| `src/ui/portraits.ts` | 03 makes it with a few, 08 fills it |
+| `src/ui/feel.ts`, `src/ui/moves/` | 09 |
+| `src/stage/`, `src/rules/shots.js` | 19 |

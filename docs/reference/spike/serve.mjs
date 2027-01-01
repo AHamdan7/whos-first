@@ -1,0 +1,2 @@
+import http from 'node:http'; import fs from 'node:fs'; import zlib from 'node:zlib';
+http.createServer((q, r) => { const p = 'out-web' + (q.url.split('?')[0] === '/' ? '/index.html' : q.url.split('?')[0]); if (!fs.existsSync(p)) { r.writeHead(404); return r.end(); } const t = { html: 'text/html', js: 'text/javascript', wasm: 'application/wasm' }[p.split('.').pop()] ?? 'application/octet-stream'; r.writeHead(200, { 'content-type': t, 'content-encoding': 'gzip' }); r.end(zlib.gzipSync(fs.readFileSync(p))); }).listen(8133);

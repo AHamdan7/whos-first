@@ -1,0 +1,32 @@
+# 09 Sound, touch and movement
+
+**State:** To do · **Needs:** 02 · **You own:** `app/src/ui/feel.ts`, `app/src/ui/moves/`, `app/assets/sounds/`, `app/tools/sounds/`
+
+## Goal
+The small sounds, taps you can feel, and movements that make the difference between a web page and a game.
+
+## Build
+1. **Sounds**, made by code in `tools/sounds/` so there's no licence to worry about: soft, woody and warm, never beeps or arcade noise. The names are in CONTRACTS section 4. Three or four variations of `deal`, `flip`, `hit` and `cup`, picked in turn, so they don't sound like a machine. Under 0.6 seconds, except `win` (2 seconds) and `roll` (loops while the ball moves). All together under 400 KB.
+2. **`feel(name)`** with `expo-audio` and `expo-haptics`. Sounds are ready before the first use. On the web, unlocked by the first tap; vibration only where the browser has it.
+3. **People are on a call.** Quiet by default (about a third). Never stop or duck the call's sound: set the audio mode to mix with others, and respect the silent switch. **Only the person whose action it is hears most sounds**; `win` and `turn` are for the person concerned. Otherwise 15 phones echo down the call.
+4. **Movements** used by several games, as small components on Reanimated:
+   - `Fly`: something moves from one place on the screen to another along a slight curve, turning as it goes. Used for cards, points and reactions.
+   - `Flip`: a card or tile turns over.
+   - `Count`: a number climbing to its new value.
+   - `Arrive`: a few things coming in one after another (once, never in recycled lists).
+   - `Nudge`: a tiny sideways move for "not that one".
+   - `Burst`: a short, tasteful celebration in the chosen look. Not party confetti in ten colours.
+5. All of them become a fade or nothing with Reduce Motion.
+6. Add a page to the gallery to play each one (task 03's; if it isn't there yet, a page of its own). Task 06 and every game use these, so this task comes before 06. If `src/ui/theme/motion.ts` isn't there yet, keep times in one place and let 03 take them over.
+
+## Done when
+- [ ] Each sound checked by its shape and loudness: no clicks at the ends, all at a matching level
+- [ ] 60 cards flying at once in the browser slowed 4 times still moves smoothly (median under 20 ms a frame)
+- [ ] Sound off means silent, everywhere
+- [ ] On the owner's list of things to check by ear at the end: say so in task 28's notes, since Claude can't hear
+
+## What was built
+*Filled in by whoever does this task.*
+
+## Notes from earlier tasks
+*None yet.*

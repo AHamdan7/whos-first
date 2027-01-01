@@ -1,0 +1,41 @@
+# 15 Sketch and Guess, Blind Draw, Baby Photo
+
+**State:** To do · **Needs:** 06 · **You own:** `{sketch,draw,baby}` in `app/src/games/` and `app/src/rules/games/`; `app/src/ui/draw/`; `draw.js` and `levels.js` in `app/src/rules/content/`
+
+## Goal
+Sketch and Guess becomes the family's Pictionary, with drawing that feels like ink. Blind Draw (you can't see your own ink) and Guess the Baby Photo come along in the new look.
+
+## What's there
+Rules, finished and tested: `sketch`, `baby` and `draw` in `src/rules/games/`. The ink travels as short pieces of line a few times a second, with lost pieces asked for again (`ink` in `session.js`). Version 1's screens: `Sketch`, `GuessForm`, `Easel`, `Baby`, `BabyAdd` in `lamma/js/play2.js`; `Draw`, `Pad` in `play.js`.
+
+## Sketch and Guess
+1. **Ink** with Skia: smooth curves, a line that thins when you go fast, no lag under the finger. Others see it flow rather than jump. Ten good colours, three sizes, rubber, undo, clear (with undo). The rules allow 7 colours and a rubber now (`INKS = 8`), and can't undo a clear: change both. The paper fills the width.
+2. **Guessing:** the box stays above the keyboard with the drawing still whole and visible. Wrong guesses float by; "So close!" only to the person who wrote it. Right: their face pops onto the edge of the paper in order, without showing the word.
+3. **Choosing a word:** three cards, one easy, one medium, one hard. Medium gives the artist and each guesser 1 point more, hard 2.
+4. **Three ways to play** (one setting): *Everyone for themselves* (as now). *Teams*: your team guesses first; the others can steal in the last 15 seconds. *Out loud*: for people in one room or on the call. Nobody types; the artist taps the face of whoever said it.
+5. At the end, a small gallery of the night's drawings with names, to save or share.
+
+   *The levels, teams stealing, Out loud, ten colours and undoing a clear all need small additions to the rules. Add tests with them.*
+
+## Blind Draw
+Same paper and pens, but your ink vanishes as you draw. Then all the drawings are shown together and people vote for the best, as now.
+
+## Baby Photo
+Photos are added in the lobby beforehand, sent scrambled, and deleted after the game. Keep all of that exactly. Show each as a print being turned over. Adding one is this game's `Lobby` piece (CONTRACTS section 2); the pictures travel through `src/net/pics.ts`. Nobody is told whose photo it is, except its owner.
+
+## More words
+Words come from `content/words.js`, which task 14 owns and will make longer: only read it. Keep how hard each is **to draw** in your own `content/levels.js`, by its English word; one that isn't there counts as medium. **Never add the level to the word's own entry:** everything in it counts as a right answer, so typing "easy" would win. Blind Draw has 12 prompts: make it 50.
+
+## Done when
+- [ ] All three pass `npm run shots`
+- [ ] Drawing in the browser slowed 4 times: the line stays within 40 ms of the finger
+- [ ] With 20% of messages lost, every phone ends with the same drawing
+- [ ] Version 1's small canvas code can still show the drawing if Skia won't load
+- [ ] The word is never sent to a guesser before the end
+- [ ] Baby photos are gone from every phone after the game
+
+## What was built
+*Filled in by whoever does this task.*
+
+## Notes from earlier tasks
+*None yet.*

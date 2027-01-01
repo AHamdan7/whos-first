@@ -1,0 +1,35 @@
+# 08 New portraits
+
+**State:** To do · **Needs:** 01, 02 · **You own:** `app/assets/portraits/`, `app/src/ui/portraits.ts`, `app/tools/portraits/`
+
+## Goal
+Forty portraits that an adult is happy to be and a child still finds fun, to replace the 100 cartoons. Grown-up, warm, and clearly one family of drawings.
+
+## Read as well
+`docs/look/LOOK.md` and the six sample portraits chosen in task 01. Follow them.
+
+## Make
+Five sets of eight:
+1. **People:** varied ages, skin tones, hair, glasses, beards, headscarves, hats. Nobody a caricature. Not based on any real person.
+2. **Animals**, as calm portraits: falcon, cat, fox, horse, owl, tortoise, lion, gazelle.
+3. **From home:** cedar, coffee pot, oud, pomegranate, lantern, backgammon piece, olive branch, paper kite. Nothing religious used as a game piece.
+4. **Night sky and sea:** moon, comet, lighthouse, boat, wave, planet, telescope, whale.
+5. **Play:** dice, chess knight, vinyl record, camera, football, teapot, bicycle, old radio.
+
+Each reads well at 24 points and looks beautiful at 96. Each has its own background colour, so people can be told apart at a glance; those colours are also used for their seat and score. Check neighbours can be told apart by someone who is colour blind.
+
+## How
+Draw them as SVG in code, with shared lighting and line rules in `tools/portraits/`, and export WebP at 288 wide (15 KB or less each). Give each a name in English and Arabic for screen readers and for the picker.
+
+`portraits.ts`: `{ n, key, set, en, ar, color, src }[]`. `n` is the portrait's **number, 200 to 239**, and never changes once used: the room, the scores database and version 1 all need a whole number. `key` is a word for people (`'falcon'`). Task 03 may have made this file with 01's six samples as 200 to 205: keep those numbers. In a room, two people can't have the same one: offer the nearest free one in the same set.
+
+## Done when
+- [ ] All forty on one sheet, light and dark, at 24, 44 and 96. Look at it critically, redo the weakest eight, look again
+- [ ] Would a 60-year-old and a 10-year-old both find one they like? If not, change the set
+- [ ] All forty together under 600 KB
+
+## What was built
+*Filled in by whoever does this task.*
+
+## Notes from earlier tasks
+*None yet.*
