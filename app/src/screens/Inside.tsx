@@ -53,7 +53,7 @@ export default function Inside() {
   useEffect(() => { if (trying && inn && (phase === 'lobby' || phase === 'final')) { s.leave(); out(); } }, [phase]);       // stopped before it began
   if (s.trouble) return trouble;
   if (inn) return <>{phase === 'game' ? <Room open={open} /> : writing !== null ? <WriterHere fun={writing} close={() => openWriter(null)} /> : choosing ? <Shelf close={() => pick(false)} /> : phase === 'board' ? <Results open={open} shelf={shelf} back={trying ? () => { s.leave(); out(); } : undefined} /> : phase === 'final' ? <Final open={open} /> : <Lobby open={open} shelf={shelf} />}<RoomSheets at={sheet} open={open} out={out} /></>;
-  if (typed && (!s.key || known())) return <JoinCode busy={!!s.mode} onBack={out} onCode={where => { code.current = where; s.look(me(), where); }} />;
+  if (typed && (!s.key || known())) return <JoinCode first={how.how === 'code' ? how.code : undefined} busy={!!s.mode} onBack={out} onCode={where => { code.current = where; s.look(me(), where); }} />;
   if (how?.how === 'link' || typed) return <JoinDoor onBack={() => { s.leave(); out(); }} />;
   if (!ready && how?.how !== 'back' && !trying) return <Screen glow onBack={out} title={t('who')}><MeForm act={t(how?.how === 'start' ? 'open' : 'go')} onDone={() => { setReady(true); begin(); }} /></Screen>;
   return <Moment text={t(how?.how === 'back' ? 'backing' : 'opening')} onBack={() => { s.leave(); out(); }} />;

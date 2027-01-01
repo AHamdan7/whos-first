@@ -13,6 +13,7 @@
     <link rel="apple-touch-icon" href="./icon-180.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <script>try { var l = JSON.parse(localStorage.getItem('gn2-light')); if (l) document.documentElement.dataset.light = l; } catch (e) {}</script>
+    <script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || /[?&]sw\b/.test(location.search))) addEventListener('load', function () { setTimeout(function () { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {}); }, 2500); });</script>
     <style id="expo-reset">
       html, body { height: 100%; margin: 0; background: #0f0e0c; }
       body { overflow: hidden; -webkit-tap-highlight-color: transparent; }

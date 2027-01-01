@@ -1,0 +1,2 @@
+/** Version 1's pictures that have a portrait of the same thing. Anyone else from back then is shown by their first letter. */
+export const PORTRAIT: Record<number, number> = { 3: 222, 4: 219, 9: 237, 10: 217, 15: 209, 17: 210, 21: 214, 31: 212, 34: 211, 36: 231, 38: 213, 47: 204, 48: 200, 58: 218, 59: 205, 60: 236, 65: 233, 82: 224, 84: 229, 89: 225, 91: 236, 94: 218, 96: 234, 97: 239, 101: 220, 102: 235, 108: 216, 109: 227, 110: 208, 118: 209, 128: 209, 129: 205, 134: 229 };

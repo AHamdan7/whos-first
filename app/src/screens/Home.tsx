@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { before } from '../net/before';
 import { useMe } from '../net/me';
-import { BottomBar, Btn, Card, Face, Icon, Link, Mark, Name, Press, RoomPicture, Row, Say, Screen, space, useTheme } from '../ui';
+import { welcome } from '../net/moved';
+import { BottomBar, Btn, Card, Face, Icon, Link, Mark, Name, Press, RoomPicture, Row, Say, Screen, space, toast, useTheme } from '../ui';
 import { setLang, useT } from '../words';
 import * as words from './home.words';
 import { useScreen } from './useScreen';
@@ -11,6 +12,7 @@ import { useScreen } from './useScreen';
 export function Home() {
   const { t, L } = useT(words), { color: c } = useTheme(), { height } = useWindowDimensions(), { go } = useScreen(), my = useMe(), last = before();
   const [hour] = useState(() => new Date().getHours()), low = height < 700, hi = t(hour < 5 || hour >= 17 ? 'hi.eve' : hour < 12 ? 'hi.am' : 'hi.pm');
+  useEffect(() => { const old = welcome(); if (old) toast(t(old.scores ? 'moved' : 'moved.name'), 'tick'); }, []);
   return (
     <Screen behind={<View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: low ? height * .4 : Math.min(470, height * .54) }}><RoomPicture what="room" /></View>} bar={<BottomBar at="play" go={k => go(k === 'me' ? 'profile' : 'rankings')} />}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

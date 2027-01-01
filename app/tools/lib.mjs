@@ -1,6 +1,6 @@
 // What the other commands share.
 import { execFileSync, spawn } from 'node:child_process';
-import { copyFileSync, createReadStream, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { copyFileSync, createReadStream, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { createGzip, gzipSync } from 'node:zlib';
@@ -38,6 +38,8 @@ export const FIRST_KB = 300;
 export async function buildWeb(dir, { clean = false } = {}) {
   copyFileSync(path.join(APP, 'node_modules/canvaskit-wasm/bin/full/canvaskit.wasm'), path.join(APP, 'public/canvaskit.wasm'));
   await run('npx', ['expo', 'export', '--platform', 'web', '--output-dir', dir, ...(clean ? ['--clear'] : [])], { env: { CI: '1', EXPO_NO_TELEMETRY: '1', EXPO_OFFLINE: '1' } });
+  // The helper on phones fetches the rest of the code and the sounds after the first visit: here it learns their names.
+  const helper = path.join(dir, 'sw.js'), parts = readdirSync(dir, { recursive: true }).map(f => f.split(path.sep).join('/')).filter(f => /[.-][0-9a-f]{32}\.(js|wav)$/.test(f) && !/\/Gallery-/.test(f)).sort(); writeFileSync(helper, readFileSync(helper, 'utf8').replace('const PARTS = [];', `const PARTS = ${JSON.stringify(parts)};`));
   // What has to arrive before anything shows. Old phones feel every bit of it, so it may not grow without somebody noticing.
   const first = [...readFileSync(path.join(dir, 'index.html'), 'utf8').matchAll(/<script src="([^"]+)"/g)].map(m => path.join(dir, m[1].slice(BASE.length)));
   const kb = Math.round(first.reduce((n, f) => n + gzipSync(readFileSync(f)).length, 0) / 1024);

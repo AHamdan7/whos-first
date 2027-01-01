@@ -18,6 +18,7 @@ if (only) {
   const own = { 200: '#3D5A50', 201: '#7C4A3A', 202: '#7D5732', 203: '#46557A', 204: '#8A4B66', 205: '#2E6A6A' };
   writeFileSync(`${app}src/ui/portraits.ts`, `// Written by tools/portraits/make.mjs. Change tools/portraits/list.mjs instead.
 import type { ImageSourcePropType } from 'react-native';
+import { PORTRAIT } from './oldPictures';
 
 export type PortraitSet = 'people' | 'animals' | 'home' | 'sky' | 'play';
 export type Portrait = { /** Its number, 200 to 239. Never changes once used: rooms, scores and version 1 all keep it. */ n: number; key: string; set: PortraitSet; en: string; ar: string; /** This person's colour: the picture's background, deep enough for a white letter. */ color: string; src: ImageSourcePropType };
@@ -26,7 +27,8 @@ export type Portrait = { /** Its number, 200 to 239. Never changes once used: ro
 export const portraits: Portrait[] = [
 ${list.map(x => `  { n: ${x.n}, key: '${x.key}', set: '${x.set}', en: '${x.en}', ar: '${x.ar}', color: '${own[x.n] ?? colour(x.art)}', src: require('../../assets/portraits/${x.n}.webp') },`).join('\n')}
 ];
-export const portrait = (n?: number | null) => portraits.find(p => p.n === n);
+/** A number from version 1 gives the portrait of the same thing, if there is one. */
+export const portrait = (n?: number | null) => { const to = PORTRAIT[n ?? -1] ?? n; return portraits.find(p => p.n === to); };
 /** The nearest picture nobody has: from the same set if there is one. */
 export const freeNear = (n: number, taken: Set<number | undefined>) => { const from = portrait(n), far = (p: Portrait) => (p.set === from?.set ? 0 : 100) + Math.abs(p.n - n); return [...portraits].filter(p => !taken.has(p.n)).sort((a, b) => far(a) - far(b))[0]?.n ?? n; };
 `);

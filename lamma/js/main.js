@@ -37,7 +37,7 @@ addEventListener('popstate', () => {
   if (ui.sheet) { ui.sheet = null; paint(); } else if (ui.page !== 'home') go('home');
 });
 const fmt = c => c ? c.slice(0, 3) + ' ' + c.slice(3) : '';
-const link = code => location.origin + location.pathname + '#' + code;
+const link = pageLink;
 const saveMe = () => store.set('me', me);
 
 function applyPrefs() {

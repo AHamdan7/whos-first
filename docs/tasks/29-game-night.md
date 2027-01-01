@@ -31,3 +31,6 @@ Ask the owner how it went, with selectable answers as after night 1. Write it in
 - From 11 (1 January 2027): For 15 people allow 15 minutes for Colour Clash, and up to 25 if people are slow.
 - From 15 (1 January 2027): Ask for baby photos a few days before. They can be added as soon as the room is open, and everyone needs the room's link for that.
 - From 18 (1 January 2027): Who's First? works with no preparation: whoever asks gets a card with a question and its answer.
+- From 26 (1 January 2027): **To switch over:** `npm run switch -- on` in `app/`, from an up-to-date main. Then check live: `/lamma/`, and with `#123456`, `#write` and `#votes` at the end. **To go back:** `npm run switch -- off`. Each takes a minute or two to be live. Nothing is lost either way.
+- From 26 (1 January 2027): If something goes wrong in the middle of the night, don't wait for the switch: send `https://ahamdan7.github.io/whos-first/lamma/?old`. Version 1 opens there at once, and its invitations keep `?old`.
+- From 26 (1 January 2027): Old icons of version 1 on home screens open version 2 after the switch, but keep their yellow picture. Adding the new one is in the invitation's small print, not needed.

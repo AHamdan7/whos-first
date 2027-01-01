@@ -11,7 +11,7 @@ import { pack, toFile, picIds } from './quizfile.js';
 import { pics } from './pics.js';
 
 export const wa = text => 'https://wa.me/?text=' + encodeURIComponent(text);
-export const page = hash => location.origin + location.pathname + '#' + hash;
+export const page = hash => location.origin + location.pathname + (/[?&]old\b/.test(location.search) ? '?old' : '') + '#' + hash;      // once the address leads to version 2, ?old stays here
 const Top = ({ title, back }) => html`<header class="bar"><button class="tool sq" aria-label=${t('back')} onClick=${back}><${Icon} n="back" /></button><h2>${title}</h2></header>`;
 // The family's shared list, plus anything this phone saw that hasn't been saved online (say, if nobody was logged in).
 const allGames = () => merge(store.get('games', []), store.get('queue', []), store.get('cloudgames', []));

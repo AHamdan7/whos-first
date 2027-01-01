@@ -9,7 +9,7 @@ import { readFamily } from '../net/invite';
 import { me, setMe } from '../net/me';
 import { Btn, Card, Empty, Face, Field, Icon, Link, Row, Say, space, toast, useTheme } from '../ui';
 import { useT } from '../words';
-import { digits } from './JoinCode';
+import { digits } from '../net/invite';
 import * as words from './profile.words';
 
 /** Signing in, step by step: which one are you, then your PIN. `onDone(true)` when their picture is from version 1 and a new one is worth choosing. */

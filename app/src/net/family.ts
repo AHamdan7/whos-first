@@ -5,6 +5,7 @@ import { me } from './me';
 import { pics } from './pics';
 import type { Session } from './session';
 import { store } from './store';
+import { portrait } from '../ui/portraits';
 
 // What a phone keeps from game nights: the scores, the titles it won, and what everybody looks like. And the family key, which goes round the room.
 export type Title = { night: string; t: number; title: [string, string] };
@@ -14,7 +15,7 @@ const BOT = 'bot-', AGAIN = 4000;
 /** The last picture seen of someone, by name: for the rankings, where nobody is connected. */
 export const lookOf = (name: string, av?: number): { name: string; av?: number; ph?: string } => {
   const my = me(), l = tidy(name) === tidy(cloud.user?.name ?? my.name) ? my : store.get<Record<string, Look>>('faces')?.[tidy(name)];
-  return { name, av: l?.av ?? cloud.known.find(p => tidy(p.name) === tidy(name) && p.av >= 200)?.av ?? av, ...(l?.ph ? { ph: l.ph } : {}) };
+  return { name, av: l?.av ?? cloud.known.find(p => tidy(p.name) === tidy(name) && portrait(p.av))?.av ?? av, ...(l?.ph ? { ph: l.ph } : {}) };
 };
 export const titles = () => store.get<Title[]>('titles') ?? [];
 

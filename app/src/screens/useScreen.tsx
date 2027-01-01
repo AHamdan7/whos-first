@@ -1,14 +1,14 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Platform } from 'react-native';
 import { before, stillIn } from '../net/before';
-import { readFamily, readInvite, readQuiz, readWrite } from '../net/invite';
+import { readCode, readFamily, readInvite, readQuiz, readWrite } from '../net/invite';
 import { closeOne, forgetOpen, holdBack, held, wentTo } from '../ui/back';
 import { Edge } from '../ui/Edge';
 
 /** The places outside a room. `inside` is everything from the door onwards: there, the room's own state decides what you see. */
 export type Place = 'home' | 'inside' | 'profile' | 'rankings' | 'writer' | 'quizin' | 'gallery';
 /** What to do on the way in: open a room, type a code, follow an invite, go back to the room we were in, or try the games alone. Or write a quiz, try it out, or open one that was sent (`fun`: the votes). */
-export type Ask = { how: 'start' | 'code' | 'back' | 'alone' } | { how: 'link'; where: string } | { how: 'family'; key: string } | { how: 'write' | 'try'; fun: boolean } | { how: 'quiz'; fun: boolean; data: string };
+export type Ask = { how: 'start' | 'back' | 'alone' } | { how: 'code'; /** From a link. */ code?: string } | { how: 'link'; where: string } | { how: 'family'; key: string } | { how: 'write' | 'try'; fun: boolean } | { how: 'quiz'; fun: boolean; data: string };
 type Nav = { at: Place; ask?: Ask; canBack: boolean; go(to: Place, ask?: Ask): void; back(): void; /** All the way, whatever is open. */ home(): void };
 
 const Ctx = createContext<Nav | null>(null);
@@ -27,11 +27,11 @@ function special(address: string): Spot | null {
 }
 /** Where to begin: on a page of its own if the link is for one, at the door if the address is an invite, in our seat if the page was only refreshed, and at home otherwise. */
 export function firstPlace(address = web ? location.href : ''): Spot[] {
-  const home: Spot = { at: 'home' }, invite = readInvite(address), page = special(address);
+  const home: Spot = { at: 'home' }, invite = readInvite(address), code = readCode(address), page = special(address);
   if (web && new URLSearchParams(location.search).has('gallery')) return [home, { at: 'gallery' }];
   if (page) return [home, page];
-  if (stillIn() && (!invite || invite.key === before()!.key)) return [home, { at: 'inside', ask: { how: 'back' } }];
-  return invite ? [home, { at: 'inside', ask: { how: 'link', where: address } }] : [home];
+  if (stillIn() && (!invite || invite.key === before()!.key) && (!code || code === before()!.code)) return [home, { at: 'inside', ask: { how: 'back' } }];
+  return invite ? [home, { at: 'inside', ask: { how: 'link', where: address } }] : code ? [home, { at: 'inside', ask: { how: 'code', code } }] : [home];
 }
 
 /** Keeps the pile of places, and listens to every kind of "back": Android's button, a swipe from the edge, the browser's. */
@@ -59,7 +59,7 @@ export function Screens({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (web) {
       // The invite belongs to the door, not to home: after leaving, a refresh shouldn't walk back in.
-      const full = readInvite(location.href) || readWrite(location.href) ? location.href : plain();       // and neither the family key nor somebody's quiz stays in the address
+      const full = readInvite(location.href) || readCode(location.href) || readWrite(location.href) ? location.href : plain();       // and neither the family key nor somebody's quiz stays in the address
       history.replaceState({ gn2: 0 }, '', plain()); first.current.slice(1).forEach((_, i) => history.pushState({ gn2: i + 1 }, '', full));
       const moved = (e: PopStateEvent) => {
         if (wentTo(e.state)) return history.back();
@@ -68,7 +68,7 @@ export function Screens({ children }: { children: ReactNode }) {
         if (deep < now.current.length - 1 && held()) { history.pushState({ gn2: now.current.length - 1 }, ''); return holdBack.ask?.(); }
         setPile(p => p.slice(0, deep + 1));
       };
-      const followed = () => { const at = location.href, page = special(at); if (page) { if (now.current.at(-1)!.at === page.at && page.at === 'writer') return; history.replaceState(history.state, '', plain()); if (!held()) nav.go(page.at, page.ask); return; } if (readInvite(at) && !held()) nav.go('inside', { how: 'link', where: at }); };        // an invite opened in a page that's already here
+      const followed = () => { const at = location.href, page = special(at); if (page) { if (now.current.at(-1)!.at === page.at && page.at === 'writer') return; history.replaceState(history.state, '', plain()); if (!held()) nav.go(page.at, page.ask); return; } if (held()) return; const code = readCode(at); if (readInvite(at)) nav.go('inside', { how: 'link', where: at }); else if (code) nav.go('inside', { how: 'code', code }); };        // an invite opened in a page that's already here
       addEventListener('popstate', moved); addEventListener('hashchange', followed);
       return () => { removeEventListener('popstate', moved); removeEventListener('hashchange', followed); };
     }

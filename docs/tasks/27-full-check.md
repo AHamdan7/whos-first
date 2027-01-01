@@ -44,3 +44,4 @@ Fix everything serious, then repeat the part that found it. List what's left, ho
 - From 24 (1 January 2027): Cup Toss on a real phone: is a soft flick for the bounce easy to find? `FURTHER` and `SPLIT` in `src/games/cups/World.ts`.
 - From 25 (1 January 2027): `pen.still` was fixed in task 25, which touches every sport: look at all seven again, and at things near the right and bottom edges.
 - From 25 (1 January 2027): Run `ALL=1 node --test test/rules/bounce.test.mjs` once: all 500 courses.
+- From 26 (1 January 2027): `npm run sim -- moving` checks the whole change-over. Run it after any change to `useScreen.tsx`, `invite.ts`, `store.web.ts`, the writer's saved shape or `public/sw.js`.

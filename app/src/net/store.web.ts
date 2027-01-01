@@ -1,9 +1,11 @@
+import { oldPicture } from './moved';      // brings over what version 1 left here, before anything below is read
+
 /** The same as store.ts, straight on the browser's own storage. In a private window it may refuse: then things last until the page closes. */
 const IN = 'gn2-', spare = new Map<string, string>();
 const read = (k: string) => { try { return localStorage.getItem(k) ?? spare.get(k) ?? null; } catch { return spare.get(k) ?? null; } };
 export const store = {
   ready: Promise.resolve(),
-  get<T>(name: string): T | null { try { return JSON.parse(read(IN + name) ?? 'null') as T | null; } catch { return null; } },
+  get<T>(name: string): T | null { try { return (JSON.parse(read(IN + name) ?? 'null') ?? oldPicture(name, localStorage)) as T | null; } catch { return null; } },
   set(name: string, value: unknown) {
     const gone = value === null || value === undefined, text = JSON.stringify(value), k = IN + name;
     gone ? spare.delete(k) : spare.set(k, text);

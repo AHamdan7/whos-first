@@ -10,6 +10,7 @@
     "build": "node tools/build.mjs",
     "sim": "node tools/sim.mjs",
     "shots": "node tools/shots.mjs",
+    "switch": "node tools/switch.mjs",
     "publish:web": "node tools/publish-web.mjs",
     "publish:go": "node tools/publish-go.mjs"
   },

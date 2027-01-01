@@ -1,6 +1,6 @@
 # 26 Moving over from version 1
 
-**State:** To do · **Needs:** 07, 13 · **You own:** the change-over in `lamma/` and the root, `app/src/net/moved.ts`
+**State:** Done, 1 January 2027 · **Needs:** 07, 13 · **You own:** the change-over in `lamma/` and the root, `app/src/net/moved.ts`
 
 ## Goal
 On the day, everyone's old link, login, score and half-written quiz simply works in version 2, and version 1 is one step away if something goes wrong.
@@ -20,13 +20,21 @@ Both live on the same web address (`ahamdan7.github.io`), so version 2's website
 Don't switch over yet. Task 29 does, after the rehearsal.
 
 ## Done when
-- [ ] Simulated: a phone with a full version 1 history opens version 2 and has everything
-- [ ] Every kind of old link opens the right place, tested with the switch on, on a private copy
-- [ ] Switched on, then back off: nothing lost
-- [ ] Nothing was tested against the family's real scores
+- [x] Simulated: a phone with a full version 1 history opens version 2 and has everything
+- [x] Every kind of old link opens the right place, tested with the switch on, on a private copy
+- [x] Switched on, then back off: nothing lost
+- [x] Nothing was tested against the family's real scores
 
 ## What was built
-*Filled in by whoever does this task.*
+- **Bringing over:** `app/src/net/moved.ts`, run by `store.web.ts` before anything reads the store. Name, picture, language, sound, large text, family key, sign-in, scores and waiting scores, used questions, teams, both half-written quizzes, a sent quiz that wasn't played yet, and version 1's "own questions" (they become a quiz). Each thing comes once; if somebody goes on writing in version 1 and hasn't touched it here, it comes again. It never writes to a `lamma-` name.
+- **Quiz pictures aren't copied** but read where they are, because Safari gives a website little room.
+- **Old pictures** become the portrait of the same thing where there is one (a fox stays a fox): `app/src/ui/oldPictures.ts`. In the rankings too.
+- **Old links** all open the right place, also one with only six digits: it's typed in for them.
+- **The switch:** `npm run switch -- on`, `npm run switch -- off`, and `npm run switch` to see which it is. One line in `lamma/index.html`; it waits until it's live. **It's off.** `/lamma/?old` always opens version 1, and the links made there keep `?old`.
+- **Found:** the helper of Who's First? covers the folder above, so on a phone that once opened it, a slow line could show an old version 2. Version 2 now has its own (`app/public/sw.js`). Bonus: after the first visit it quietly fetches the rest of the code and the sounds (about 1 MB), so the second opening is quick, and with no signal it still opens and can be played alone (sports need the drawing engine, which comes the first time someone is in a room).
+- **Checked** in `test/sim/moving-web.mjs`, on a private copy of the whole website with a pretend database: a phone with a full history made by version 1's own code, the switch on, every kind of link, nothing after # reaching the server, and the switch off again with version 1 exactly as it was. And `test/net/moved.test.mjs`.
+- **The owner wasn't asked about the database rule,** because nothing is blocked without it: both versions save a small picture number and try again. The clicks are in task 28.
+- No rule has to change for version 2. Version 1 leaves games it doesn't know out of its lists, but counts their points.
 
 ## Notes from earlier tasks
 - From 02 (1 January 2027): `publish:web` keeps the last build's numbered files for one more round, and checks every live file before it says it's done. `play/build.json` says which copy is live.
