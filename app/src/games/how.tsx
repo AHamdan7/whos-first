@@ -31,5 +31,8 @@ export function Tap({ x, y, at }: { x: number; y: number; at: number }) {
 /** A digit or a letter on something. */
 export const Txt = ({ children, tone = 'ink', big }: { children: string; tone?: keyof Colours; big?: boolean }) => <Say kind={big ? 'h2' : 'h3'} num tone={tone} most={1}>{children}</Say>;
 export const Pict = ({ name, tone = 'ink', size = 18 }: { name: IconName; tone?: keyof Colours; size?: number }) => <Icon name={name} tone={tone} size={size} />;
-/** A person: a plain head, in one of the lounge's colours. */
-export const Head = ({ x, y, d = 20, c = 'mut', go }: { x: number; y: number; d?: number; c?: keyof Colours; go?: Frame[] }) => <Bit x={x} y={y} w={d} h={d} r={d / 2} c={c} go={go} />;
+/** A person: head and shoulders in a circle, in one of the lounge's colours. */
+export function Head({ x, y, d = 20, c: k = 'mut', go }: { x: number; y: number; d?: number; c?: keyof Colours; go?: Frame[] }) {
+  const { color: c } = useTheme(), part = (w: number, h: number, top: number): ViewStyle => ({ position: 'absolute', left: (d - w * d) / 2, top: top * d, width: w * d, height: h * d, borderRadius: w * d / 2, backgroundColor: c.surf });
+  return <Bit x={x} y={y} w={d} h={d} r={d / 2} c={k} go={go} style={{ overflow: 'hidden' }}><View style={part(.38, .38, .17)} /><View style={part(.72, .6, .63)} /></Bit>;
+}

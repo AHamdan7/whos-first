@@ -72,7 +72,7 @@ export const count: Game = {
 ```
 Then add it to `SHELF` in `src/games/index.ts`, and take `soon` out of its rules. That's all: the shelf, the lobby, who's in, the sides, the top bar, the menu, pausing, reactions, watching, results and titles are the room's.
 
-`Screen` gets `GameProps`: `S` (the room as this phone sees it; `S.g` is `view()` plus `id, round, of, step, seats, got` (who has answered), `sit` (who is watching), `dur, end, left, paused`), `g` (the same `S.g`), `me`, `role` ('player' or 'watcher'), `mine` (my `secret()`, or null while it's on its way), `boss` (is this the master's phone), `dark`, `act(a, slot?)` (sends a move, and repeats until the master has it), `now()`.
+`Screen` gets `GameProps`: `S` (the room as this phone sees it; `S.g` is `view()` plus `id, round, of, step, seats, got` (who has answered), `sit` (who is watching), `dur, end, left, paused`), `g` (the same `S.g`), `me`, `role` ('player' or 'watcher'), `mine` (my `secret()`, or null while it's on its way), `boss` (is this the master's phone), `dark`, `act(a, slot?)` (sends a move, and repeats until the master has it), `now()`. `out()`: about how far out this phone's clock may be, in ms, for a game where the exact moment of a tap counts.
 - It must handle **every step, for a player and a watcher**, in both languages, and return its `<Now>` line first in every one. `useWho(S, me)` in `../who` gives `waiting` and `line` ("Waiting for Yara").
 - It's in a column with room between: use `<ScrollView style={{ flex: 1 }}>` for the middle and a `Btn big` under it.
 - **Test:** `test/shots/<id>.mjs` with `game(id, { crowd, cfg, before, play, each, mid, small, cut, kind, large, as })` from `test/help/game.mjs`. It draws every step for a player and a watcher in both languages, and fails if the `Now` line is missing, text is cut off, or something to tap is too small or off the screen. `small` and `cut` are exceptions: give the reason beside them.
@@ -108,7 +108,7 @@ Import them from `src/ui`. **See them all** at `play/?gallery`, or "See every pi
 - **Portraits:** `portraits` (40, numbers 200 to 239, five sets), `portrait(n)`, `freeNear(n, taken)`. `portraits.ts` and the pictures are written by `node tools/portraits/make.mjs`, from the drawings in `tools/portraits/`; with a file name after it, it makes one sheet of all of them on every table. In a tie for a picture the room gives the nearest free one in the same set.
 
 ## 4. Sound and touch (`src/ui/feel.ts`, built in task 09)
-`feel('tap' | 'pick' | 'deal' | 'flip' | 'good' | 'bad' | 'turn' | 'tick' | 'win' | 'hit' | 'roll' | 'whoosh' | 'cup' | 'net')`: plays the sound and the matching tap you can feel, or nothing if turned off. `prepare()` gets sounds ready (a room does it), `rolling()` gives back how to stop it. Only for what this person does, or what concerns them.
+`feel('tap' | 'pick' | 'deal' | 'flip' | 'good' | 'bad' | 'turn' | 'tick' | 'win' | 'hit' | 'roll' | 'whoosh' | 'cup' | 'net' | 'bell')`: plays the sound and the matching tap you can feel, or nothing if turned off. `prepare()` gets sounds ready (a room does it), `rolling()` gives back how to stop it. Only for what this person does, or what concerns them.
 
 Movements shared by games are in `src/ui/moves`: `Fly` (`from`, `to`, `delay`), `Flip` (`up`, `front`, `back`), `Count` (`n`, `from`), `Arrive`, `Nudge` (`go`), `Burst` (`go`), `Glide` (`to`, `from`, `ms`, `delay`: lies at `to`, and travels there whenever it changes), `TurnOver` (`front`, `back`, `delay`: arrives face down and turns over once), and `Keys` (`frames`, `ms`, `times`, `steady`) for anything else. Never in Home.
 
@@ -186,6 +186,7 @@ So that chats working at the same time don't edit the same file.
 |---|---|
 | `package.json` | 02 installs every package later tasks need |
 | `src/rules/games.js` | 02. Nobody else needs to touch it |
+| `src/rules/content/aloud.js` | 18. Questions to read out, with answers. None of them are in the Big Quiz |
 | `src/games/names.ts` | 07. Every game's name, for scores. Change a name here and in the game's own words |
 | `src/games/index.ts` | 06. Each game adds its own line to `SHELF` |
 | `src/rules/games/<id>.js` | The task that builds that game |

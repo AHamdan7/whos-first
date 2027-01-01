@@ -1,4 +1,4 @@
-import { int, rng } from '../util.js';
+import { int, rng, shuffle } from '../util.js';
 import { add } from '../rules.js';
 
 /** The patterns, in the order they're drawn in src/games/odd/patterns.tsx. Each is one drawing with one thing that can change: how far something is turned, or how full it is.
@@ -34,8 +34,9 @@ export const odd = {
 };
 /** Page number `i` of the race, the same on every phone: how many across, which pattern, how it looks, how the odd one looks, and where that is. */
 export function oddGrid(seed, i) {
-  const r = rng(seed + i * 7919), side = Math.min(6, 3 + Math.floor(i / 3)), before = i ? Math.floor(rng(seed + (i - 1) * 7919)() * 1e6) : -1, first = Math.floor(r() * 1e6), n = PATTERNS.length;
-  let kind = first % n; if (i && kind === before % n) kind = (kind + 1) % n;
+  const r = rng(seed + i * 7919), side = Math.min(6, 3 + Math.floor(i / 3)), n = PATTERNS.length, set = Math.floor(i / n), mix = k => shuffle([...Array(n).keys()], rng(seed + 31 * k + 5));
+  // All the patterns in turn, in a new order each time, and never the same one twice running.
+  const order = mix(set); if (set && order[0] === mix(set - 1)[n - 1]) [order[0], order[1]] = [order[1], order[0]]; const kind = order[i % n];
   const p = PATTERNS[kind], gap = p.least + (p.most - p.least) * .84 ** i, way = r() < .5 ? -1 : 1; let base, diff;
   if (p.round) { base = Math.round(r() * 360) % 360; diff = base + way * gap; }
   else { const lo = LOW[p.id], hi = HIGH[p.id], room = hi - lo - gap; base = lo + r() * room + (way < 0 ? gap : 0); diff = base + way * gap; }

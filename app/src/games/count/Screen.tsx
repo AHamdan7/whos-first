@@ -23,7 +23,7 @@ function Ask({ g, S, me, role, act }: GameProps) {
       <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, gap: space.group, paddingTop: space.small, paddingBottom: space.mid }}>
         <Peek kind="ask" {...both(g.q)} />
         {play && <>
-          <View style={{ gap: 2 }}>{!shy && <Field code label={t('yours')} value={n} onChangeText={x => setN(num(x))} maxLength={5} placeholder="0" />}<Link onPress={() => setShy(!shy)}>{t(shy ? 'unskip' : 'skip')}</Link></View>
+          <View style={{ gap: 2 }}>{!!g.home && !shy && <Say kind="meta" tone="mut">{t('home')}</Say>}{!shy && <Field code label={t('yours')} value={n} onChangeText={x => setN(num(x))} maxLength={5} placeholder="0" />}<Link onPress={() => setShy(!shy)}>{t(shy ? 'unskip' : 'skip')}</Link></View>
           <Field code label={t('all')} value={guess} onChangeText={x => setGuess(num(x))} maxLength={6} placeholder="?" onSubmitEditing={() => ok && send()} />
         </>}
         {done && guess !== '' && <Say kind="h2" tone="mut">{t('sent', { n: grouped(+guess) })}</Say>}

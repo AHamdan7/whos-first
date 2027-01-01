@@ -9,7 +9,7 @@ export const count = {
   cap: 50, first: 'ask', paced: ['ask'],
   init(cfg, env) { const of = int(cfg.rounds, 1, 6, 3); return { of, list: deal('count', COUNT, of, env) }; },
   enter(G, step, env) {
-    if (step === 'ask') { [G.q, G.max] = COUNT[G.list[G.round - 1]]; G.pick = {}; return 45000; }
+    if (step === 'ask') { [G.q, G.max, G.home = 0] = COUNT[G.list[G.round - 1]]; G.pick = {}; return 45000; }
     const all = Object.entries(G.pick);
     G.nums = shuffle(all.map(([, p]) => p.n).filter(n => n !== null), env.rnd);
     G.total = G.nums.reduce((a, b) => a + b, 0);
@@ -26,7 +26,7 @@ export const count = {
     G.pick[id] = { g: int(a.g, 0, G.max * 15, null), n: int(a.n, 0, G.max, null) };
     return 'in';
   },
-  view(G) { const v = { q: G.q, max: G.max }; if (G.step === 'reveal') Object.assign(v, { nums: G.nums, total: G.total, best: G.best, near: G.near }); return v; },
+  view(G) { const v = { q: G.q, max: G.max, home: G.home }; if (G.step === 'reveal') Object.assign(v, { nums: G.nums, total: G.total, best: G.best, near: G.near }); return v; },
   bot(G, id, env) {
     if (G.step !== 'ask') return null;
     const one = () => Math.round(G.max * (.08 + env.rnd() * .3));

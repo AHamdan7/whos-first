@@ -63,3 +63,6 @@ Everyone plays **at once**, each on their own phone, on the same course. About t
 - From 06 (1 January 2027): A sport uses `load: () => import('./Screen')` in place of `Screen`; the room calls `loadStage()` first, shows "Getting the game ready", and keeps trying on a poor line. All sports must be in ONE late part: import them from one file, or what they share goes into the first download.
 - From 15 (1 January 2027): Export every scene drawn with Skia from `src/stage/all.ts` and fetch it with `loadStage().then(() => import('../stage/all'))`. A second late part with Skia in it doubles the first download. `TryLane.tsx` shows how.
 - From 16 (1 January 2027): `src/rules/tilt.js` shows how to test a movement with made-up ones.
+- From 18 (1 January 2027): A ring, a throw or anything else that belongs to a step must arrive before the step changes, or it's refused. If slower phones should still have a chance, stay in the step a little longer (see `G.shut` in `src/rules/games/buzz.js`).
+- From 18 (1 January 2027): `phones.mjs` can give a phone a slow line of its own: `p.lag(280, 400)`.
+- From 18 (1 January 2027): `Head` in `src/games/how.tsx` is now a head and shoulders. For a figure with a body, use a plain round `Bit`, as Charades does.

@@ -24,8 +24,8 @@ export class Clock {
   /** A reply says the difference is between `lo` and `hi`. The quickest way there and the quickest way back may come from different replies, so together they say more than the best one alone. */
   private get between() { const lo = Math.max(...this.list.map(x => x.lo)), hi = Math.min(...this.list.map(x => x.hi)); return this.list.length && lo <= hi ? (lo + hi) / 2 : this.best?.off; }
   get off() { return this.kept ?? this.between ?? this.rough ?? 0; }
-  /** About how far out this phone's idea of the room's time may be, in ms. The phone that runs the room is never out. */
-  get err() { if (this.kept !== null) return 0; const lo = Math.max(...this.list.map(x => x.lo)), hi = Math.min(...this.list.map(x => x.hi)); return !this.list.length ? 150 : lo <= hi ? (hi - lo) / 4 : this.best!.rtt / 4; }
+  /** About how far out this phone's idea of the room's time may be, in ms: a steady line leaves little doubt even when it's slow, an uneven one leaves more. The phone that runs the room is never out. */
+  get err() { if (this.kept !== null) return 0; const r = this.list.map(x => x.rtt).sort((a, b) => a - b); return r.length < 3 ? 150 : 3 + r[0] * .02 + (r[r.length >> 1] - r[0]) / 8; }
   get rtt() { return this.list.at(-1)?.rtt ?? 0; }
   /** The phone that runs the room stops comparing: from then on its time is the room's time. */
   keep() { this.kept = this.off; }

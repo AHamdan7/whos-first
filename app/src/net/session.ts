@@ -414,7 +414,7 @@ export class Session {
     if (this.room) return this.hostPulse(t);
     for (const b of this.box.values()) if (t - b.at > b.gap) { b.at = t; b.gap = Math.min(1000, b.gap + 300); this.send('h', b.msg); }      // soon the first time, then once a second
     if (this.joined && this.S) { if (this.every('hi', 4000)) this.hi(); if (this.every('last', 60000)) this.remember(); } else if (this.every('hi', this.looking && this.S ? 6000 : 1000)) this.hello();
-    if (this.every('ping', this.clock.list.length < 5 ? 250 : 20000)) this.ping();
+    if (this.every('ping', this.clock.list.length < 8 ? 250 : 20000)) this.ping();
     if (this.catching && t - this.began > 2000) { this.catching = false; this.changed(); }
     if (!this.S) return;
     // A private note, or a piece of the drawing, got lost on the way: ask again.

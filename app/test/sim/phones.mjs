@@ -16,7 +16,9 @@ export async function table({ relays = 1 } = {}) {
       let life = () => {}; const s = new Session({ store, relays: list.map(r => r.url), life: f => { life = f; return () => {}; } });
       const id = 'p' + String(++n).padStart(3, '0'), me = { id, name, av: 199 + n };
       const p = { s, me, store, got: [], name, away: () => life(false), home: () => life(true), get S() { return s.S; }, get g() { return s.S?.g; } };
-      const open = s.open.bind(s); s.open = (b, to) => { p.got.push([to, b]); if (!p.deaf) open(b, to); };
+      const open = s.open.bind(s), slow = f => p.slow ? setTimeout(f, p.slow[0] + Math.random() * (p.slow[1] - p.slow[0])) : f(); s.open = (b, to) => { p.got.push([to, b]); if (!p.deaf) slow(() => open(b, to)); };
+      /** A slow line of its own: each message takes between `a` and `b` ms, each way. */
+      p.lag = (a, b) => { p.slow = [a, b]; if (!p.out) { p.out = s.net.send.bind(s.net); s.net.send = (...x) => slow(() => p.out(...x)); } };
       all.push(p); return p;
     },
     async host(name = 'Karim') { const p = T.phone(name); p.s.create(p.me); await until(() => p.s.net.up === relays, 'the master’s line'); T.master = p; return p; },

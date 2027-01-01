@@ -7,7 +7,7 @@ export const en = {
   'read': 'Read this out, or ask one of your own', 'answer': 'Answer', 'other': 'Another question', 'nobody': 'Nobody knows', 'ring': 'Ring the bell', 'rung': 'You rang',
   'right': 'Right', 'wrong': 'Wrong', 'again': 'Let them ring again', 'then': 'Then', 'after': '{n} later', 'sec': '{n} s', 'asker': '{name} asks', 'listen': 'Listen to {name} on the call',
   'now.ask': 'Ask it out loud', 'now.bell': 'Know it? Ring the bell!', 'now.watch': '{name} is asking', 'now.out': 'You’ve had your go at this one', 'now.again': 'Too close! Ring again', 'now.two': 'Only those who tied ring now',
-  'now.rang': 'Somebody rang!', 'now.you': 'You were first! Say your answer', 'now.they': '{name} was first', 'now.judge': 'Was {name} right?', 'now.tie': 'Too close to call!', 'now.point': 'The point is yours!', 'now.got': '{name} got it!', 'now.none': 'Nobody got that one',
+  'now.rang': 'Somebody rang!', 'now.mine': 'You rang! Were you first?', 'now.you': 'You were first! Say your answer', 'now.they': '{name} was first', 'now.judge': 'Was {name} right?', 'now.tie': 'Too close to call!', 'now.point': 'The point is yours!', 'now.got': '{name} got it!', 'now.none': 'Nobody got that one',
 } satisfies Record<string, Phrase>;
 export const ar: Record<keyof typeof en, Phrase> = {
   'name': 'من الأول؟', 'line': 'واحد يسأل بصوت عالٍ، والأسرع يجيب',
@@ -16,5 +16,5 @@ export const ar: Record<keyof typeof en, Phrase> = {
   'read': 'اقرأ هذا بصوت عالٍ، أو اسأل سؤالاً من عندك', 'answer': 'الجواب', 'other': 'سؤال آخر', 'nobody': 'لا أحد يعرف', 'ring': 'اقرع الجرس', 'rung': 'قرعت الجرس',
   'right': 'صح', 'wrong': 'خطأ', 'again': 'فليقرعوا من جديد', 'then': 'ثم', 'after': 'بعده بـ {n}', 'sec': '{n} ث', 'asker': 'السؤال من {name}', 'listen': 'استمع إلى {name} في المكالمة',
   'now.ask': 'اسأل بصوت عالٍ', 'now.bell': 'تعرف الجواب؟ اقرع الجرس!', 'now.watch': '{name} يسأل الآن', 'now.out': 'أخذت فرصتك في هذا السؤال', 'now.again': 'متقاربان جداً! اقرع من جديد', 'now.two': 'الآن فقط لمن تعادلوا',
-  'now.rang': 'قُرع الجرس!', 'now.you': 'كنت الأول! قل جوابك', 'now.they': 'الأول: {name}', 'now.judge': 'هل أصاب {name}؟', 'now.tie': 'متقاربون جداً!', 'now.point': 'النقطة لك!', 'now.got': 'أصاب {name}!', 'now.none': 'لم يعرفه أحد',
+  'now.rang': 'قُرع الجرس!', 'now.mine': 'قرعت الجرس! هل كنت الأول؟', 'now.you': 'كنت الأول! قل جوابك', 'now.they': 'الأول: {name}', 'now.judge': 'هل أصاب {name}؟', 'now.tie': 'متقاربون جداً!', 'now.point': 'النقطة لك!', 'now.got': 'أصاب {name}!', 'now.none': 'لم يعرفه أحد',
 };

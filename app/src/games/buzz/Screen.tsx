@@ -10,7 +10,7 @@ import { Halves } from '../acting';
 import { both, type Both } from '../say';
 import type { GameProps } from '../types';
 import { useWho } from '../who';
-import { Base, Dome, Knob, Layer } from './Bell';
+import { Base, Bell, Dome, Knob, Layer } from './Bell';
 import * as words from './words';
 
 /** All of it: the card of whoever asks, the bell, who was first, and who got the point. Kept for the whole question, so the bell stays down once it has been rung. */
@@ -28,11 +28,11 @@ function Card({ mine, small }: { mine: GameProps['mine']; small?: boolean }) {
 }
 
 function Ask({ g, mine, S, me, act }: GameProps) {
-  const { t } = useT(words), rang = g.step === 'settle';
+  const { t } = useT(words), rang = g.rang;
   return (
     <>
       <Now state={rang ? 'watch' : 'do'}>{t(rang ? 'now.rang' : 'now.ask')}</Now>
-      <Middle><Card mine={mine} />{!rang && mine?.card && <Link onPress={() => act({ other: 1 })}>{t('other')}</Link>}{g.only && <Tied {...{ S, me, ids: g.only }} />}</Middle>
+      <Middle><Card mine={mine} />{!rang && mine?.card && <View style={{ alignItems: 'center' }}><Link onPress={() => act({ other: 1 })}>{t('other')}</Link></View>}{g.only && <Tied {...{ S, me, ids: g.only }} />}</Middle>
       <Btn kind="quiet" big off={rang} onPress={() => act({ none: 1 })}>{t('nobody')}</Btn>
     </>
   );
@@ -51,7 +51,7 @@ function Ring({ g, S, me, role, act, now, out }: GameProps) {
   const w = Math.round(Math.min(room.w, 380, room.h * 300 / 260)), h = w * 260 / 300, over = { position: 'absolute', top: 0, left: 0 } as const;
   return (
     <>
-      {role === 'watcher' ? <Now state="watch">{t('now.watch', { name: name(g.ask) })}</Now> : used ? <Now state="watch">{t('now.out')}</Now> : shut ? <Now state="watch">{t('now.two')}</Now> : hit ? <Now state="wait">{t('now.rang')}</Now> : <Now state="do" hush>{t(g.only ? 'now.again' : g.step === 'settle' ? 'now.rang' : 'now.bell')}</Now>}
+      {role === 'watcher' ? <Now state="watch">{t('now.watch', { name: name(g.ask) })}</Now> : used ? <Now state="watch">{t('now.out')}</Now> : shut ? <Now state="watch">{t('now.two')}</Now> : hit ? <Now state="wait">{t('now.mine')}</Now> : <Now state="do" hush>{t(g.only ? 'now.again' : g.rang ? 'now.rang' : 'now.bell')}</Now>}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.gap, minHeight: 52 }}>{asker && <Face p={asker} size={44} />}<Say bold style={{ flexShrink: 1 }}>{t('listen', { name: name(g.ask) })}</Say></View>
       <View style={{ flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'center' }} onLayout={e => setRoom({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>{w > 0 && (
         <View onTouchStart={press}>
@@ -75,9 +75,9 @@ function First({ g, S, me, mine, act }: GameProps) {
     <>
       {tie ? <Now hush state={asks ? 'do' : 'watch'}>{t('now.tie')}</Now> : asks ? <Now hush state="do">{t('now.judge', { name: first?.name ?? '' })}</Now> : you ? <Now hush state="do">{t('now.you')}</Now> : <Now state="watch">{t('now.they', { name: first?.name ?? '' })}</Now>}
       <Middle gap={space.gap}>
-        {tie ? <Tied {...{ S, me, ids: g.tied }} /> : first && <Keys frames={[{ scale: .5, opacity: 0 }, { at: .6, scale: 1.08 }, {}]} ms={420} style={{ alignItems: 'center', gap: space.small }}><Face p={first} size={asks ? 104 : 132} ring="ring" /><Say kind="h1" center lines={1}>{first.name}</Say></Keys>}
-        {!tie && rest.length > 0 && <View style={{ alignSelf: 'stretch', maxWidth: 420, borderRadius: radius.panel, backgroundColor: c.surf, borderWidth: 1, borderColor: c.line, paddingHorizontal: space.near }}><Arrive gap={80}>{rest.slice(0, asks ? 2 : 4).map((r, i) => who(r.id) && <View key={r.id} style={{ minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: space.gap, borderTopWidth: i ? 1 : 0, borderColor: c.line }}><Face p={who(r.id)!} size={32} /><Say bold lines={1} style={{ flex: 1 }}>{name(r.id)}</Say><Say num tone="mut">{t('sec', { n: `\u2066+${(r.ms / 1000).toFixed(2)}\u2069` })}</Say></View>)}</Arrive></View>}
+        {tie ? <Tied {...{ S, me, ids: g.tied }} /> : first && <Keys frames={[{ scale: .5, opacity: 0 }, { at: .6, scale: 1.08 }, {}]} ms={420} style={{ alignItems: 'center', gap: space.small }}><Face p={first} size={asks ? 88 : 132} ring="ring" /><Say kind="h1" center lines={1}>{first.name}</Say></Keys>}
         {asks && <Card mine={mine} small />}
+        {!tie && rest.length > 0 && <View style={{ alignSelf: 'stretch', maxWidth: 420, borderRadius: radius.panel, backgroundColor: c.surf, borderWidth: 1, borderColor: c.line, paddingHorizontal: space.near }}><Arrive gap={80}>{rest.slice(0, asks ? 2 : 4).map((r, i) => who(r.id) && <View key={r.id} style={{ minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: space.gap, borderTopWidth: i ? 1 : 0, borderColor: c.line }}><Face p={who(r.id)!} size={32} /><Say bold lines={1} style={{ flex: 1 }}>{name(r.id)}</Say><Say num tone="mut">{t('sec', { n: `\u2066+${(r.ms / 1000).toFixed(2)}\u2069` })}</Say></View>)}</Arrive></View>}
       </Middle>
       {asks && (tie ? <Btn big onPress={() => act({ again: 1 })}>{t('again')}</Btn> : <Halves yes={t('right')} no={t('wrong')} sign="x" onYes={() => act({ right: 1 })} onNo={() => act({ wrong: 1 })} />)}
     </>
@@ -92,7 +92,7 @@ function Point({ g, S, me, mine, role }: GameProps) {
       <Now hush state={you ? 'do' : 'watch'}>{you ? t('now.point') : p ? t('now.got', { name: p.name }) : t('now.none')}</Now>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: space.group }}>
         {p && <View style={{ alignItems: 'center', gap: space.small }}><View style={{ alignItems: 'center', justifyContent: 'center' }}><Face p={p} size={140} ring="ring" /><Burst /></View><Say kind="h1" center lines={1}>{p.name}</Say></View>}
-        {g.ask === me && <Card mine={mine} small />}
+        {!p && <View style={{ opacity: .6 }}><Bell w={220} /></View>}{g.ask === me && <Card mine={mine} small />}
       </ScrollView>
       {role === 'player' && g.pts?.[me] ? <Won plus={you ? 10 : 0} total={g.pts[me]} me={who(me)} /> : null}
     </>

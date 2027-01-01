@@ -31,7 +31,7 @@ function Race({ g, mine, role, act, now }: GameProps) {
   return (
     <>
       {over ? <Now state="watch">{t('now.up')}</Now> : play ? <Now state="do" hush>{t(soon ? 'now.soon' : 'now.find')}</Now> : <Now state="watch">{t('now.watch')}</Now>}
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.small }}><Say bold tone="mut">{t('found')}</Say><Keys again={n} frames={[{ scale: n ? 1.35 : 1 }, {}]} ms={260}><Say kind="h1" num tone="acc">{String(n)}</Say></Keys></View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.small }}><Say bold tone="mut">{t('found')}</Say><Keys again={n} frames={[{ scale: n ? 1.35 : 1 }, {}]} ms={260}><Say kind="h1" num tone="acc" testID="found">{String(n)}</Say></Keys></View>
       <View style={{ flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'center' }} onLayout={e => setRoom({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
         {soon ? <Keys again={lead} frames={[{ scale: 1.6, opacity: 0 }, { at: .25, scale: 1 }, { at: .8 }, { opacity: 0, scale: .8 }]} ms={1000}><Big high={150}>{String(Math.min(3, lead))}</Big></Keys>
           : over ? <Say kind="h1" center>{t('up')}</Say>
