@@ -30,7 +30,7 @@ The Expo access key from task 02 is saved in the cloud environment called **Laya
 | 11 | [Card table: two tables and a final](tasks/11-card-tournament.md) | 10 | Done |
 | 12 | [Quizzes and votes](tasks/12-quizzes.md) | 06 | Done |
 | 13 | [Quiz writer](tasks/13-quiz-writer.md) | 12 | Done |
-| 14 | [Word games](tasks/14-word-games.md) | 06 | To do |
+| 14 | [Word games](tasks/14-word-games.md) | 06 | Done |
 | 15 | [Sketch and Guess, Blind Draw, Baby Photo](tasks/15-drawing.md) | 06 | To do |
 | 16 | [Charades](tasks/16-charades.md) | 06 | To do |
 | 17 | [Forehead](tasks/17-forehead.md) | 06 | To do |

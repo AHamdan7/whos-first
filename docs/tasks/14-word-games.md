@@ -1,6 +1,6 @@
 # 14 Word games
 
-**State:** To do · **Needs:** 06 · **You own:** `{letters,words}` in `app/src/games/`, `app/src/rules/games/` and `app/src/rules/content/`
+**State:** Done, 1 January 2027 · **Needs:** 06 · **You own:** `{letters,words}` in `app/src/games/`, `app/src/rules/games/` and `app/src/rules/content/`
 
 ## Goal
 Letter Rush (name, food, country, city… against the clock) and Secret Words (one clue, many words), in the new look.
@@ -23,14 +23,27 @@ Rules, finished and tested: `letters` and `words` in `src/rules/games/`. Version
 - **More words:** 130 now, in `content/words.js`, which the drawing game also reads. Each entry is its accepted answers, English first, so add nothing else to it. Add to reach at least 300, each in English and Arabic, all things with a picture in the mind and more than one meaning or connection.
 
 ## Done when
-- [ ] Both pass `npm run shots`
-- [ ] Letter Rush: everything needed is visible with the keyboard open at 320 by 568, in both languages
-- [ ] Only clue-givers' phones ever receive the secret colours
-- [ ] A clue-giver's phone drops out: a teammate can take over
-- [ ] 15 phones play each game to the end
+- [x] Both pass `npm run shots`
+- [x] Letter Rush: everything needed is visible with the keyboard open at 320 by 568, in both languages
+- [x] Only clue-givers' phones ever receive the secret colours
+- [x] A clue-giver's phone drops out: a teammate can take over
+- [x] 15 phones play each game to the end
 
 ## What was built
-*Filled in by whoever does this task.*
+**Letter Rush** (`src/games/letters/`): `Tiles` (a letter on a tile), `Write` (one large box, Next on the keyboard, the rest as a sheet of small boxes, or as a row of chips while the keyboard is up), `Check` (one box at a time, the same word on one card), and turning over, looking on and points in `Screen`. What someone has written stays on their phone as well (`letters` in the store), so opening the page again loses nothing.
+- Three more boxes to choose from: Job, Famous person, Sport or game. Name comes first, as on paper. Checking starts at the first box anyone wrote in.
+- Doubting is now about the word, so it counts once for everyone who wrote it, and nobody can doubt their own. `{doubt, on: 1|0}` says it outright instead of turning it over. The host can settle a word, or hand it back to everyone (`{fix, p: null}`).
+- Alone, the letters are ones the pretend players know words for (`env.easy`).
+
+**Secret Words** (`src/games/words/`): `Table` (the cards, as large as the room allows, never scrolling), `Screen` (sides, clue, clue-giver), `look.ts`. The clue-giver taps the words they mean and the clue goes with that number, so the two always agree; the marks stay on their own phone while the side guesses. Tapping the clue opens who's on each side and every clue so far. One setting for how many sides, one for who turns cards over.
+- 350 words, each fitting a small card: no part over 9 letters in either language. A test keeps it so.
+- Sides called Red, Blue, Green and Yellow get the heart, square, triangle and circle, in that order (`signOf`).
+
+**For every game:** `useKeyboard()` (`src/ui/keyboard.ts`): in a phone's browser the page is now made as tall as what's left above the keyboard, instead of sliding out of view. `onTile` and `onWord` in `theme/fonts.ts` size letters on tiles and cards. `Icon` and `Sign` take a `color` when they lie on something with its own. `test/help/keyboard.mjs` pretends a keyboard is open.
+
+**Checked:** both games' pictures (222 and 332 checks), largest text, and `npm run sim -- wordgames`: 15 simulated phones play both to the end, with lost connections and a clue-giver gone.
+
+**Not checked:** a real keyboard on a real phone. At 320 by 568 with four sides the cards are 37 high, a little under the usual 44.
 
 ## Notes from earlier tasks
 *None yet.*

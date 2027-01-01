@@ -25,11 +25,11 @@ export const ICONS = Object.keys(SHAPES) as IconName[];
 const THICK: IconName[] = ['more', 'tick', 'pause'], TURNS: IconName[] = ['back', 'next', 'leave'];       // arrows that follow the reading direction
 
 /** A small drawing beside words, or alone in a `Round` button. Never the only sign of what something means. */
-export function Icon({ name, size = 20, tone = 'ink' }: { name: IconName; size?: number; tone?: keyof Colours }) {
+export function Icon({ name, size = 20, tone = 'ink', color: own }: { name: IconName; size?: number; tone?: keyof Colours; /** On something with a colour of its own, such as a card. */ color?: string }) {
   const { color } = useTheme(), { rtl } = useT();
   const drawn = (
     <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
-      <Path d={SHAPES[name]} fill="none" stroke={color[tone]} strokeWidth={THICK.includes(name) ? 3 : 2} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d={SHAPES[name]} fill="none" stroke={own ?? color[tone]} strokeWidth={THICK.includes(name) ? 3 : 2} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
   return rtl && TURNS.includes(name) ? <View style={{ transform: [{ scaleX: -1 }] }}>{drawn}</View> : drawn;

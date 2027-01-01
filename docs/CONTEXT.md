@@ -107,6 +107,7 @@ If a chat ends half way, do the same with State "Half done" and say exactly what
 - **Opening something as something else closes** is safe: `closesFirst` hands the browser's step over (`test/ui/back.test.mjs`). Don't wait with a timer in between.
 - **A test that refreshes the host's page** without a browser must call `p.away()` before `s.stop()`, as a real page does, or the last quarter of a second isn't saved.
 - **Scrolling sideways in Arabic** counts from the right, below zero, in a browser: `scrollTo({ x: -x })`.
+- In a phone's browser the keyboard lies over the page. Inside a room `Screen` makes room for it (`useKeyboard()`); everything needed while typing must fit in about 300 px. A button pressed there would close the keyboard: put `onMouseDown={e => e.preventDefault()}` round it, as `Write.tsx` in Letter Rush does, but never round the box itself.
 
 ## Testing honestly
 Claude can run the website with many simulated phones, and can build the iPhone version, but can't see it on a real phone. Say "checked on simulated phones" and never more. Keep test commands around a minute and run separate parts at the same time. Never test against the family's real scores database: use the fake one (task 07).

@@ -44,3 +44,5 @@ Words come from `content/words.js`, which task 14 owns and will make longer: onl
 - From 07 (1 January 2027): Baby photos can use `pickPhoto('photos')` from `src/net/photo.ts` and `pics.add(base64, true)`, which locks it. `cutPhoto` gives a square of 256: a baby photo wants to be larger, so add a size to it.
 - From 12 (1 January 2027): Baby Photo is a question with a picture and people to choose from: `Picture`, `People` and `Answers` in `src/ui/quiz` do all of it.
 - From 13 (1 January 2027): Quiz pictures are noted in `qpics`, and `tidyPics()` lets go of those that no quiz here uses. If Baby Photo keeps pictures of its own, don’t add them there. To shrink one: `shrinkPhoto(photo)` in `src/net/photo.ts`, 720 wide and 62 KB at most.
+- From 14 (1 January 2027): `useKeyboard()` says when the keyboard is up. Inside a room the page already shrinks to fit above it: give the drawing `flex: 1` and it will too. Test it with `keyboard(p, 308)` from `test/help/keyboard.mjs`.
+- From 14 (1 January 2027): `content/words.js` has 350 words now. None has a part over 9 letters in either language, and a test checks it.

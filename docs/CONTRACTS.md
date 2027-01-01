@@ -90,7 +90,7 @@ Then add it to `SHELF` in `src/games/index.ts`, and take `soon` out of its rules
 | `Btn`, `Round` | `kind`: main (one a screen), quiet, danger. `big` for use in a hurry, `off` with `why`. If `onPress` returns a promise it waits for it. `Round` has only a drawing, and a `label` to read aloud |
 | `Link`, `Stepper`, `QR` (from `src/ui/QR`) | Quiet words to tap; a small number with minus and plus; the square to scan |
 | `Press` | What all of them are made of: gives a little, and can't be pressed twice by accident |
-| `Card`, `Row`, `Seg`, `Chip` in `Chips`, `Toggle`, `Field` (`code` for digits, `lead` a mark inside it, `quiet` its label only read aloud), `Sheet`, `toast('Copied', 'tick')`, `Empty` | As in the owner's other apps |
+| `Card`, `Row`, `Seg`, `Chip` in `Chips`, `Toggle`, `Field` (`code` for digits, `lead` a mark inside it, `quiet` its label only read aloud, `big` for one word, `stay` keeps the keyboard when Next is pressed), `Sheet`, `toast('Copied', 'tick')`, `Empty` | As in the owner's other apps |
 | `Face` | A person's picture: portrait or photo. `size`, `ring` (their colour), `away`, `badge` |
 | `Faces` | Overlapping faces with a count |
 | `Board` | Top three and "you", with points. Never a last place |

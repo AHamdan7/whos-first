@@ -22,7 +22,7 @@ export class Room {
   get tok() { return `${this.epoch}.${this.count}.${this.stepNo}`; }
   get env() {
     const sit = this.G?.sit ?? [];          // `on`: those playing whose phones are awake. `all`: everyone in the room, watching or not
-    return { rnd: this.rnd, now: this.now(), on: this.on.filter(id => !sit.includes(id)), all: this.players.map(p => p.id), hostId: this.hostId, used: this.used, left: this.timer(), added: this.added, pace: PACE[this.pace] ?? 1,
+    return { rnd: this.rnd, now: this.now(), on: this.on.filter(id => !sit.includes(id)), all: this.players.map(p => p.id), hostId: this.hostId, easy: !!this.test, used: this.used, left: this.timer(), added: this.added, pace: PACE[this.pace] ?? 1,
       stat: (id, k, n) => { const s = this.stats[id] ??= {}; s[k] = (s[k] ?? 0) + n; } };
   }
   touch() { this.seq++; this.onchange?.(); }

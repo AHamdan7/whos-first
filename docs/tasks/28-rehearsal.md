@@ -42,3 +42,4 @@ Fix what came up, in order of how many people it hit. Anything that confused two
 - From 10 (1 January 2027): Cards: try "Last card!" and catching with real people. The 1.5 seconds before anyone can be caught is a guess.
 - From 11 (1 January 2027): With 9 or more, the card game is a tournament of about 10 to 15 minutes. Try it with two tables of robots and real people before the night.
 - From 13 (1 January 2027): To rehearse: somebody writes a quiz on their own phone beforehand, with a picture, and only joins on the night. Also try WhatsApp with a link, and with a file, on an iPhone and on an Android phone.
+- From 14 (1 January 2027): With a real phone: Letter Rush and a clue in Secret Words with the keyboard open, in Safari and in Expo Go. The time and the box must both be in view.
