@@ -16,7 +16,7 @@ needSaved();
 let commit;
 for (let go = 1; ; go++) {
   commit = copyName(); say(`Building copy ${commit}`);
-  rmSync(OUT, { recursive: true, force: true }); await buildWeb(OUT);
+  rmSync(OUT, { recursive: true, force: true }); const kb = await buildWeb(OUT, { clean: true }); say(`First download: ${kb} KB`);
   const bad = lookInFolder(OUT); if (bad.length) stop('the build has private things in it. Nothing was sent.\n  ' + bad.join('\n  '));
   if (!replace(files(OUT))) { say('Nothing has changed since the last time'); break; }
   git('add', '-A', '--', 'play');

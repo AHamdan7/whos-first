@@ -12,7 +12,7 @@ const config = JSON.parse(await run('npx', ['expo', 'config', '--json', '--type'
 if (!project) stop('app.config.ts has no project number yet. Make one with: npx eas-cli init');
 say(`Building copy ${commit} for iPhone and Android`);
 rmSync(OUT, { recursive: true, force: true });
-await run('npx', ['expo', 'export', '--platform', 'ios', '--platform', 'android', '--output-dir', OUT], { env });
+await run('npx', ['expo', 'export', '--platform', 'ios', '--platform', 'android', '--output-dir', OUT, '--clear'], { env });
 const bad = lookInFolder(OUT); if (bad.length) stop('the build has private things in it. Nothing was sent.\n  ' + bad.join('\n  '));
 say('Sending it to Expo');
 const out = await run('npx', ['--yes', 'eas-cli@28.5.0', 'update', '--channel', 'expo-go', '--platform', 'all', '--input-dir', OUT, '--skip-bundler', '--message', `Copy ${commit}`, '--non-interactive', '--json'], { env });
