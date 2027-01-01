@@ -34,7 +34,7 @@ Every button, card, list, face and message the app uses, once, in the chosen loo
 - **Pieces:** one file each in `src/ui/`, all out through `src/ui/index.ts`, each with a note on when to use it. CONTRACTS section 3 has the list, with the extra ones.
 - **Choices kept on the phone:** lounge, light and language (`src/ui/prefs.ts`), on top of `src/net/store.ts`, made early for task 04.
 - **Words:** `src/words/en.ts`, `ar.ts`; a game keeps its own in `words.ts`. Arabic has its own forms for two, a few and many.
-- **Room pictures** made again at full sharpness, 12 files in `assets/rooms/`. An old slip that left tiny specks on the cloth is fixed (`tint.py`).
+- **Room pictures** made again at full sharpness, 12 files in `assets/rooms/`. (Still to swap: the four oak and black `table` pictures are the softer ones from the owner's page, 585 wide.) An old slip that left tiny specks on the cloth is fixed (`tint.py`).
 - **Tests:** `test/ui/` (colours and sizes, contrast in all 112 mixes, words, scores), each proved by breaking its rule on purpose. `test/shots/gallery.mjs` and `samples.mjs`: 357 checks on pretend phones at 320 and 390, both lights, both languages, largest text.
 - **Different from the plan:** the turn-round card has whole arrows, because half ones looked like an N when tilted. "Done" green is deeper on light.
 - **Not seen on a real phone yet:** any of it in Expo Go, VoiceOver, and any Android. The Arabic wasn't read over by anyone who speaks it at home: ask the owner.
