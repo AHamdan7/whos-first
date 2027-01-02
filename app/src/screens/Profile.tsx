@@ -11,6 +11,8 @@ import { draft, ready } from '../net/quizbox';
 import { BottomBar, Btn, Card, Chip, Chips, Face, Hear, Icon, Link, LoungePicker, Press, Row, Say, Screen, Seg, Sheet, space, toast } from '../ui';
 import { one } from '../games/say';
 import { setLang, useT } from '../words';
+import { useGuide } from './guide/Guide';
+import * as guide from './guide/words';
 import { MeForm } from './MeForm';
 import { Numbers } from './Numbers';
 import * as words from './profile.words';
@@ -20,11 +22,11 @@ import { useScreen } from './useScreen';
 
 const copy = (Constants.expoConfig?.extra ?? {}) as { commit?: string; date?: string };
 export const tabs = (go: ReturnType<typeof useScreen>) => (k: 'rankings' | 'play' | 'me') => k === 'play' ? go.home() : go.go(k === 'me' ? 'profile' : 'rankings');
-type Open = 'me' | 'in' | 'look' | 'lounge' | 'send' | 'out' | null;
+type Open = 'guide' | 'me' | 'in' | 'look' | 'lounge' | 'send' | 'out' | null;
 
 /** Who I am, my games in numbers, signing in, and how the app looks and sounds on my phone. */
 export default function Profile() {
-  const { t, L } = useT(words), nav = useScreen(), my = useMe(), c = useCloud(), [at, open] = useState<Open>(null), [last, setLast] = useState<Open>(null), now = at ?? last, shut = () => open(null);
+  const { t, L } = useT(words), { t: h } = useT(guide), nav = useScreen(), my = useMe(), c = useCloud(), [at, open] = useState<Open>(null), [last, setLast] = useState<Open>(null), now = at ?? last, shut = () => open(null);
   useEffect(() => { if (at) setLast(at); }, [at]);
   useEffect(() => { if (c.fam) c.read().catch(() => {}); }, [c.fam]);
   // Here by the family link: keep the key, then straight to signing in.
@@ -32,7 +34,7 @@ export default function Profile() {
   const date = copy.date ? new Date(copy.date).toLocaleDateString(L === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long' }) : '', mine = lines(c.games).find(l => l.k === tidy(c.user?.name ?? my.name));
   const won = Object.values(titles().reduce((m, x) => { const k = x.title[0]; m[k] = { title: x.title, n: (m[k]?.n ?? 0) + 1 }; return m; }, {} as Record<string, { title: [string, string]; n: number }>)).reverse();
   const wrote = (fun: boolean) => { const d = draft(fun), n = ready(fun)?.list.length ?? 0; return d?.played ? t('w.played') : n ? t('w.n', { n }) : t(fun ? 'w.vb' : 'w.qb'); };
-  const title = now === 'me' ? t('edit') : now === 'in' ? t('in.t') : now === 'look' ? t('look.t') : now === 'lounge' ? t('lounge') : now === 'send' ? t('send') : t('out');
+  const tour = useGuide(at === 'guide', shut), title = now === 'guide' ? tour.title : now === 'me' ? t('edit') : now === 'in' ? t('in.t') : now === 'look' ? t('look.t') : now === 'lounge' ? t('lounge') : now === 'send' ? t('send') : t('out');
   return (
     <Screen glow title={t('you')} bar={<BottomBar at="me" go={tabs(nav)} />}>
       {my.name
@@ -49,13 +51,13 @@ export default function Profile() {
       </View>
       <View style={{ gap: space.gap }}>
         <Say kind="h2">{t('settings')}</Say>
-        <Card rows><Row start={<Icon name="moon" />} title={t('lounge')} sub={t('lounge.s')} more onPress={() => open('lounge')} /></Card>
+        <Card rows><Row start={<Icon name="moon" />} title={t('lounge')} sub={t('lounge.s')} more onPress={() => open('lounge')} /><Row start={<Icon name="eye" />} title={h('title')} more onPress={() => open('guide')} /></Card>
         <View style={{ gap: space.small }}><Say bold>{t('lang')}</Say><Seg label={t('lang')} of={[{ k: 'en', label: t('lang.en') }, { k: 'ar', label: t('lang.ar') }]} at={L} onPick={setLang} /></View>
         <Hear />
       </View>
       <Say kind="meta" tone="mut" center>{t('copy', { v: '2.0', date: [date, copy.commit].filter(Boolean).join(' · ') })}</Say>
-      <Sheet open={!!at} onClose={shut} title={title}>
-        {now === 'me' ? <MeForm act={t('save')} onDone={shut} /> : now === 'in' ? <SignIn onDone={look => look ? open('look') : shut()} /> : now === 'look' ? <><Say tone="mut">{t('look.b')}</Say><MeForm look act={t('save')} onDone={shut} /></> : now === 'lounge' ? <LoungePicker />
+      <Sheet open={!!at} onClose={shut} title={title} foot={now === 'guide' ? tour.foot : undefined}>
+        {now === 'guide' ? tour.body : now === 'me' ? <MeForm act={t('save')} onDone={shut} /> : now === 'in' ? <SignIn onDone={look => look ? open('look') : shut()} /> : now === 'look' ? <><Say tone="mut">{t('look.b')}</Say><MeForm look act={t('save')} onDone={shut} /></> : now === 'lounge' ? <LoungePicker />
           : now === 'send' ? <Send /> : <><Say tone="mut">{t('out.b')}</Say><Btn onPress={shut}>{t('goback')}</Btn><Btn kind="danger" onPress={() => { c.signOut(); shut(); toast(t('outed')); }}>{t('out')}</Btn></>}
       </Sheet>
     </Screen>

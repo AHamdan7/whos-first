@@ -6,6 +6,8 @@ All 24 games take about an hour and a half. It doesn't have to be in one go. If 
 
 **How to tell Claude:** the name of the game and what you saw, in any words. "Golf, the ball goes too far." A screen recording is even better. You don't have to work out why.
 
+**The first time you open it** there's a short guide in four steps. Go through it once as if you were new: is anything unclear? It won't come by itself again, but it's always under your face at the top, **How Layali works**.
+
 ## For every game, three questions
 1. Did you know what to do without thinking?
 2. Was anything cut off, too small, or under your thumb?
@@ -58,7 +60,7 @@ Use mobile data on one of them, not the same Wi-Fi. This is the most useful test
 
 ## The link for your friend, ten minutes
 Open **https://ahamdan7.github.io/whos-first/layali/** on your phone. It has Letter Rush only, and nothing in it reaches your family's scores.
-1. **Start a group**, answer the four questions, and look at your street.
+1. The guide comes first. Then **Start a group**, answer the four questions, and look at your street.
 2. Send the link to a second phone (or open it in another browser). Tap a house there. Its window should light up on yours.
 3. Play one round, then **Finish the night**.
 4. Close both. Open the page again: your street should be there, and **Scores and history** should have the evening.

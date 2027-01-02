@@ -6,6 +6,7 @@ import { openWriter, ready as myQuiz, useWriter } from '../net/quizbox';
 import { holdBack } from '../ui/back';
 import { Mark, prepare, Say, Screen, space, toast, useTheme } from '../ui';
 import { useT } from '../words';
+import { setGuided } from './guide/seen';
 import { JoinCode } from './JoinCode';
 import { JoinDoor } from './JoinDoor';
 import { JoinTrouble } from './JoinTrouble';
@@ -48,7 +49,7 @@ export default function Inside() {
   const trouble = s.trouble && <JoinTrouble why={s.trouble} typed={typed} onHome={() => { s.clear(); out(); }} onAgain={() => {
     const why = s.trouble; s.clear(); if (why === 'twin') return begin({ how: 'back' }); setKeen(why === 'full' || why === 'out'); if (!typed) begin(how); else if (why !== 'none' && why !== 'wait') s.look(me(), code.current); }} />;
   const phase = s.S?.phase, shelf = () => pick(true);
-  useEffect(() => { if (phase === 'game') { pick(false); openWriter(null); } }, [phase]);
+  useEffect(() => { if (phase === 'game') { setGuided(); pick(false); openWriter(null); } }, [phase]);
   useEffect(() => () => { openWriter(null); if (s.mode && !s.joined) s.drop(); }, []);       // gone back while it was still looking
   useEffect(() => { if (trying && inn && (phase === 'lobby' || phase === 'final')) { s.leave(); out(); } }, [phase]);       // stopped before it began
   if (s.trouble) return trouble;

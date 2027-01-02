@@ -6,14 +6,19 @@ import { welcome } from '../net/moved';
 import { BottomBar, Btn, Card, Face, Icon, Link, Mark, Name, Press, RoomPicture, Row, Say, Screen, space, toast, useTheme } from '../ui';
 import { useTextSize } from '../ui/textSize';
 import { useT } from '../words';
+import { GuidePage } from './guide/Guide';
+import { useGuided } from './guide/seen';
 import * as words from './home.words';
 import { Speak } from './HomeBits';
 import { useScreen } from './useScreen';
 
 export { Lost, Speak, useAhead } from './HomeBits';
 
-/** The first screen: join, or host. Nothing heavy may be imported here (see App.tsx). */
-export function Home() {
+/** The first screen. Before it, once, the guide. Nothing heavy may be imported here (see App.tsx). */
+export function Home() { return useGuided() ? <Main /> : <GuidePage />; }
+
+/** Join, or host. */
+function Main() {
   const { t, L } = useT(words), { color: c } = useTheme(), { height } = useWindowDimensions(), { go } = useScreen(), my = useMe(), last = before();
   const [hour] = useState(() => new Date().getHours()), low = height < 700, times = useTextSize('h1'), large = low && times > 1.05, hi = t(hour < 5 || hour >= 17 ? 'hi.eve' : hour < 12 ? 'hi.am' : 'hi.pm');
   useEffect(() => { const old = welcome(); if (old) toast(t(old.scores ? 'moved' : 'moved.name'), 'tick'); }, []);

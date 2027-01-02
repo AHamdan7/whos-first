@@ -10,6 +10,7 @@ import { holdBack } from '../ui/back';
 import { useT } from '../words';
 import { Final } from './Final';
 import type { Now } from './Home.friends';
+import { setGuided } from './guide/seen';
 import { JoinCode } from './JoinCode';
 import { JoinTrouble } from './JoinTrouble';
 import { Lobby } from './Lobby';
@@ -72,7 +73,7 @@ export default function Inside() {
   useEffect(() => { if (!inn) return; holdBack.ask = () => open('leave'); return () => { holdBack.ask = null; }; }, [inn]);
   useEffect(() => { if (inn) prepare(); }, [inn]);
   useEffect(() => { if (inn && s.isMaster && how?.how !== 'make' && how?.how !== 'group' && how?.how !== 'back') toast(t('crowned.you'), 'crown'); }, [s.isMaster]);
-  const phase = s.S?.phase, shelf = () => pick(true); useEffect(() => { if (phase === 'game') pick(false); }, [phase]);
+  const phase = s.S?.phase, shelf = () => pick(true); useEffect(() => { if (phase === 'game') { setGuided(); pick(false); } }, [phase]);
   useEffect(() => () => { if (s.mode && !s.joined && !s.looking) s.drop(); else if (s.looking) going = setTimeout(() => { if (s.looking) s.drop(); }, 500); }, []);
 
   if (s.trouble) return <JoinTrouble why={s.trouble} typed={typed} onHome={() => { s.clear(); out(); }} onAgain={() => {

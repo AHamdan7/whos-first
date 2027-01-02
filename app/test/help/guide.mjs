@@ -1,0 +1,21 @@
+// The guide for whoever is new, in both Layalis: by itself once, past it in one tap, in a room for whoever came by a link, and again from "You".
+import { btn, room, sees } from './room.mjs';
+const T = { en: { next: 'Next', skip: 'Skip', start: 'Let’s play', done: 'Got it', bad: 'Camel', good: 'Bear', no: 'Not that one. It starts with B', yes: 'That’s it. You’re ready!', new: 'New here?', title: 'How Layali works', you: 'You' },
+  ar: { next: 'التالي', skip: 'تخطّي', start: 'هيا نلعب', done: 'فهمت', bad: 'جمل', good: 'بطة', no: 'ليس هذا. يبدأ بحرف ب', yes: 'أحسنت. كل شيء جاهز!', new: 'أول مرة هنا؟', title: 'كيف تعمل ليالي', you: 'أنت' } };
+/** `home`: words on the first screen, per language. `steps`: the four titles. `host(R, o)`: a room that's open. `come(x)`: in by its link. */
+export const guide = ({ home, steps, host, come }) => async ({ open, ok, width, dark }) => {
+  const L = width === 390 && !dark || width === 320 && dark ? 'ar' : 'en', t = T[L], h = home[L], R = await room(open), still = (x, ms = 900) => x.p.waitForTimeout(ms), large = width === 320 && dark ? 1 : 0, at = (x, n) => sees(x.p, steps[L][n]);
+  try {
+    const a = await R.page('', { L, large, fresh: true }); await at(a, 0); ok('the guide comes first', !await a.p.getByText(h, { exact: true }).count()); await still(a, 2600); await a.snap('1');
+    await btn(a.p, t.next).click(); await at(a, 1); await still(a, 1800); await a.snap('2'); await a.p.goBack(); await at(a, 0); ok('“back” goes one step back', true); await still(a, 400); await btn(a.p, t.next).click(); await at(a, 1); await still(a, 400); await btn(a.p, t.next).click(); await at(a, 2); await still(a);
+    await btn(a.p, t.bad).click(); await sees(a.p, t.no); await still(a, 300); await btn(a.p, t.good).click(); await sees(a.p, t.yes); await still(a, 400); ok('a real try: wrong, then right', true); await a.snap('3');
+    await btn(a.p, t.next).click(); await at(a, 3); await still(a, 1600); await a.snap('4'); await btn(a.p, t.start).click(); await sees(a.p, h); await still(a, 500); await a.p.reload(); await sees(a.p, h); await still(a, 500); ok('it doesn’t come back', !await a.p.getByText(steps[L][0], { exact: true }).count());
+    const b = await R.page('', { L, fresh: true }); await at(b, 0); await b.p.mouse.move(300, 300); await b.p.mouse.down(); for (let i = 1; i <= 6; i++) await b.p.mouse.move(300 + (L === 'ar' ? 20 : -20) * i - (L === 'ar' ? 200 : 0), 300); await b.p.mouse.up(); await at(b, 1); ok('a swipe goes on', true);
+    await still(b, 400); await btn(b.p, t.skip).click(); await sees(b.p, h); ok('past it in one tap', true);
+    const c = await host(R, { L }), d = await R.page(R.hash(c.link), { L, fresh: true, large, me: R.who('Salma') }); await come(d, L); await d.p.waitForFunction(() => globalThis.gn?.session.joined); await sees(d.p, t.new); ok('by a link: straight into the room, and the guide is offered there', true); await still(d); await d.snap('5-room', { fullPage: true });
+    await d.p.getByText(t.new, { exact: true }).click(); await at(d, 0); await still(d, 2200); await d.snap('6-sheet'); for (let i = 1; i < 4; i++) { await d.p.getByText(t.next, { exact: true }).last().click(); await at(d, i); await still(d, 400); } await d.p.getByText(t.done, { exact: true }).click(); await still(d); ok('once had, it’s not offered again', !await d.p.getByText(t.new, { exact: true }).count());
+    const e = await R.page(R.hash(c.link), { L, fresh: true, me: R.who('Omar') }); await come(e, L); await sees(e.p, t.new); await still(e, 400); await e.p.getByText(t.new, { exact: true }).click(); await at(e, 0); await c.p.evaluate(() => gn.session.room.ask('letters', {})); await e.p.waitForFunction(() => gn.session.S.phase === 'game'); await still(e); ok('a game that starts closes it', !await e.p.getByText(steps[L][0], { exact: true }).count());
+    await c.p.evaluate(() => gn.session.room.cancel()); await e.p.waitForFunction(() => gn.session.S.phase !== 'game'); await still(e); ok('and a first game counts as having had it', !await e.p.getByText(t.new, { exact: true }).count());
+    const f = await R.page('', { L, me: R.who('Huda') }); await sees(f.p, h); await btn(f.p, t.you).first().click(); await f.p.getByText(t.title, { exact: true }).click(); await at(f, 0); ok('it’s in “You” for good', true);
+  } finally { R.close(); }
+};

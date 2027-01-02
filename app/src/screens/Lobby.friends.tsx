@@ -6,6 +6,7 @@ import { groupOf, same } from '../net/groups';
 import { placeKey } from '../rules/teams.js';
 import { Btn, Card, Face, Faces, Link, Now, Round, Say, Screen, Sheet, space } from '../ui';
 import { useT } from '../words';
+import { GuideOffer } from './guide/Guide';
 import { Invite } from './LobbyInvite';
 import * as play from './play.words';
 import * as rw from './room.words';
@@ -32,6 +33,7 @@ export function Lobby({ open, shelf }: { open(at: Open): void; /** All the games
       {ask ? <Now state="do">{t('now.house')}</Now> : boss ? <Now state="do">{t(alone ? 'now.ask' : 'now.ready')}</Now> : <View style={{ gap: space.gap }}><Say kind="hero">{r('in')}</Say><Now state="wait">{t('now.waits', { name: host })}</Now></View>}
       {alone && <Card><Invite code={s.code} link={s.link} small /></Card>}
       <Street name={name} houses={houses} of={lit} mine={home} pick={ask ? sit : undefined} />
+      {!boss && !ask && <GuideOffer open={() => open('guide')} />}
       {lost.length > 0 && !(lost.length === 1 && lost[0].id === s.me) && <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.small }}><Faces of={lost.filter(x => x.id !== s.me)} size={30} /><Say tone="mut" style={{ flex: 1 }}>{t('choosing')}</Say></View>}
       {!boss && !many && <Link center icon="eye" onPress={() => setSet(true)}>{t('how')}</Link>}
       {S.test && <Say kind="meta" tone="mut" center>{r('trying')}</Say>}

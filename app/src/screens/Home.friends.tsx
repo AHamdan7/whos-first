@@ -6,6 +6,8 @@ import { useMe } from '../net/me';
 import type { Player } from '../net/types';
 import { Btn, Card, Chip, Chips, Face, Icon, Link, Mark, Name, Press, Row, Say, Screen, space, toast, useTheme } from '../ui';
 import { useT } from '../words';
+import { GuidePage } from './guide/Guide';
+import { useGuided } from './guide/seen';
 import { Speak } from './HomeBits';
 import { KeepIt } from './street/KeepIt';
 import { atWindows } from './street/people';
@@ -19,8 +21,8 @@ export { Lost, Speak, useAhead } from './HomeBits';
 export type Now = { by: string; people: Player[] } | null;
 const Live = lazy(() => import('./Inside.friends').then(m => ({ default: m.Live })));
 
-/** The first screen of the friends' Layali. New here: start a group, come into one, or just play. Otherwise it's the group's own street, with a light on for everyone who's in. Nothing heavy may be imported here. */
-export function Home() { useGroups(); const g = current(); return g ? <Mine key={g.key} g={g} /> : <First />; }
+/** The first screen of the friends' Layali. Before anything, once, the guide. New here: start a group, come into one, or just play. Otherwise it's the group's own street, with a light on for everyone who's in. Nothing heavy may be imported here. */
+export function Home() { useGroups(); const g = current(); if (!useGuided()) return <GuidePage />; return g ? <Mine key={g.key} g={g} /> : <First />; }
 
 function Top() {
   const { t, L } = useT(words), { color: c } = useTheme(), { go } = useScreen(), my = useMe(), [hour] = useState(() => new Date().getHours()), hi = t(hour < 5 || hour >= 17 ? 'hi.eve' : hour < 12 ? 'hi.am' : 'hi.pm');

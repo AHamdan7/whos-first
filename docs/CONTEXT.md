@@ -41,6 +41,9 @@ The owner asked on 2 January 2027 for a link to share with a friend: **Letter Ru
 - **To give friends another game:** add it to `src/games/shelf.friends.ts` and `src/rules/games.friends.js`. With more than one, "choose a game" comes back by itself.
 - The friends' Layali has no sign-in and no database. Never import `src/net/cloud.ts` from a `.friends` file.
 
+## The guide for whoever is new
+`src/screens/guide`: four steps, in the first download, so nothing heavy may be imported there. `GuidePage` comes before Home once (`guide` in the store), `GuideOffer` is for a guest waiting in a room, `useGuide` puts it in a sheet. The friends' words begin with `f.`. If you rename **Host a night** or **Play on your own**, rename them there too. In tests every phone has had it already; ask for `fresh: true` to see it.
+
 ## House rules
 **Look**
 - Colours, sizes, type and movement come from `src/ui/theme`. Never type a colour or font size into a screen; a test fails on it. A game's own scene colours go in one file, `src/games/<id>/look.ts`, each with a light and a dark value.

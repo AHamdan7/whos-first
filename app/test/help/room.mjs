@@ -15,7 +15,7 @@ export async function room(open) {
   const r = await relay(); let n = 0; const R = {
     relay: r, at: (rest = '') => `?relay=${r.url}${rest}`, hash: l => l.slice(l.indexOf('#')),
     /** A page that hasn't done anything yet. */
-    page: async (rest = '', o) => { const x = await open(R.at(rest), ...set(o)); x.p.setDefaultTimeout(9000); return x; },
+    page: async (rest = '', o) => { const x = await open(R.at(rest), ...set(o), { fresh: o?.fresh }); x.p.setDefaultTimeout(9000); return x; },
     who: (name, av) => ({ id: 'w' + String(++n).padStart(3, '0'), name, av: av ?? 200 + (n - 1) % 6 }),
     /** A master with a room open, through the buttons. */
     async host(name = 'Karim', o = {}) { const x = await R.page('', { ...o, me: R.who(name) }); await x.p.getByText(o.L === 'ar' ? 'استضف ليلة ألعاب' : 'Host a night', { exact: true }).click(); await x.p.waitForFunction(() => globalThis.gn?.session.S); x.link = await x.p.evaluate(() => gn.session.link); x.code = await x.p.evaluate(() => gn.session.code); R.master = x; return x; },

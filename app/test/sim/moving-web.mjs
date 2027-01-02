@@ -6,7 +6,7 @@ import { cpSync, createReadStream, existsSync, mkdtempSync, readFileSync, rmSync
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { openBrowser } from '../../tools/browser.mjs';
+import { had, openBrowser } from '../../tools/browser.mjs';
 import { APP, REPO } from '../../tools/lib.mjs';
 import { firebase, KEY, PRINT } from '../help/firebase.mjs';
 import { ok, part, until } from './phones.mjs';
@@ -21,7 +21,7 @@ await part('moving-web', async () => {
   const srv = http.createServer((q, r) => { asked.push(q.url + ' ' + (q.headers.referer ?? '')); if (down) return q.socket.destroy(); if (sick) return r.writeHead(503).end('busy'); const at = decodeURIComponent(new URL(q.url, 'http://x').pathname), f = path.join(dir, path.normalize(at).replace(/\/$/, '/index.html')); if (!existsSync(f) || !statSync(f).isFile()) return r.writeHead(404).end(); const s = statSync(f); r.writeHead(200, { 'content-type': TYPES[path.extname(f).slice(1)] ?? 'application/octet-stream', etag: `"${s.size}-${s.mtimeMs}"`, 'cache-control': 'max-age=600', ...(f.endsWith('.wav') ? { date: new Date(Date.now() - 3 * 864e5).toUTCString() } : {}) }); createReadStream(f).pipe(r); });
   await new Promise(ok => srv.listen(0, '127.0.0.1', ok)); const base = `http://127.0.0.1:${srv.address().port}/whos-first/`, flip = way => execFileSync('node', ['tools/switch.mjs', way, '--dir', path.join(site, 'lamma')], { cwd: APP, encoding: 'utf8' }), frozen = readFileSync(path.join(site, 'lamma/index.html'), 'utf8');
   const R = await relay(), F = await firebase(), b = await openBrowser(), errors = [], now = `?relay=${R.url}&fb=${F.url},${PRINT}&sw`, then = `?fb=${PRINT}`, real = [];
-  const someone = async () => { const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'en-GB' }); await c.route(u => u.hostname !== '127.0.0.1', r => { real.push(r.request().url()); return r.abort(); }); const p = await c.newPage(); p.setDefaultTimeout(12000); p.on('pageerror', e => errors.push(e.message)); return { c, p }; };
+  const someone = async () => { const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'en-GB' }); await c.addInitScript(had); await c.route(u => u.hostname !== '127.0.0.1', r => { real.push(r.request().url()); return r.abort(); }); const p = await c.newPage(); p.setDefaultTimeout(12000); p.on('pageerror', e => errors.push(e.message)); return { c, p }; };
   const words = p => p.evaluate(() => document.querySelector('#root, #app').innerText + [...document.querySelectorAll('input, textarea')].map(x => '\n' + x.value).join('')), says = (p, t) => p.waitForFunction(t => ((document.querySelector('#root, #app')?.innerText ?? '') + [...document.querySelectorAll('input, textarea')].map(x => '\n' + x.value).join('')).includes(t), t).catch(async () => { await p.screenshot({ path: path.join(APP, 'test/shots/out/moving-lost.png') }); throw new Error(`“${t}” never came. ${p.url().slice(0, 120)} says: ${(await words(p)).slice(0, 300)}`); }), old = p => p.evaluate(() => JSON.stringify(Object.keys(localStorage).filter(k => k.startsWith('lamma-') && k !== 'lamma-user').sort().map(k => [k, localStorage[k]])));
 
   // Yesterday, in version 1: a name, a picture, the family's key, a sign-in, two games (one not saved yet), a quiz with a picture half written, and votes. Made with version 1's own code.

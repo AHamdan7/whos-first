@@ -21,8 +21,8 @@ for (const name of sets) {
   await Promise.all(PHONES.slice(0, phones).map(async ([width, height, dark]) => {
     const kind = `${width}-${dark ? 'dark' : 'light'}`, ok = (what, yes) => { if (process.env.LIST) say(`${yes ? 'ok  ' : 'bad '} ${name} ${kind}: ${what}`); yes ? good++ : (bad++, say(`FAIL ${name} ${kind}: ${what}`)); }, all = [];
     try {
-      await go({ width, dark, ok, async open(at = '', first, given) {
-        const one = await phone(browser, { width, height, dark, sharp: 2 }); all.push(one); if (first) await one.p.addInitScript(first, given); await one.p.goto(site.url + at);
+      await go({ width, dark, ok, async open(at = '', first, given, more) {
+        const one = await phone(browser, { width, height, dark, sharp: 2, ...more }); all.push(one); if (first) await one.p.addInitScript(first, given); await one.p.goto(site.url + at);
         return { p: one.p, errors: one.errors, async snap(what, more) {
           await one.p.screenshot({ path: path.join(out, `${name}-${what}-${kind}.png`), ...more });
           ok(`${what}: nothing wider than the screen`, await one.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#root *')].every(e => e.scrollWidth <= e.clientWidth + 1 || !/auto|scroll/.test(getComputedStyle(e).overflowY))));

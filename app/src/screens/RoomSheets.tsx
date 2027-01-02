@@ -7,6 +7,8 @@ import { me, setMe } from '../net/me';
 import { teamList } from '../rules/teams.js';
 import { Btn, Card, Chip, Chips, Face, Field, Hear, Icon, LoungePicker, Row, Say, Seg, Sheet, space, Stepper, toast, Toggle } from '../ui';
 import { setLang, useT } from '../words';
+import { useGuide } from './guide/Guide';
+import * as guide from './guide/words';
 import { Invite } from './LobbyInvite';
 import { LobbyTeams } from './LobbyTeams';
 import { MeForm } from './MeForm';
@@ -16,7 +18,7 @@ import * as words from './room.words';
 import { How } from './Shelf';
 
 /** What's open over the room: one at a time. `{ who }` is about one person. */
-export type Open = 'menu' | 'invite' | 'teams' | 'people' | 'me' | 'lounge' | 'leave' | 'how' | 'stop' | 'finish' | 'fresh' | 'save' | { who: string } | null;
+export type Open = 'menu' | 'invite' | 'teams' | 'people' | 'me' | 'lounge' | 'leave' | 'how' | 'stop' | 'finish' | 'fresh' | 'save' | 'guide' | { who: string } | null;
 type Props = { at: Open; open(at: Open): void; /** Out of the room, and home. */ out(): void };
 
 const TEAMS = FRIENDS ? 'teams.h' : 'teams', TEAM = FRIENDS ? 'p.teamh' : 'p.team';       // the friends' Layali has houses in their place
@@ -24,12 +26,13 @@ type Pace = 'calm' | 'normal' | 'quick';
 export function RoomSheets({ at, open, out }: Props) {
   const { t } = useT(words), { t: p } = useT(play), s = useSession(), [last, setLast] = useState<Open>(at), now = at ?? last, shut = () => open(null), S = s.S!, game = gameOf(nameOf(S)), who = typeof now === 'object' && now ? S.players.find(p => p.id === now.who) : null;
   useEffect(() => { if (at) setLast(at); }, [at]);          // what was there stays while it slides away
+  useEffect(() => { if (S.phase === 'game' && at === 'guide') shut(); }, [S.phase]);       // a game asks "are you in?" underneath
   const was = useRef(S.host); useEffect(() => { if (was.current !== S.host && S.host !== s.me && s.master) toast(t('crowned', { name: s.master.name }), 'crown'); was.current = S.host; }, [S.host]);
   const mine = S.players.find(p => p.id === s.me), as = mine?.named && s.mode === 'guest' ? mine.name : ''; useEffect(() => { if (!as) return; if (as !== me().name) toast(t('renamed', { name: as }), 'edit'); setMe({ name: as }); s.update(me()); }, [as]);       // the host put my name right
-  const title = now === 'menu' ? t('menu.t') : now === 'invite' ? t('inv.t') : now === 'teams' ? t(TEAMS) : now === 'people' ? t('people') : now === 'me' ? t('me.t') : now === 'lounge' ? t('lounge') : now === 'leave' ? t('lv.t') : now === 'how' ? p('how') : now === 'stop' ? p('stop.t') : now === 'finish' ? p('finish.t') : now === 'fresh' ? p('fresh') : now === 'save' ? t('save.t') : who?.name ?? t('people');
+  const tour = useGuide(at === 'guide', shut), title = now === 'guide' ? tour.title : now === 'menu' ? t('menu.t') : now === 'invite' ? t('inv.t') : now === 'teams' ? t(TEAMS) : now === 'people' ? t('people') : now === 'me' ? t('me.t') : now === 'lounge' ? t('lounge') : now === 'leave' ? t('lv.t') : now === 'how' ? p('how') : now === 'stop' ? p('stop.t') : now === 'finish' ? p('finish.t') : now === 'fresh' ? p('fresh') : now === 'save' ? t('save.t') : who?.name ?? t('people');
   return (
-    <Sheet open={!!at} onClose={shut} title={title}>
-      {now === 'menu' ? <Menu open={open} /> : now === 'invite' ? <Invite code={s.code} link={s.link} /> : now === 'teams' ? <LobbyTeams done={shut} /> : now === 'people' ? <People open={open} /> : now === 'lounge' ? <LoungePicker />
+    <Sheet open={!!at} onClose={shut} title={title} foot={now === 'guide' ? tour.foot : undefined}>
+      {now === 'guide' ? tour.body : now === 'menu' ? <Menu open={open} /> : now === 'invite' ? <Invite code={s.code} link={s.link} /> : now === 'teams' ? <LobbyTeams done={shut} /> : now === 'people' ? <People open={open} /> : now === 'lounge' ? <LoungePicker />
         : now === 'me' ? <MeForm act={t('save')} here={S.players} onDone={() => { s.update(me()); shut(); }} /> : now === 'leave' ? <Leave shut={shut} out={out} /> : now === 'save' ? <SignIn onDone={look => look ? open('me') : shut()} /> : now === 'how' ? game && <How g={game} way={S.g?.way ?? wayOf(game.id, S.g?.cfg)} /> : now === 'stop' ? <Sure text={p('stop.b')} yes={p('stop')} no={p('stop.no')} shut={shut} go={() => s.room?.finishGame()} /> : now === 'finish' ? <Sure calm text={p('finish.b')} yes={p('finish.go')} no={p('not')} shut={shut} go={() => s.room?.finish()} /> : now === 'fresh' ? <Sure text={p('fresh.b')} yes={p('fresh')} no={p('not')} shut={shut} go={() => s.room?.again()} /> : who ? <One id={who.id} open={open} /> : null}
     </Sheet>
   );
@@ -37,7 +40,7 @@ export function RoomSheets({ at, open, out }: Props) {
 
 function Menu({ open }: { open(at: Open): void }) {
   const { t, L } = useT(words), s = useSession(), S = s.S!, room = s.room, mine = S.players.find(p => p.id === s.me), teams = S.teams ? S.teams.map(p => p.c).join(', ') : t('off'), set = (f: () => void) => { f(); room?.touch(); }, demo = s.mode === 'demo';
-  const g = S.g, going = g && g.step !== 'who' && g.step !== 'intro', { t: p } = useT(play), act = (f: () => void) => () => { f(); open(null); };
+  const g = S.g, going = g && g.step !== 'who' && g.step !== 'intro', { t: p } = useT(play), { t: h } = useT(guide), act = (f: () => void) => () => { f(); open(null); };
   return (
     <>
       {g && <Card rows>
@@ -62,7 +65,7 @@ function Menu({ open }: { open(at: Open): void }) {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.small, paddingStart: 18, paddingEnd: 10, paddingVertical: 10 }}><View style={{ flexGrow: 1, flexBasis: 130 }}><Say kind="h3">{t('bots')}</Say><Say kind="meta" tone="mut">{t('bots.s')}</Say></View><Stepper n={s.bots.length} max={Math.min(9, 15 - S.players.length + s.bots.length)} less={`${t('fewer')}, ${t('bots')}`} plus={`${t('another')}, ${t('bots')}`} onChange={n => s.pretend(n)} /></View>
       </Card>}
       <Hear />
-      <Card rows><Row start={<Icon name="moon" />} title={t('lounge')} sub={t('lounge.s')} more onPress={() => open('lounge')} />{demo ? null : <Row start={<Icon name={s.status === 'on' ? 'link' : 'warn'} />} title={t(`net.${s.status}`)} sub={s.lines.up ? t('net.b', { ...s.lines, s: (Math.max(10, s.lines.ms) / 1000).toFixed(2) }) : undefined} />}</Card>
+      <Card rows><Row start={<Icon name="moon" />} title={t('lounge')} sub={t('lounge.s')} more onPress={() => open('lounge')} />{g ? null : <Row start={<Icon name="eye" />} title={h('title')} more onPress={() => open('guide')} />}{demo ? null : <Row start={<Icon name={s.status === 'on' ? 'link' : 'warn'} />} title={t(`net.${s.status}`)} sub={s.lines.up ? t('net.b', { ...s.lines, s: (Math.max(10, s.lines.ms) / 1000).toFixed(2) }) : undefined} />}</Card>
       <Seg label={t('lang')} of={[{ k: 'en', label: t('lang.en') }, { k: 'ar', label: t('lang.ar') }]} at={L} onPick={setLang} />
       <Btn kind="danger" icon="leave" onPress={() => open('leave')}>{t(room && !demo ? 'end' : 'lv.go')}</Btn>
     </>

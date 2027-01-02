@@ -4,6 +4,7 @@ import { useSession } from '../net';
 import { teamList } from '../rules/teams.js';
 import { Btn, Card, Chip, Chips, Now, Round, Say, Screen, space } from '../ui';
 import { useT } from '../words';
+import { GuideOffer } from './guide/Guide';
 import { Invite } from './LobbyInvite';
 import * as play from './play.words';
 import * as words from './room.words';
@@ -26,6 +27,7 @@ export function Lobby({ open, shelf }: { open(at: Open): void; /** All the games
       {boss ? <Now state="do">{t(alone ? 'now.alone' : 'now.you')}</Now> : (
         <View style={{ gap: space.gap }}><View style={{ gap: 2 }}><Say kind="hero">{t('in')}</Say><Say kind="h3" tone="mut">{t('in.sub', { name: host })}</Say></View><Now state="wait">{t('now.pick', { name: host })}</Now></View>)}
       {alone && <Card><Invite code={s.code} link={s.link} small /></Card>}
+      {!boss && !team && <GuideOffer open={() => open('guide')} />}
       <RoomPeople of={S.players} host={S.host} me={s.me} teams={S.teams} onPress={boss ? p => open({ who: p.id }) : undefined} />
       {team ? <Card><Say kind="h3">{t('team.q')}</Say><Chips>{teams.map(x => <Chip key={x.id} onPress={() => s.room ? s.room.setTeam(s.me, x.id) : s.act({ team: x.id }, 'team')}>{x.name}</Chip>)}</Chips></Card> : null}
       {!alone && !team && extras.map(g => g.Lobby && <g.Lobby key={g.id} />)}
