@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { globSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { LOUNGES, ratio, TABLES, TONES } from '../../src/ui/theme/colours.js';
-import { CARD, colours, ON_PEOPLE, PEOPLE, seen, SIGNS } from '../../src/ui/theme/palette.ts';
+import { CARD, colours, LINES as CHART, ON_PEOPLE, PEOPLE, seen, SIGNS } from '../../src/ui/theme/palette.ts';
 
 const MAY = [/^src\/ui\/theme\//, /^src\/ui\/portraits\.ts$/, /(^|\/)look\.ts$/, /^src\/rules\//];       // rules/ came from version 1 and draws nothing here
 const ODD = [[/#[0-9a-f]{3,8}\b(?![\w-])/i, 'a colour'], [/\b(rgba?|hsla?)\(/i, 'a colour'], [/(?<![\w-])(color|colour|fill|stroke|background\w*|border\w*Color)[=:]\s*['"](?!none|transparent|both)[a-z]+['"]/i, 'a colour'], [/\b(fontSize|lineHeight|letterSpacing|fontFamily|fontWeight)\s*:\s*['"\d]/, 'a text size or font']];
@@ -30,4 +30,7 @@ test('first letters, people’s rings and the four signs can be read', async () 
   const pics = readFileSync('src/ui/portraits.ts', 'utf8').match(/#[0-9A-F]{6}/g); assert.ok(pics.length >= 6);
   for (const p of [...PEOPLE, ...pics]) { assert.ok(ratio(ON_PEOPLE, p) >= 4.5, `white on ${p} is ${ratio(ON_PEOPLE, p).toFixed(2)}`); for (const [k, c] of mixes) assert.ok(ratio(seen(p, c.bg), c.bg) >= 3, `the ring of ${p} in ${k}`); }
   for (const s of SIGNS) { assert.ok(ratio(s.on, s.fill) >= 4.5, s.k); assert.ok(ratio(s.ivory, CARD.ivory) >= 4.5, s.k + ' on ivory'); assert.ok(ratio(s.night, CARD.night) >= 4.5, s.k + ' on night'); assert.ok(ratio(CARD.nightOn, s.night) >= 4.5, s.k + ' number, night'); }
+});
+test('the lines of a chart can be seen in every lounge', () => {
+  const low = []; for (const [k, c] of mixes) for (const x of CHART[k.endsWith('dark') ? 'dark' : 'light']) if (ratio(x, c.surf) < 3) low.push(`${x} in ${k} is ${ratio(x, c.surf).toFixed(2)}`); assert.deepEqual(low, []);
 });

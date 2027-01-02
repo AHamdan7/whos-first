@@ -1,25 +1,19 @@
-import { lazy, Suspense, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
-import { before } from '../net/before';
 import { change, choose, current, groups, useGroups, type Group } from '../net/groups';
 import { useMe } from '../net/me';
-import type { Player } from '../net/types';
-import { Btn, Card, Chip, Chips, Face, Icon, Link, Mark, Name, Press, Row, Say, Screen, space, toast, useTheme } from '../ui';
+import { Btn, Chip, Chips, Face, Link, Mark, Name, Press, Say, Screen, space, toast, useTheme } from '../ui';
 import { useT } from '../words';
 import { GuidePage } from './guide/Guide';
 import { useGuided } from './guide/seen';
 import { Speak } from './HomeBits';
 import { KeepIt } from './street/KeepIt';
-import { atWindows } from './street/people';
+import { useMine } from './street/Mine';
 import { Street, type AtWindow } from './street/Street';
 import * as words from './street/words';
 import { useScreen } from './useScreen';
 
 export { Lost, Speak, useAhead } from './HomeBits';
-
-/** Who's in a group's room right now. It needs the whole connection, so it comes a moment after the page. */
-export type Now = { by: string; people: Player[] } | null;
-const Live = lazy(() => import('./Inside.friends').then(m => ({ default: m.Live })));
 
 /** The first screen of the friends' Layali. Before anything, once, the guide. New here: start a group, come into one, or just play. Otherwise it's the group's own street, with a light on for everyone who's in. Nothing heavy may be imported here. */
 export function Home() { useGroups(); const g = current(); if (!useGuided()) return <GuidePage />; return g ? <Mine key={g.key} g={g} /> : <First />; }
@@ -57,22 +51,18 @@ function First() {
 
 /** One group: its street, who's in, and the one thing to do, which stays in sight however long the street is. */
 function Mine({ g }: { g: Group }) {
-  const { t } = useT(words), { go } = useScreen(), my = useMe(), all = groups(), [now, set] = useState<Now>(null), b = before(), back = b?.key === g.key && b.host && !now, name = g.kind === 'tonight' ? t('n.tonight') : g.name;
-  const play = () => go('inside', { how: 'group', key: g.key }), lit = atWindows(g, now?.people, g.houses, my.name ? my : undefined), by = g.by || g.people.find(p => p.id !== my.id)?.name || '';
+  const { t } = useT(words), { go } = useScreen(), all = groups(), { now, card, act, street } = useMine(g);
   return (
-    <Screen glow foot={now ? <Btn onPress={play}>{t('come')}</Btn> : back ? <Btn icon="again" onPress={play}>{t('again')}</Btn> : g.own ? <Btn onPress={play}>{t('go')}</Btn> : <Btn kind="quiet" onPress={play}>{t('go.any')}</Btn>}>
+    <Screen glow foot={act}>
       <Top />
       {all.length > 1 && <Chips slide>{all.map(x => <Chip key={x.key} on={x.key === g.key} onPress={() => choose(x.key)}>{x.kind === 'tonight' ? t('n.tonight') : x.name}</Chip>)}</Chips>}
-      <View accessibilityLiveRegion="polite"><Card rows><Row start={<Face p={{ name, av: g.badge }} size={44} />} title={name} sub={now ? t('on', { name: now.by }) : t('nobody')} label={`${name}. ${now ? t('on', { name: now.by }) : t('nobody')}. ${t('about')}`} more onPress={() => go('rankings', { how: 'group', key: g.key })} /></Card></View>
-      <Street name={name} houses={g.houses} of={lit} mine={g.mine} />
-      <Say tone="mut" center>{now ? t('here', { n: now.people.length }) : g.own || !by ? t('nobody.own') : t('nobody.b', { name: by })}</Say>
+      {card}{street}
       {g.kind === 'tonight' && !now && <KeepIt save={n => { change(g.key, { name: n, kind: 'friends' }); toast(t('kept'), 'tick'); }} />}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space.group }}>
         <Link icon="rank" onPress={() => go('rankings')}>{t('hist')}</Link>
         <Link icon="plus" onPress={() => go('inside', { how: 'make' })}>{t('another')}</Link>
         <Link icon="link" onPress={() => go('inside', { how: 'code' })}>{t('have')}</Link>
       </View>
-      <Suspense fallback={null}><Live g={g} on={set} /></Suspense>
     </Screen>
   );
 }

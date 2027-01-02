@@ -16,7 +16,7 @@ export function Podium({ top, unit, face }: { top: Top[]; unit: string; face(l: 
             <Face p={face(x)} size={d} ring={first ? 'ring' : true} />
             {x.place ? <View style={{ position: 'absolute', bottom: -14, left: d / 2 - 15, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: first ? c.cta : c.surf2, borderWidth: 2, borderColor: c.bg }}><Say bold num tone={first ? 'ctai' : 'ink'} most={1}>{x.place}</Say></View> : null}
           </View>
-          <Say kind="h3" center lines={2} most={1.25}>{x.n}</Say>
+          <Say kind={!first && Math.max(...x.n.split(' ').map(w => w.length)) > 9 ? 'body' : 'h3'} bold center lines={2} most={1.25}>{x.n}</Say>
           <View style={{ alignItems: 'center' }}><Say kind={first ? 'h1' : 'h2'} num most={1.2}>{grouped(Math.round(x.pts))}</Say><Say kind="meta" tone="mut" center most={1.2}>{unit}</Say></View>
         </View>); })}
     </View>

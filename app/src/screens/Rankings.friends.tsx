@@ -1,17 +1,14 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { lookOf } from '../net/family';
-import { change, current, forget, idOf, linkOf, useGroups, type Group } from '../net/groups';
+import { current, forget, idOf, useGroups, type Group } from '../net/groups';
 import { useHistory } from '../net/history';
 import { useMe } from '../net/me';
-import { Btn, Card, Empty, Face, grouped, Icon, places, Row, Say, Screen, Seg, Sheet, space, toast } from '../ui';
+import { Card, Empty, Face, grouped, Icon, places, Row, Say, Screen, Seg, space } from '../ui';
 import { useT } from '../words';
-import { Invite } from './LobbyInvite.friends';
 import { Podium, type Top } from './Podium';
 import { lines, placed, same, sift } from './standings';
-import { Edit } from './street/Edit';
-import { atWindows } from './street/people';
-import { Street } from './street/Street';
+import { About } from './street/About';
 import * as words from './street/words';
 import { useScreen } from './useScreen';
 
@@ -24,7 +21,7 @@ export default function Rankings() {
   return (
     <Screen glow title={name} onBack={nav.back}>
       <Seg<Tab> label={name} of={[{ k: 'scores', label: t('s.ahead') }, { k: 'group', label: t('s.group') }]} at={tab} onPick={set} />
-      {tab === 'scores' ? <Scores g={g} /> : <About g={g} name={name} gone={nav.home} />}
+      {tab === 'scores' ? <Scores g={g} /> : <About g={g} gone={() => { nav.home(); setTimeout(() => forget(g.key), 250); }} />}
     </Screen>
   );
 }
@@ -43,24 +40,6 @@ function Scores({ g }: { g: Group }) {
       <View style={{ gap: space.gap }}><Say kind="h2">{t('s.nights')}</Say>
         <Card rows>{nights.slice(0, 30).map(x => <Row key={x.id} start={x.won[0] ? <Face p={lookOf(x.won[0].n, x.won[0].av)} size={40} badge="crown" /> : <Icon name="moon" tone="acc" />} title={day(x.t)} sub={`${!x.won.length ? t('s.fun') : x.won.length > 1 ? t('s.tie', { names: x.won.map(l => l.n).join(L === 'ar' ? '، ' : ', ') }) : t('s.won', { name: x.won[0].n })} · ${t('s.games', { n: x.n })}`} />)}</Card></View>
       <Say kind="meta" tone="mut" center>{t('s.only')}</Say>
-    </>
-  );
-}
-
-function About({ g, name, gone }: { g: Group; name: string; gone(): void }) {
-  const { t } = useT(words), my = useMe(), [at, open] = useState<'link' | 'edit' | 'off' | null>(null), [last, setLast] = useState(at), now = at ?? last, go = (x: typeof at) => { setLast(x); open(x); }, shut = () => open(null);
-  return (
-    <>
-      <Street name={name} houses={g.houses} of={atWindows(g, [], g.houses, my).map(p => ({ ...p, on: true }))} mine={g.mine} />
-      <Card rows>
-        <Row start={<Icon name="share" />} title={t('e.link')} sub={t('inv.t')} more onPress={() => go('link')} />
-        <Row start={<Icon name="edit" />} title={t('e.change')} more onPress={() => go('edit')} />
-        <Row start={<Icon name="trash" />} title={t('e.off')} more onPress={() => go('off')} />
-      </Card>
-      <Sheet open={!!at} onClose={shut} title={now === 'link' ? t('e.link') : now === 'edit' ? t('e.t') : t('e.offt', { name })}>
-        {now === 'link' ? <Invite code={g.code} link={linkOf(g)} g={g} /> : now === 'edit' ? <Edit g={g} save={part => { change(g.key, part); toast(t('e.saved'), 'tick'); shut(); }} />
-          : <><Say tone="mut">{t('e.offb')}</Say><Btn onPress={shut}>{t('e.no')}</Btn><Btn kind="danger" onPress={() => { shut(); gone(); setTimeout(() => forget(g.key), 250); }}>{t('e.off')}</Btn></>}
-      </Sheet>
     </>
   );
 }

@@ -39,3 +39,5 @@ export const PEOPLE = ['#3D5A50', '#7C4A3A', '#46557A', '#8A4B66', '#2E6A6A', '#
 export const ON_PEOPLE = '#FFFFFF';
 /** A person's own colour as a ring on `bg`: paler or deeper until it can be seen there. */
 export function seen(color: string, bg: string) { const to = ratio(bg, '#FFFFFF') > ratio(bg, '#000000') ? '#FFFFFF' : '#000000'; let c = color; for (let t = .1; t < 1 && ratio(c, bg) < 3; t += .1) c = mix(color, to, t); return c; }
+/** Lines in a chart, one for each person, in this order. They can be told apart by people who don't see every colour, in every lounge. Never for text, and never alone: a face or a name goes with each. */
+export const LINES = { dark: ['#338CED', '#E76624', '#00A888', '#C050B8'], light: ['#257DE0', '#D4580C', '#00966F', '#A03AA8'] } as const;

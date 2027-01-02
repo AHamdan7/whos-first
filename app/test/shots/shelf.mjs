@@ -1,9 +1,9 @@
 // Around a game, on real pages talking to each other: hearts, the shelf, who's in, the menu, pausing, reactions, results, and the end of the night.
-import { btn, gone, room, sees } from '../help/room.mjs';
+import { btn, gone, room, sees, tonight } from '../help/room.mjs';
 import { faults } from '../help/game.mjs';
 export default async function ({ open, ok, width, dark }) {
   const R = await room(open), clean = async (x, name, o) => { await x.snap(name); const bad = await faults(x.p, o); ok(`${name}: ${bad.join(' · ')}`, !bad.filter(b => !/lines say what/.test(b) || o?.now).length); }, menu = async x => { await x.p.waitForTimeout(400); await x.p.getByLabel('Menu', { exact: true }).click(); await sees(x.p, 'How to play'); await x.p.waitForTimeout(450); };
-  const few = async () => { const { p, snap } = await R.page('', { me: R.who('Noor') }); await p.getByText('Host a night', { exact: true }).click(); await p.waitForFunction(() => globalThis.gn?.session.S); await p.waitForTimeout(400); await btn(p, 'Choose a game').click(); await sees(p, 'Needs 3 people'); await p.waitForTimeout(400); await snap('few'); await p.getByText('Count Us In').click(); await p.waitForTimeout(500); ok('a game that needs more people can’t be started', await p.getByRole('button', { name: /^Play/ }).first().isDisabled()); };
+  const few = async () => { const { p, snap } = await R.page('', { me: R.who('Noor') }); await tonight(p); await p.waitForFunction(() => globalThis.gn?.session.S); await p.waitForTimeout(400); await btn(p, 'Choose a game').click(); await sees(p, 'Needs 3 people'); await p.waitForTimeout(400); await snap('few'); await p.getByText('Count Us In').click(); await p.waitForTimeout(500); ok('a game that needs more people can’t be started', await p.getByRole('button', { name: /^Play/ }).first().isDisabled()); };
   try {
     const solo = few(); solo.catch(() => {});
     const h = await R.host(), [a, c] = await Promise.all([R.join('Yara'), R.join('سلمى', { L: 'ar' })]); await R.crowd(3, 5); await h.p.waitForFunction(() => gn.session.S.players.length === 6);

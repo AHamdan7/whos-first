@@ -11,8 +11,8 @@ import { Edge } from '../ui/Edge';
 export type Place = 'home' | 'inside' | 'profile' | 'rankings' | 'writer' | 'quizin' | 'gallery';
 /** What to do on the way in: open a room, type a code, follow an invite, go back to the room we were in, or try the games alone. Or write a quiz, try it out, or open one that was sent (`fun`: the votes). */
 export type Ask = { how: 'start' | 'back' | 'alone' } | { how: 'code'; /** From a link. */ code?: string } | { how: 'link'; where: string } | { how: 'family'; key: string } | { how: 'write' | 'try'; fun: boolean } | { how: 'quiz'; fun: boolean; data: string }
-  // The friends' Layali: start a group, or only an evening, and go to a group's room or its page.
-  | { how: 'make'; tonight?: boolean } | { how: 'group'; key: string };
+  // Groups: start one (`tonight`: only an evening; `family`: one for the family), and go to a group's room or its page.
+  | { how: 'make'; tonight?: boolean; family?: boolean } | { how: 'group'; key: string };
 type Nav = { at: Place; ask?: Ask; canBack: boolean; go(to: Place, ask?: Ask): void; back(): void; /** All the way, whatever is open. */ home(): void };
 
 const Ctx = createContext<Nav | null>(null);

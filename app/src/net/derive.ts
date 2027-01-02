@@ -7,6 +7,10 @@ import { hex, utf8 } from './bytes';
 export const tidy = (name: string) => name.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
 export const printOf = (key: string) => hex(sha256(utf8(key)));
 export const idOf = (family: string, name: string) => printOf(family + '|' + tidy(name)).slice(0, 32);
+/** What a group's card says to show it's the family's own (groups.ts). It gives nothing away about the key. */
+export const proofOf = (family: string, groupKey: string) => printOf(`layali-family|${family}|${groupKey}`).slice(0, 16);
+/** The key of somebody's own drawer (vault.ts), from what their name and PIN turned into. */
+export const ownOf = (l: { email: string; password: string }) => printOf(`layali-own|${l.email}|${l.password}`);
 const ROUNDS = 60000;
 /** 60,000 rounds. A browser does it by itself at once; an app takes a few seconds, in pieces, so the screen doesn't freeze. */
 export async function stretch(pin: string, salt: string) {

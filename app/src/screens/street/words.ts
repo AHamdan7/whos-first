@@ -1,6 +1,6 @@
 import type { Phrase } from '../../words';
 
-// The friends' Layali: groups, their street, coming in and coming back.
+// Groups: their street, starting one, coming in and coming back. Both Layalis use these; the first screen and `p.` are the friends' own.
 export const en = {
   // The first screen
   'hi.am': 'Good morning', 'hi.pm': 'Good afternoon', 'hi.eve': 'Good evening', 'hi.name': '{hi}, {name}', 'ask.day': 'Who’s playing today?', 'ask.eve': 'Who’s playing tonight?',
@@ -8,8 +8,8 @@ export const en = {
   'go': 'Play tonight', 'go.any': 'Start it without waiting', 'come': 'Come in', 'again': 'Back to the room', 'hist': 'Scores and history',
   'nobody': 'Nobody’s started yet', 'nobody.b': '{name} usually starts. The windows light up when someone’s in.', 'nobody.own': 'Same link as always. The windows light up when people come in.', 'on': '{name} has started. Come in!', 'kept.q': 'Good night? Keep this group', 'kept.b': 'The same people and these scores, ready for next time.', 'kept.go': 'Keep it', 'kept': 'Kept. It’s on everyone’s phone',
   // Starting one
-  'step': 'Step {n} of {of}', 'next': 'Next', 'k.t': 'Who is it for?', 'k.family': 'Family', 'k.family.b': 'Everyone related, in one house or many', 'k.friends': 'Friends', 'k.friends.b': 'Neighbours, old friends, people from work', 'k.tonight': 'Just tonight', 'k.tonight.b': 'No group to set up. You can keep it afterwards',
-  'n.t': 'What’s it called?', 'n.own': 'Or your own', 'n.l': 'The group’s name', 'n.pic': 'A picture for it', 'n.bad': 'Give it a name first',
+  'step': 'Step {n} of {of}', 'next': 'Next', 'k.t': 'Who is it for?', 'k.family': 'Family', 'k.family.b': 'Everyone related, in one house or many', 'k.friends': 'Friends', 'k.friends.b': 'Neighbours, old friends, people from work', 'k.tonight': 'Just tonight', 'k.tonight.b': 'No group to set up. You can keep it afterwards', 'k.once.b': 'No group to set up. Send a link, and play',
+  'n.t': 'What’s it called?', 'n.own': 'Or your own', 'n.l': 'The group’s name', 'n.pic': 'A picture for it', 'n.bad': 'Give it a name first', 'n.scores': 'Bring our family’s scores', 'n.scores.b': 'Every game so far, and everyone who signed in',
   'n.family': 'The family · Sunday lunch · All the cousins', 'n.friends': 'Thursday night · The old gang · The neighbours', 'n.tonight': 'Tonight',
   'h.t': 'Which houses are playing?', 'h.b': 'Tap the ones you need. Each gets a place on the street. All in one place? Just tap Next.', 'h.family': 'Our house · Grandma’s · The cousins · Upstairs · Abroad', 'h.friends': 'Our house · Next door · Upstairs · Over the road · Abroad', 'h.own': 'Another house', 'h.ph': 'Dad’s place', 'h.add': 'Add it', 'h.full': 'Six houses is a full street', 'h.off': 'Take {name} off the street',
   'y.t': 'And you?', 'y.house': 'Your house', 'y.go': 'Open the street', 'y.just': 'Who are you?', 'y.justb': 'Only for tonight, unless you keep it at the end.',
@@ -33,8 +33,8 @@ export const ar: Record<keyof typeof en, Phrase> = {
   'begin': 'أنشئ مجموعة', 'have': 'لديّ رابط أو رمز', 'tonight': 'نلعب الليلة فقط', 'you': 'أنت', 'another': 'مجموعة أخرى', 'about': 'عن هذه المجموعة',
   'go': 'لنلعب الليلة', 'go.any': 'ابدأ دون انتظار', 'come': 'ادخل', 'again': 'العودة إلى الغرفة', 'hist': 'النقاط والليالي السابقة',
   'nobody': 'لم يبدأ أحد بعد', 'nobody.b': 'البداية عادةً من {name}. تضيء النوافذ عندما يدخل أحد.', 'nobody.own': 'الرابط نفسه دائماً. تضيء النوافذ عندما يدخل الآخرون.', 'on': 'بدأت الليلة عند {name}. ادخل!', 'kept.q': 'ليلة جميلة؟ احتفظ بهذه المجموعة', 'kept.b': 'الأشخاص أنفسهم وهذه النقاط، جاهزة للمرة القادمة.', 'kept.go': 'احتفظ بها', 'kept': 'حُفظت على هواتف الجميع',
-  'step': 'الخطوة {n} من {of}', 'next': 'التالي', 'k.t': 'لمن هذه المجموعة؟', 'k.family': 'العائلة', 'k.family.b': 'كل الأقارب، في بيت واحد أو بيوت كثيرة', 'k.friends': 'الأصدقاء', 'k.friends.b': 'الجيران والأصدقاء القدامى وزملاء العمل', 'k.tonight': 'الليلة فقط', 'k.tonight.b': 'بلا مجموعة. يمكنك الاحتفاظ بها بعد اللعب',
-  'n.t': 'ما اسمها؟', 'n.own': 'أو اسم من عندك', 'n.l': 'اسم المجموعة', 'n.pic': 'صورة لها', 'n.bad': 'اكتب اسماً لها أولاً',
+  'step': 'الخطوة {n} من {of}', 'next': 'التالي', 'k.t': 'لمن هذه المجموعة؟', 'k.family': 'العائلة', 'k.family.b': 'كل الأقارب، في بيت واحد أو بيوت كثيرة', 'k.friends': 'الأصدقاء', 'k.friends.b': 'الجيران والأصدقاء القدامى وزملاء العمل', 'k.tonight': 'الليلة فقط', 'k.tonight.b': 'بلا مجموعة. يمكنك الاحتفاظ بها بعد اللعب', 'k.once.b': 'بلا مجموعة. أرسل الرابط والعبوا',
+  'n.t': 'ما اسمها؟', 'n.own': 'أو اسم من عندك', 'n.l': 'اسم المجموعة', 'n.pic': 'صورة لها', 'n.bad': 'اكتب اسماً لها أولاً', 'n.scores': 'أضف نقاط عائلتنا', 'n.scores.b': 'كل الألعاب حتى الآن، وكل من سجّل الدخول',
   'n.family': 'العائلة · غداء الأحد · كل أولاد العم', 'n.friends': 'سهرة الخميس · الشلّة القديمة · الجيران', 'n.tonight': 'الليلة',
   'h.t': 'أي بيوت ستلعب؟', 'h.b': 'اضغط على ما تحتاج إليه، ولكل بيت مكانه في الشارع. كلكم في مكان واحد؟ اضغط التالي.', 'h.family': 'بيتنا · بيت تيتا · أولاد العم · فوق · في الخارج', 'h.friends': 'بيتنا · الجيران · فوق · مقابلنا · في الخارج', 'h.own': 'بيت آخر', 'h.ph': 'بيت بابا', 'h.add': 'أضفه', 'h.full': 'ستة بيوت تملأ الشارع', 'h.off': 'إزالة {name} من الشارع',
   'y.t': 'وأنت؟', 'y.house': 'بيتك', 'y.go': 'افتح الشارع', 'y.just': 'من أنت؟', 'y.justb': 'لليلة فقط، إلا إذا احتفظت بها في النهاية.',

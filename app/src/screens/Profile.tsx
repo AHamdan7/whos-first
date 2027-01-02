@@ -1,11 +1,12 @@
 import * as Clipboard from 'expo-clipboard';
 import Constants from 'expo-constants';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Linking, View } from 'react-native';
 import { SITE } from '../net/session';
 import { useCloud } from '../net/cloud';
-import { tidy } from '../net/derive';
-import { titles } from '../net/family';
+import { tally } from '../net/tally';
+import { useHistories } from '../net/history';
+import { titles } from '../net/titles';
 import { useMe } from '../net/me';
 import { draft, ready } from '../net/quizbox';
 import { BottomBar, Btn, Card, Chip, Chips, Face, Hear, Icon, Link, LoungePicker, Press, Row, Say, Screen, Seg, Sheet, space, toast } from '../ui';
@@ -31,7 +32,7 @@ export default function Profile() {
   useEffect(() => { if (c.fam) c.read().catch(() => {}); }, [c.fam]);
   // Here by the family link: keep the key, then straight to signing in.
   useEffect(() => { const a = nav.ask; if (a?.how !== 'family') return; if (!c.adopt(a.key)) return toast(t('key.bad')); toast(t('key.ok'), 'tick'); if (!c.user) open('in'); }, [nav.ask]);
-  const date = copy.date ? new Date(copy.date).toLocaleDateString(L === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long' }) : '', mine = lines(c.games).find(l => l.k === tidy(c.user?.name ?? my.name));
+  const date = copy.date ? new Date(copy.date).toLocaleDateString(L === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long' }) : '', v = useHistories(), mine = useMemo(() => { const x = tally('all'); return lines(x.games).find(l => l.k === x.me); }, [v, c.version(), c.user, my.name]);
   const won = Object.values(titles().reduce((m, x) => { const k = x.title[0]; m[k] = { title: x.title, n: (m[k]?.n ?? 0) + 1 }; return m; }, {} as Record<string, { title: [string, string]; n: number }>)).reverse();
   const wrote = (fun: boolean) => { const d = draft(fun), n = ready(fun)?.list.length ?? 0; return d?.played ? t('w.played') : n ? t('w.n', { n }) : t(fun ? 'w.vb' : 'w.qb'); };
   const tour = useGuide(at === 'guide', shut), title = now === 'guide' ? tour.title : now === 'me' ? t('edit') : now === 'in' ? t('in.t') : now === 'look' ? t('look.t') : now === 'lounge' ? t('lounge') : now === 'send' ? t('send') : t('out');

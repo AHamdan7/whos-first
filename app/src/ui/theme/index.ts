@@ -4,7 +4,7 @@ import { usePrefs, type Lounge } from '../prefs';
 import { colours, type Colours } from './palette';
 
 export type { Colours } from './palette';
-export { CARD, ON_PEOPLE, PEOPLE, seen, SIGNS } from './palette';
+export { CARD, LINES, ON_PEOPLE, PEOPLE, seen, SIGNS } from './palette';
 export { ease, spring, time, useCalm } from './motion';
 export { radius, size, space, type } from './tokens';
 

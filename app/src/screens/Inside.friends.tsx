@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SHELF } from '../games';
-import { session, useSession } from '../net';
-import { change, choose, cleanCard, groupOf, keep, meet, type Group } from '../net/groups';
+import { useSession } from '../net';
+import { choose, cleanCard, groupOf, keep, meet } from '../net/groups';
 import { readInvite } from '../net/invite';
 import { known, me } from '../net/me';
 import { Mark, prepare, Say, Screen, space, toast, useTheme } from '../ui';
 import { holdBack } from '../ui/back';
 import { useT } from '../words';
 import { Final } from './Final';
-import type { Now } from './Home.friends';
 import { setGuided } from './guide/seen';
 import { JoinCode } from './JoinCode';
 import { JoinTrouble } from './JoinTrouble';
@@ -20,6 +19,7 @@ import * as words from './room.words';
 import { RoomSheets, type Open } from './RoomSheets';
 import { Shelf } from './Shelf';
 import { Come } from './street/Come';
+import { letGo, startGoingIn, stay, useGoIn } from './street/Live';
 import { Make } from './street/Make';
 import { useScreen, type Ask } from './useScreen';
 
@@ -28,41 +28,21 @@ export { default as Rankings } from './Rankings';
 /** The writer and its links are in the family's Layali only. Nothing leads here. */
 export const WriterPage = () => null, QuizIn = () => null;
 
-// Looking in from the first screen. Going from there into the room keeps the same line open, so it takes no time at all.
-const QUIET = 20; let going: ReturnType<typeof setTimeout> | undefined;
-const there = () => session.S && session.silence < QUIET && session.S.players.some(p => p.on) ? session.S : null;
-/** Who's in this group's room, for as long as its street is on the first screen. It draws nothing. */
-export function Live({ g, on }: { g: Group; on(x: Now): void }) {
-  const s = useSession(), [, tick] = useState(0);
-  useEffect(() => {
-    clearTimeout(going); const look = () => { if (s.trouble) s.clear(); if (!s.mode || s.looking && s.key !== g.key) s.look(me(), { code: g.code, key: g.key }); tick(n => n + 1); }; look(); const w = setInterval(look, 4000);
-    return () => { clearInterval(w); going = setTimeout(() => { if (s.looking) s.drop(); }, 500); };
-  }, [g.key]);
-  const S = s.looking && s.key === g.key ? there() : null, all = S?.players.map(p => p.id + p.name + p.av + p.on + p.team).join(), by = s.master?.name ?? '';
-  useEffect(() => { on(S ? { by, people: S.players.filter(p => p.on) } : null); if (S?.grp) { const c = cleanCard({ ...S.grp, code: s.code, key: s.key }); if (c && c.t > g.t) meet(c); } }, [all, by]);
-  return null;
-}
+export { Live } from './street/Live';
 
 /** From a group's door onwards: starting one, coming into one, and its room. The room itself decides what's on screen. */
 export default function Inside() {
   const { ask, home } = useScreen(), { t } = useT(words), s = useSession(), [how, setHow] = useState<Ask | undefined>(ask), [sheet, open] = useState<Open>(null), [keen, setKeen] = useState(false), [choosing, pick] = useState(false), code = useRef(''), tried = useRef<Ask>(undefined), out = () => { holdBack.ask = null; home(); };
   const begin = (a = how) => {
-    clearTimeout(going); setHow(a); if (!a) return home();
+    stay(); setHow(a); if (!a) return home();
     if (a.how === 'link') { if (!(s.looking && s.key === readInvite(a.where)?.key)) s.look(me(), a.where); }
     else if (a.how === 'back') { if (!s.S && !s.back(me())) home(); }
-    else if (a.how === 'group') {
-      const g = groupOf(a.key); if (!g) return home(); choose(g.key); const b = s.before;
-      if (b?.key === g.key && b.host) s.back(me()); else if (!(s.looking && s.key === g.key)) s.look(me(), { code: g.code, key: g.key });
-    } else if (s.looking) s.drop();
+    else if (a.how === 'group') { if (!startGoingIn(a.key)) home(); }
+    else if (s.looking && (s.key || a.how !== 'code')) s.drop();       // digits that came in a link are being looked for already, and have no key yet
   };
   useEffect(() => { if (s.mode && !s.trouble && ask?.how === 'link' && !s.looking) s.leave(); begin(ask); }, [ask]);
   const inn = s.joined && !!s.S, typed = how?.how === 'code', enter = how?.how === 'group' ? how.key : null;
-  // Into a group of mine: if somebody's there, sit down with them. If a few seconds go by and nobody answers, the evening starts here.
-  useEffect(() => {
-    if (!enter || inn || s.trouble) return;
-    const go = () => { if (!s.looking) return; if (there()) return s.sit(me()); if (s.waited > 9000 || s.waited > 3500 && s.lines.up > 0) { const g = groupOf(enter)!, h = g.mine; s.openFor(me(), g.fresh && h ? change(g.key, { houses: [...g.houses, h], fresh: undefined })! : g); } };
-    go(); const w = setInterval(go, 250); return () => clearInterval(w);
-  }, [enter, inn, s.trouble]);
+  useGoIn(enter);
   // Back to a room that has closed meanwhile: its street says so better than waiting does.
   useEffect(() => { if (how?.how !== 'back' || inn || s.trouble) return; const w = setInterval(() => { if (s.mode === 'guest' && !s.S && s.waited > 7000 && s.lines.up > 0) { s.drop(); out(); } }, 500); return () => clearInterval(w); }, [how, inn, s.trouble]);
   // By its digits, into a group I'm in already: straight in. And into any room where my seat is still there.
@@ -74,7 +54,7 @@ export default function Inside() {
   useEffect(() => { if (inn) prepare(); }, [inn]);
   useEffect(() => { if (inn && s.isMaster && how?.how !== 'make' && how?.how !== 'group' && how?.how !== 'back') toast(t('crowned.you'), 'crown'); }, [s.isMaster]);
   const phase = s.S?.phase, shelf = () => pick(true); useEffect(() => { if (phase === 'game') { setGuided(); pick(false); } }, [phase]);
-  useEffect(() => () => { if (s.mode && !s.joined && !s.looking) s.drop(); else if (s.looking) going = setTimeout(() => { if (s.looking) s.drop(); }, 500); }, []);
+  useEffect(() => () => { if (s.mode && !s.joined && !s.looking) s.drop(); else if (s.looking) letGo(); }, []);
 
   if (s.trouble) return <JoinTrouble why={s.trouble} typed={typed} onHome={() => { s.clear(); out(); }} onAgain={() => {
     const why = s.trouble; s.clear(); if (why === 'twin') return begin({ how: 'back' }); setKeen(why === 'full' || why === 'out'); if (!typed) begin(how); else if (why !== 'none' && why !== 'wait') s.look(me(), code.current); }} />;

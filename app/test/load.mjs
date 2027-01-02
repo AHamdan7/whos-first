@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { fileURLToPath } from 'node:url';
 const EMPTY = 'data:text/javascript,export default {}; export const AppState = { addEventListener: () => ({ remove() {} }) }; export const Platform = { OS: "web", select: x => x.web ?? x.default };';
+globalThis.require ??= () => 0;      // pictures, which a test never draws
 registerHooks({
   resolve(at, from, next) {
     if (/^(react-native|expo-[\w-]+|@react-native-async-storage\/.*)$/.test(at)) return { url: EMPTY, shortCircuit: true };

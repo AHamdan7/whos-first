@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { FRIENDS } from '../edition';
 import { gameOf, nameOf, wayOf } from '../games';
 import { useSession } from '../net';
+import type { RoomState } from '../net/types';
 import { me, setMe } from '../net/me';
 import { teamList } from '../rules/teams.js';
 import { Btn, Card, Chip, Chips, Face, Field, Hear, Icon, LoungePicker, Row, Say, Seg, Sheet, space, Stepper, toast, Toggle } from '../ui';
@@ -21,7 +21,8 @@ import { How } from './Shelf';
 export type Open = 'menu' | 'invite' | 'teams' | 'people' | 'me' | 'lounge' | 'leave' | 'how' | 'stop' | 'finish' | 'fresh' | 'save' | 'guide' | { who: string } | null;
 type Props = { at: Open; open(at: Open): void; /** Out of the room, and home. */ out(): void };
 
-const TEAMS = FRIENDS ? 'teams.h' : 'teams', TEAM = FRIENDS ? 'p.teamh' : 'p.team';       // the friends' Layali has houses in their place
+/** A group has houses in place of teams. */
+const names = (S: RoomState) => S.grp ? ['teams.h', 'p.teamh'] as const : ['teams', 'p.team'] as const;
 type Pace = 'calm' | 'normal' | 'quick';
 export function RoomSheets({ at, open, out }: Props) {
   const { t } = useT(words), { t: p } = useT(play), s = useSession(), [last, setLast] = useState<Open>(at), now = at ?? last, shut = () => open(null), S = s.S!, game = gameOf(nameOf(S)), who = typeof now === 'object' && now ? S.players.find(p => p.id === now.who) : null;
@@ -29,7 +30,7 @@ export function RoomSheets({ at, open, out }: Props) {
   useEffect(() => { if (S.phase === 'game' && at === 'guide') shut(); }, [S.phase]);       // a game asks "are you in?" underneath
   const was = useRef(S.host); useEffect(() => { if (was.current !== S.host && S.host !== s.me && s.master) toast(t('crowned', { name: s.master.name }), 'crown'); was.current = S.host; }, [S.host]);
   const mine = S.players.find(p => p.id === s.me), as = mine?.named && s.mode === 'guest' ? mine.name : ''; useEffect(() => { if (!as) return; if (as !== me().name) toast(t('renamed', { name: as }), 'edit'); setMe({ name: as }); s.update(me()); }, [as]);       // the host put my name right
-  const tour = useGuide(at === 'guide', shut), title = now === 'guide' ? tour.title : now === 'menu' ? t('menu.t') : now === 'invite' ? t('inv.t') : now === 'teams' ? t(TEAMS) : now === 'people' ? t('people') : now === 'me' ? t('me.t') : now === 'lounge' ? t('lounge') : now === 'leave' ? t('lv.t') : now === 'how' ? p('how') : now === 'stop' ? p('stop.t') : now === 'finish' ? p('finish.t') : now === 'fresh' ? p('fresh') : now === 'save' ? t('save.t') : who?.name ?? t('people');
+  const tour = useGuide(at === 'guide', shut), title = now === 'guide' ? tour.title : now === 'menu' ? t('menu.t') : now === 'invite' ? t('inv.t') : now === 'teams' ? t(names(S)[0]) : now === 'people' ? t('people') : now === 'me' ? t('me.t') : now === 'lounge' ? t('lounge') : now === 'leave' ? t('lv.t') : now === 'how' ? p('how') : now === 'stop' ? p('stop.t') : now === 'finish' ? p('finish.t') : now === 'fresh' ? p('fresh') : now === 'save' ? t('save.t') : who?.name ?? t('people');
   return (
     <Sheet open={!!at} onClose={shut} title={title} foot={now === 'guide' ? tour.foot : undefined}>
       {now === 'guide' ? tour.body : now === 'menu' ? <Menu open={open} /> : now === 'invite' ? <Invite code={s.code} link={s.link} /> : now === 'teams' ? <LobbyTeams done={shut} /> : now === 'people' ? <People open={open} /> : now === 'lounge' ? <LoungePicker />
@@ -39,7 +40,7 @@ export function RoomSheets({ at, open, out }: Props) {
 }
 
 function Menu({ open }: { open(at: Open): void }) {
-  const { t, L } = useT(words), s = useSession(), S = s.S!, room = s.room, mine = S.players.find(p => p.id === s.me), teams = S.teams ? S.teams.map(p => p.c).join(', ') : t('off'), set = (f: () => void) => { f(); room?.touch(); }, demo = s.mode === 'demo';
+  const { t, L } = useT(words), s = useSession(), S = s.S!, [TEAMS, TEAM] = names(S), room = s.room, mine = S.players.find(p => p.id === s.me), teams = S.teams ? S.teams.map(p => p.c).join(', ') : t('off'), set = (f: () => void) => { f(); room?.touch(); }, demo = s.mode === 'demo';
   const g = S.g, going = g && g.step !== 'who' && g.step !== 'intro', { t: p } = useT(play), { t: h } = useT(guide), act = (f: () => void) => () => { f(); open(null); };
   return (
     <>
@@ -90,7 +91,7 @@ function People({ open }: { open(at: Open): void }) {
 }
 
 function One({ id, open }: { id: string; open(at: Open): void }) {
-  const { t } = useT(words), s = useSession(), S = s.S!, p = S.players.find(x => x.id === id)!, teams = teamList(S.teams ?? []) as { id: string; name: string }[], boss = s.isMaster && id !== s.me, bot = s.bots.some(b => b.id === id);
+  const { t } = useT(words), s = useSession(), S = s.S!, p = S.players.find(x => x.id === id)!, [, TEAM] = names(S), teams = teamList(S.teams ?? []) as { id: string; name: string }[], boss = s.isMaster && id !== s.me, bot = s.bots.some(b => b.id === id);
   return (
     <>
       <View style={{ alignItems: 'center' }}><Face p={p} size={88} ring away={!p.on} /></View>

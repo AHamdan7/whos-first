@@ -5,10 +5,13 @@ import { placeKey, teamList } from '../rules/teams.js';
 import { Btn, Card, Chip, Chips, Face, Field, Link, Row, Say, shortName, space, Stepper, Toggle } from '../ui';
 import { useT } from '../words';
 import * as words from './room.words';
+import { HouseEdit } from './street/HouseEdit';
 
 type Place = { c: string; k: number };
+/** A group has its houses. An evening with a code only has teams. */
+export const LobbyTeams = (p: { /** Saved: it can close. */ done?(): void }) => useSession().S?.grp ? <HouseEdit {...p} /> : <Teams />;
 /** Teams: one for each city or house, each split as needed. Everyone taps their own in the lobby; the master can do it for them here. */
-export function LobbyTeams(_: { /** Saved: it can close. */ done?(): void }) {
+function Teams() {
   const { t, L } = useT(words), s = useSession(), S = s.S!, room = s.room, [text, setText] = useState(''), [who, setWho] = useState<string | null>(null);
   if (!room) return null;
   const places: Place[] = room.places, all = teamList(places) as { id: string; name: string }[], on = room.teamsOn && places.length > 0, set = (l: Place[]) => room.setTeams(true, l), add = () => { if (!placeKey(text)) return; set([...places, { c: text, k: 1 }]); setText(''); };

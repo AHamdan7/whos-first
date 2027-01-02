@@ -1,10 +1,11 @@
 // The friends' Layali on real pages: a group on a phone, going in through the buttons, and a whole round of Letter Rush.
+import { FRIENDS } from '../../tools/lib.mjs';
 import { until } from '../sim/pages.mjs';
-export const KEEP = 'gnf-', btn = (x, name) => x.p.getByRole('button', { name, exact: true }), sees = (x, t) => x.p.getByText(t, { exact: true }).first().waitFor();
-export const kept = (x, k) => x.p.evaluate(k => JSON.parse(localStorage.getItem('gnf-' + k)), k), groups = async x => await kept(x, 'groups') ?? [];
-export const history = async (x, key) => await x.p.evaluate(k => JSON.parse(localStorage.getItem('gnf-hist-' + k)) ?? [], (key ?? (await groups(x))[0].key).slice(0, 12));
+export const KEEP = FRIENDS ? 'gnf-' : 'gn2-', btn = (x, name) => x.p.getByRole('button', { name, exact: true }), sees = (x, t) => x.p.getByText(t, { exact: true }).first().waitFor();
+export const kept = (x, k) => x.p.evaluate(k => JSON.parse(localStorage.getItem(k)), KEEP + k), groups = async x => await kept(x, 'groups') ?? [];
+export const history = async (x, key) => await kept(x, 'hist-' + (key ?? (await groups(x))[0].key).slice(0, 12)) ?? [];
 /** What's on a phone before its page opens. */
-export const has = all => s => { for (const k in s) if (!localStorage.getItem('gnf-' + k)) localStorage.setItem('gnf-' + k, JSON.stringify(s[k])); };
+export const has = () => FRIENDS ? s => { for (const k in s) if (!localStorage.getItem('gnf-' + k)) localStorage.setItem('gnf-' + k, JSON.stringify(s[k])); } : s => { for (const k in s) if (!localStorage.getItem('gn2-' + k)) localStorage.setItem('gn2-' + k, JSON.stringify(s[k])); };
 export const group = (o = {}) => ({ code: '482915', key: 'Ab_-9'.repeat(8) + 'xyz', name: 'Sunday lunch', kind: 'family', badge: 224, houses: ['Our house', 'Grandma’s'], by: 'Karim', t: Date.now() - 6e5, people: [], at: Date.now(), ...o });
 export const joined = x => x.p.waitForFunction(() => gn.session.joined && gn.session.S?.grp);
 /** One round, straight through: everyone writes, and the first has one word more. `who`: pages. */

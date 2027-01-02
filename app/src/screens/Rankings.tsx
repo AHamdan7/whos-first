@@ -1,43 +1,52 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { gameName } from '../games/names';
 import { useCloud } from '../net/cloud';
-import { lookOf } from '../net/family';
+import { groups, idOf, useGroups } from '../net/groups';
+import { useHistories } from '../net/history';
 import { useMe } from '../net/me';
-import { BottomBar, Card, Empty, Face, grouped, Link, places, Row, Say, Screen, Seg, Sheet, space } from '../ui';
+import { faceIn, familyGroup, leaveGroup, tally, type Scope } from '../net/tally';
+import { vault } from '../net/vault';
+import { BottomBar, Card, Chip, Chips, Face, Icon, Row, Screen, Seg, Sheet, space } from '../ui';
+import { closesFirst } from '../ui/back';
 import { useT } from '../words';
 import { Numbers } from './Numbers';
-import { Podium, type Top } from './Podium';
 import { tabs } from './Profile';
-import * as words from './profile.words';
+import * as old from './profile.words';
+import { Everything } from './scores/Everything';
+import { dayOf, Kept, Night } from './scores/parts';
+import type { Evening } from './scores/sums';
+import { Theirs } from './scores/Theirs';
+import * as words from './scores/words';
 import { SignIn } from './SignIn';
-import { bestAt, lines, MIN, placed, records, same, sift, type Line, type What, type When } from './standings';
+import type { Line, When } from './standings';
+import { About } from './street/About';
 import { useScreen } from './useScreen';
 
-/** The family's best: the top three large, then you, then everyone by name. Nobody is ever shown as last. */
+type Over = { night: Evening } | { who: Line } | 'sign';
+/** Every score in one place: everything of mine, and each of my groups. */
 export default function Rankings() {
-  const { t, L } = useT(words), nav = useScreen(), my = useMe(), c = useCloud(), [what, setWhat] = useState<What>('people'), [when, setWhen] = useState<When>('all'), [old, setOld] = useState(false), [who, setWho] = useState<Line | null>(null), [shown, setShown] = useState<Line | null>(null), [sign, setSign] = useState(false);
-  useEffect(() => { if (c.fam) c.read().then(() => setOld(false), () => setOld(true)); }, [c.fam]);
-  useEffect(() => { if (who) setShown(who); }, [who]);
-  const games = c.games, set = sift(games, what, when), all = lines(set), me = same(c.user?.name ?? my.name), ppl = what === 'people', list = placed(set, when), { top, me: mine } = places(list.map(l => ({ ...l, pts: l.value })) as Top[], ppl ? me : undefined), own = ppl ? all.find(l => l.k === me) : undefined;
-  const less = when === 'all' && own && own.played < MIN ? MIN - own.played : 0, face = (l: { n: string; av: number }) => ppl ? lookOf(l.n, l.av) : { name: l.n }, best = ppl ? records(set) : [], sorted = [...all].sort((a, b) => a.n.localeCompare(b.n, L));
+  const v = `${useGroups()}.${useHistories()}`, { t, L } = useT(words), { t: o } = useT(old), nav = useScreen(), c = useCloud(), my = useMe(), list = groups().filter(g => g.kind !== 'tonight'), ask = nav.ask?.how === 'group' ? nav.ask.key : null;
+  const fam = !familyGroup() && c.games.length > 0, [pick, set] = useState<Scope>(() => ask ? idOf({ key: ask }) : !tally('all').games.length && fam ? 'family' : 'all'), g = list.find(x => idOf(x) === pick) ?? null, at: Scope = g || pick === 'family' && fam ? pick : 'all';
+  const [when, setWhen] = useState<When>('all'), [tab, setTab] = useState<'scores' | 'group'>('scores'), [over, setOver] = useState<Over | null>(null), [last, setLast] = useState<Over | null>(null), now = over ?? last, open = (x: Over) => { setLast(x); setOver(x); }, shut = () => setOver(null);
+  const of = useMemo(() => tally(at), [at, v, c.version(), c.user, my.name]);
+  useEffect(() => { void vault.peek(); }, []);
+  useEffect(() => tab === 'group' ? closesFirst(() => setTab('scores')) : undefined, [tab]);       // the phone's own "back" too
+  const go = (k: Scope) => { set(k); setTab('scores'); }, title = now === 'sign' ? o('in.t') : !now ? '' : 'who' in now ? now.who.n : dayOf(L)(now.night.t), face = (n: string, av?: number) => faceIn(g, n, av);
+  if (g && tab === 'group') return <Screen key="group" glow title={g.name} onBack={() => setTab('scores')} bar={<BottomBar at="rankings" go={tabs(nav)} />}><About g={g} gone={() => { go('all'); setTimeout(() => leaveGroup(g.key), 250); }} /></Screen>;
   return (
-    <Screen glow title={t('rank')} bar={<BottomBar at="rankings" go={tabs(nav)} />}>
-      {!games.length ? <><Empty icon="trophy" title={t('none')}>{t('noneb')}</Empty>{!c.fam && <Here on={() => setSign(true)} />}</> : <>
-        <View style={{ gap: space.small }}>
-          <Seg<What> label={t('rank')} of={(['people', 'teams', 'places'] as const).map(k => ({ k, label: t(k) }))} at={what} onPick={setWhat} />
-          <Seg<When> label={t('all')} of={(['month', 'all'] as const).map(k => ({ k, label: t(k) }))} at={when} onPick={setWhen} />
-        </View>
-        {!all.length ? what === 'people' ? <Empty icon="trophy" title={t('none.m')}>{t('none.mb')}</Empty> : <Empty icon="flag" title={t('none.t')}>{t('none.tb')}</Empty> : <>
-          {top.length > 0 && <View style={{ gap: space.gap }}><Podium top={top} unit={t(when === 'all' ? 'u.avg' : 'u.pts')} face={face} />{when === 'all' && <Say kind="meta" tone="mut" center>{t('need.r', { n: MIN })}</Say>}</View>}
-          {(mine || less > 0) && own && <Card rows><Row start={<Face p={face(own)} size={44} ring="ring" />} title={t('you.r')} sub={less ? t('need', { n: less }) : undefined} end={mine ? <Say kind="h2" num>{grouped(Math.round(mine.pts))}</Say> : undefined} /></Card>}
-          {best.length > 0 && <View style={{ gap: space.gap }}><Say kind="h2">{t('rec')}</Say><Card rows>{best.map(b => <Row key={b.id} title={gameName(b.id, L)} sub={t('rec.w', { name: b.l.n, n: b.wins })} end={<Face p={face(b.l)} size={40} />} />)}</Card></View>}
-          <View style={{ gap: space.gap }}><Say kind="h2">{t('az')}</Say><Card rows>{sorted.map(l => { const b = bestAt(l); return <Row key={l.k} start={<Face p={face(l)} size={40} />} title={l.n} sub={b ? t('az.best', { game: gameName(b.id, L) }) : t('az.played', { n: l.played })} more onPress={() => setWho(l)} />; })}</Card></View>
-        </>}
-        {!c.fam ? <Here on={() => setSign(true)} /> : old ? <Say kind="meta" tone="mut" center>{t('old')}</Say> : null}
-      </>}
-      <Sheet open={!!who || sign} onClose={() => { setWho(null); setSign(false); }} title={sign ? t('in.t') : shown?.n ?? ''}>{sign ? <SignIn onDone={look => { setSign(false); if (look) nav.go('profile'); }} /> : shown && <><View style={{ alignItems: 'center' }}><Face p={face(shown)} size={88} ring /></View><Numbers l={shown} /></>}</Sheet>
+    <Screen key={at} glow title={o('rank')} bar={<BottomBar at="rankings" go={tabs(nav)} />}>
+      <View style={{ gap: space.small }}>
+        {(list.length > 0 || fam) && <Chips slide at={at === 'all' ? 0 : at === 'family' ? 1 : list.indexOf(g!) + (fam ? 2 : 1)}>{[<Chip key="all" icon="me" on={at === 'all'} onPress={() => go('all')}>{t('every')}</Chip>, ...(fam ? [<Chip key="family" icon="people" on={at === 'family'} onPress={() => go('family')}>{t('family')}</Chip>] : []), ...list.map(x => <Chip key={x.key} on={x === g} onPress={() => go(idOf(x))}>{x.name}</Chip>)]}</Chips>}
+        {g && <View style={{ paddingVertical: 4 }}><Card rows><Row start={<Face p={{ name: g.name, av: g.badge }} size={40} />} title={g.name} sub={t('group.b')} more onPress={() => setTab('group')} /></Card></View>}
+        {of.games.length > 0 && <Seg<When> label={o('all')} of={(['month', 'all'] as const).map(k => ({ k, label: o(k) }))} at={when} onPick={setWhen} />}
+      </View>
+      {at === 'all' ? <Everything of={of} when={when} v={v} go={go} open={night => open({ night })} />
+        : <Theirs key={at} of={of} g={g} when={when} open={night => open({ night })} about={who => open({ who })} />}
+      {at === 'family' && <Card rows><Row start={<Icon name="people" tone="acc" />} title={t('one.t')} sub={t('one.b')} more onPress={() => nav.go('inside', { how: 'make', family: true })} /></Card>}
+      {(list.length > 0 || of.games.length > 0) && <Kept g={g} sign={() => open('sign')} />}
+      <Sheet open={!!over} onClose={shut} title={title}>
+        {now === 'sign' ? <SignIn onDone={look => { shut(); if (look) nav.go('profile'); }} /> : !now ? null : 'who' in now ? <><View style={{ alignItems: 'center' }}><Face p={face(now.who.n, now.who.av)} size={88} ring /></View><Numbers l={now.who} /></> : <Night e={now.night} face={face} />}
+      </Sheet>
     </Screen>
   );
 }
-function Here({ on }: { on(): void }) { const { t } = useT(words); return <View style={{ alignItems: 'center' }}><Say tone="mut" center>{t('here')}</Say><Link center onPress={on}>{t('in.go')}</Link></View>; }

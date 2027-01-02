@@ -53,10 +53,20 @@ In all of them: does the throw feel like *you* did it? Is it smooth? When you fi
 
 ## With a second phone, five minutes
 Use mobile data on one of them, not the same Wi-Fi. This is the most useful test there is.
-1. **Host a night** on your phone, **Send on WhatsApp** to the other one, and open the link there.
+1. **Host a night**, then **Just tonight** on your phone, **Send on WhatsApp** to the other one, and open the link there.
 2. In the room, tap the other person's face, then **Change their name**. It should change on their phone too.
 3. Play one sport and one round of cards. Do both phones keep up with each other?
 4. In the middle of a game, close the page on the host's phone. The other one should carry on by itself after a few seconds.
+
+## Groups and scores, fifteen minutes
+In the app (Expo Go) or at the website above.
+1. On the first page tap **Host a night**, then **Family**. Leave **Bring our family's scores** on if you see it, and answer the questions. Your street opens.
+2. Send the link to a second phone and tap a house there. Its window should light up on yours. Play any short game, then **Finish the night**.
+3. Open **Rankings**. **Everything** has your own numbers; the next one along is your group. Put a finger on the charts and slide: they should say which evening it was.
+4. Tap an evening. Are the right games and the right winners there?
+5. Start a second group with **New group** and choose **Friends**. Its scores should be its own.
+6. Now tap **Just tonight** on one phone and join with the other. Play a game. It should count in every group you're both in.
+7. At the bottom of **Rankings** it should say **Everything is safe**. If it asks for your PIN, enter it once. Then open the app on a phone that has never had it, sign in, and see your groups come back.
 
 ## The link for your friend, ten minutes
 Open **https://ahamdan7.github.io/whos-first/layali/** on your phone. It has Letter Rush only, and nothing in it reaches your family's scores.

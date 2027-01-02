@@ -39,7 +39,9 @@ The owner asked on 2 January 2027 for a link to share with a friend: **Letter Ru
 - With `EDITION=friends` in front of a command, a file called `X.friends.tsx` (or `.ts`) takes the place of `X.tsx`. Nothing else differs. `metro.config.cjs` does it.
 - So a change to a shared file changes both. A change to `Home.tsx`, `Lobby.tsx`, `Inside.tsx`, `Profile.tsx`, `Rankings.tsx` or `LobbyInvite.tsx` may need its `.friends` twin changed too, and check both: `npm run sim` and `EDITION=friends npm run sim`.
 - **To give friends another game:** add it to `src/games/shelf.friends.ts` and `src/rules/games.friends.js`. With more than one, "choose a game" comes back by itself.
-- The friends' Layali has no sign-in and no database. Never import `src/net/cloud.ts` from a `.friends` file.
+- Groups are shared: `src/screens/street/` has the street, its lobby, its invite, starting one, coming in, and `Live.tsx` (who's there, seen from the first page). `X.friends.tsx` twins of those only pass them on. In the full Layali a room has a street if it belongs to a group (`S.grp`), and the ordinary lobby if not.
+- **Never let the family's key near a friends' group.** `family.ts` passes it on only when the evening is the family's (`familys`). `test/sim/groups-web.mjs` checks it.
+- The friends' Layali has no sign-in and no database. Never import `src/net/cloud.ts`, `vault.ts` or `tally.ts` from a `.friends` file.
 
 ## The guide for whoever is new
 `src/screens/guide`: four steps, in the first download, so nothing heavy may be imported there. `GuidePage` comes before Home once (`guide` in the store), `GuideOffer` is for a guest waiting in a room, `useGuide` puts it in a sheet. The friends' words begin with `f.`. If you rename **Host a night** or **Play on your own**, rename them there too. In tests every phone has had it already; ask for `fresh: true` to see it.

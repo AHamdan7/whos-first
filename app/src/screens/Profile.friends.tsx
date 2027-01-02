@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { one } from '../games/say';
-import { titles } from '../net/family';
+import { titles } from '../net/titles';
 import { useMe } from '../net/me';
 import { Card, Chip, Chips, Face, Hear, Icon, Link, LoungePicker, Press, Row, Say, Screen, Seg, Sheet, space } from '../ui';
 import { setLang, useT } from '../words';

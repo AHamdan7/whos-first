@@ -19,6 +19,9 @@ export const newKey = () => toWeb(random(32));
 /** What a room key turns into: the address its messages go to, and the key they're scrambled with. Neither gives away the other. */
 export function roomOf(key: string) { const k = from64(key)!; return { base: 'layali/2/' + hex(mix('place', k)).slice(0, 32), key: mix('lock', k) }; }
 
+/** A group's drawer in the database, or a person's own (vault.ts): where it is, and the key everything in it is scrambled with. `secret`: a group's key, or what a name and a PIN turn into. */
+export const drawerOf = (secret: Uint8Array) => ({ at: hex(mix('drawer', secret)).slice(0, 32), key: mix('drawer lock', secret) });
+
 // The door. A knock is a fresh public key; the answer is the room key, which only the one who knocked can open.
 export const doorOf = (code: string) => 'layali/2/door/' + hex(mix('door', utf8(code))).slice(0, 24);
 export const answerAt = (door: string, pub: Uint8Array) => door + '/' + hex(mix('answer', pub)).slice(0, 24);

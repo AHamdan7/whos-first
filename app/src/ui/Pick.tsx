@@ -1,4 +1,5 @@
-import { ScrollView, View } from 'react-native';
+import { Children, useRef } from 'react';
+import { Platform, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { useT } from '../words';
 import { Round } from './Btn';
 import { Ease } from './Ease';
@@ -34,10 +35,16 @@ export function Chip({ children, on, onPress, icon, many }: { children: string; 
     </Press>
   );
 }
-/** Chips in a line that slides sideways (`slide`), or that wraps. */
-export function Chips({ children, slide }: { children: React.ReactNode; slide?: boolean }) {
+/** Chips in a line that slides sideways (`slide`), or that wraps. `at`: which one should be in view when a sliding line opens. */
+export function Chips({ children, slide, at }: { children: React.ReactNode; slide?: boolean; at?: number }) {
+  const line = useRef<ScrollViewInstance>(null), wide = useRef(0), one = useRef<{ x: number; width: number } | null>(null), { rtl } = useT();
+  const show = () => { const o = one.current; if (!o || !wide.current) return; line.current?.scrollTo({ x: rtl && Platform.OS === 'web' ? Math.min(0, o.x + o.width + 60 - wide.current) : Math.max(0, o.x - 60), animated: false }); };
   if (!slide) return <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.small }}>{children}</View>;
-  return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.side, flexGrow: 0 }} contentContainerStyle={{ gap: space.small, paddingHorizontal: space.side }}>{children}</ScrollView>;
+  return (
+    <ScrollView ref={line} horizontal showsHorizontalScrollIndicator={false} onContentSizeChange={w => { wide.current = w; show(); }} style={{ marginHorizontal: -space.side, flexGrow: 0 }} contentContainerStyle={{ gap: space.small, paddingHorizontal: space.side }}>
+      {at ? Children.toArray(children).map((c, i) => i === at ? <View key="at" onLayout={e => { one.current = e.nativeEvent.layout; show(); }}>{c}</View> : c) : children}
+    </ScrollView>
+  );
 }
 
 /** A small number with minus and plus. `less` and `plus` are read aloud. `by`: how much each tap changes it. `show`: words in place of the number. */

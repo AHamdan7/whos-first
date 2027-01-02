@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { FIREBASE } from '../rules/cloud-config.js';
-import { login, printOf } from './derive';
+import { login, ownOf, printOf } from './derive';
 import { safe } from './safe';
 import { store } from './store';
 import { cloudAt } from './where';
@@ -18,8 +18,8 @@ export class CloudError extends Error { why: Why; status: number; constructor(wh
 export const whyOf = (e: unknown): Why => e instanceof CloudError ? e.why : 'other';
 
 const real: Where = { auth: 'https://identitytoolkit.googleapis.com/v1', token: 'https://securetoken.googleapis.com/v1', db: `https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/(default)/documents`, apiKey: FIREBASE.apiKey, family: FIREBASE.family };
-const most = 600, low = (s: string) => s.trim().toLowerCase();
-export const joined = (...lists: (Saved[] | null | undefined)[]) => [...new Map(lists.flatMap(l => l ?? []).filter(g => g?.id && Array.isArray(g.p)).map(g => [g.id, g])).values()].slice(-most);
+const most = 1500, low = (s: string) => s.trim().toLowerCase();
+export const joined = (...lists: (Saved[] | null | undefined)[]) => [...new Map(lists.flatMap(l => l ?? []).filter(g => g?.id && Array.isArray(g.p)).map(g => [g.id, g])).values()].sort((a, b) => a.t - b.t).slice(-most);
 
 export class Cloud {
   busy = false; private at: Where; private s: Store; private k: Store; private wrong = ''; private tried = false; private asking: Promise<string> | null = null; private pass: { uid: string; token: string; until: number } | null = null;
@@ -51,13 +51,15 @@ export class Cloud {
   }
   private post(url: string, body: unknown, headers: Record<string, string> = {}) { return this.call(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }); }
   private async sign(kind: 'signUp' | 'signInWithPassword', name: string, av: number, pin: string) {
-    const r = await this.post(`${this.at.auth}/accounts:${kind}?key=${this.at.apiKey}`, { ...(await login(this.fam!, name, pin)), returnSecureToken: true });
+    const l = await login(this.fam!, name, pin), r = await this.post(`${this.at.auth}/accounts:${kind}?key=${this.at.apiKey}`, { ...l, returnSecureToken: true }); this.k.set('own', ownOf(l));
     this.k.set('user', { uid: r.localId, name, av, refresh: r.refreshToken, late: true } satisfies User); this.pass = { uid: r.localId, token: r.idToken, until: Date.now() + (r.expiresIn - 120) * 1000 }; this.tried = false;
     await this.saveProfile(name, av).catch(() => {}); this.changed(); void this.flush();        // they're signed in. If the line dropped just now, their name is saved before their next score is
   }
   signUp(name: string, av: number, pin: string) { return this.sign('signUp', name, av, pin); }
   signIn(name: string, av: number, pin: string) { return this.sign('signInWithPassword', name, av, pin); }
-  signOut() { this.k.set('user', null); this.pass = null; this.changed(); }
+  /** What opens this person's own drawer (vault.ts). Somebody who signed in before there were drawers has none until they type their PIN once more. */
+  get own() { return this.user ? this.k.get<string>('own') : null; }
+  signOut() { this.k.set('user', null); this.k.set('own', null); this.pass = null; this.changed(); }
   // The pass for saving lasts an hour and isn't kept: only what's needed to ask for a new one is.
   private async token(): Promise<string> {
     const u = this.user; if (!u) throw new CloudError('other', 0, 'signed out');
@@ -82,6 +84,16 @@ export class Cloud {
     const out: any[] = []; let page = '';
     do { const r = await this.call(`${this.at.db}/families/${fam}/${what}?pageSize=300${page && '&pageToken=' + encodeURIComponent(page)}`); out.push(...(r.documents ?? [])); page = r.nextPageToken ?? ''; } while (page && out.length < 6000);
     return out;
+  }
+  // Drawers: other places in the same database, each with its own long random address, where a group keeps its games and a person their list of groups. Everything in them is scrambled (vault.ts).
+  /** Everything in one, by name. It can be read without signing in, like the family's. */
+  async drawer(at: string) { return (await this.list('games', at)).map(d => ({ id: String(d.name ?? '').split('/').pop()!, j: String(d.fields?.j?.stringValue ?? '') })); }
+  /** Before the first thing goes in: whoever puts something in has to be known there. A dot will do for a name. */
+  async openDrawer(at: string) { const u = this.user; if (u) await this.call(`${this.at.db}/families/${at}/players/${u.uid}`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + await this.token() }, body: JSON.stringify({ fields: { name: { stringValue: '·' }, av: { integerValue: '0' } } }) }); }
+  /** Puts one thing in. What's there already can't be changed, so a second time does nothing. */
+  async putIn(at: string, id: string, j: string) {
+    try { await this.post(`${this.at.db}/families/${at}/games?documentId=${id}`, { fields: { t: { integerValue: '0' }, j: { stringValue: j } } }, { authorization: 'Bearer ' + await this.token() }); }
+    catch (e) { if (!(e instanceof CloudError) || e.status !== 409) throw e; }
   }
   /** Everyone in the family who has signed up. */
   async people(): Promise<Someone[]> { const fam = this.fam, l = (await this.list('players')).map(d => ({ name: d.fields?.name?.stringValue ?? '', av: +(d.fields?.av?.integerValue ?? 0) })).filter(p => p.name); if (fam === this.fam) { this.s.set('profiles', l); this.changed(); } return l; }
