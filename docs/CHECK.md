@@ -36,10 +36,12 @@ In order of how much it could matter on the night. The rehearsal covers each one
 7. **VoiceOver.** Everything has a name to read out, but nobody has listened to it.
 8. **The Arabic,** by someone who speaks it every day. Thirty phrases to look at are in [REHEARSAL](REHEARSAL.md).
 
-## What's left, and why
-None of these can stop a game, lose a score or show a secret.
-- **People who finish a sport first** watch the scores and wait. Something to do meanwhile would be nice. Worth doing if the rehearsal shows it drags.
-- **Family Quiz questions are in the language they were written in.**
-- **Skipping a turn in Charades** doesn't ask "are you sure?". There's an undo.
-- **The host can't change somebody's name** for them. They do it themselves, in Profile or the menu.
-- **A "That's cheating!" button,** which the ten-year-old wanted for when somebody talks in Charades. Shouting works too.
+## What was left, and what became of it
+The owner asked for all five on 2 January 2027, and for two ways to play Bounce. Done the same day.
+| It was | Now |
+|---|---|
+| People who finish a sport first only watch the scores | They can have another go, just for fun, until everyone's done. So can anyone who's watching |
+| Family Quiz questions are in one language | The writer can have them in both, by hand or all at once from a translator. Each phone shows its own |
+| Skipping a turn in Charades doesn't ask | It asks first, in Forehead too |
+| The host can't change somebody's name | Tap their face, then "Change their name". Their phone keeps it |
+| No "That's cheating!" button | It's there. One person is a warning; most of them together take the word out |

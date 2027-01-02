@@ -1,4 +1,4 @@
-import { int, shuffle, number } from '../util.js';
+import { halves, int, shuffle, number } from '../util.js';
 import { add, tally } from '../rules.js';
 
 // A quiz somebody in the family wrote. Faster right answers earn more, and a run of them earns extra. The writer sits out.
@@ -6,7 +6,7 @@ import { add, tally } from '../rules.js';
 // 'vote', which has no right answer: the family votes, just for fun and never for points (who: vote for someone at the table).
 export function cleanQuiz(x) {
   if (!x || !Array.isArray(x.list)) return null;
-  const s = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+  const s = (v, n) => { const x = String(v ?? '').replace(/\s+/g, ' ').trim(); return halves(x)?.map(h => h.slice(0, n).trim()).join(' · ') ?? x.slice(0, n); };
   const list = x.list.slice(0, 40).map(q => {
     const out = { q: s(q?.q, 160) }, o = (Array.isArray(q?.o) ? q.o : []).slice(0, 4).map(o => s(o, 70)), a = number(q?.a);
     if (!out.q) return null;

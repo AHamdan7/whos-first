@@ -57,3 +57,33 @@ test('forehead: the helper’s phone goes, and somebody else helps; in sides the
 test('one kind of word and many people: words come round again rather than run out, and never twice close together', () => {
   const G = { had: [] }, env = { used: {}, rnd: Math.random }, L = Array.from({ length: 12 }, (_, i) => ['w' + i, 'ك' + i, i < 8 ? 'job' : 'film', i % 3]), got = Array.from({ length: 60 }, () => nextWord('k', L, G, env, { kinds: ['job'] })); assert.ok(got.every(i => i !== null && i < 8)); assert.equal(new Set(got.slice(0, 8)).size, 8); got.forEach((x, i) => assert.ok(!got.slice(Math.max(0, i - 3), i).includes(x), i + ''));
 });
+test('charades: one person who heard something only gets a "no talking", most of them together take the word out, and nobody can do it alone', () => {
+  const r = room(6), G = begin(r, 'charades', {}), up = G.up, o = r.players.map(p => p.id).filter(id => id !== up), cheat = (id, n = G.n) => act(r, id, { cheat: 1, n }); assert.ok(!cheat(o[0]), 'not before it begins'); act(r, up, { go: 1 }); act(r, up, { by: o[0], n: 1 }); const w = G.w;
+  assert.ok(!cheat(up)); assert.ok(!cheat(o[0], 1), 'too late for the last one'); assert.ok(cheat(o[0])); assert.ok(!cheat(o[0]), 'once each'); assert.equal(G.w, w); assert.deepEqual([r.pub().g.call, r.pub().g.need], [1, 3]); assert.ok(!JSON.stringify(r.pub().g.call).includes('p'), 'never who');
+  act(r, up, { got: 1, n: 2 }); assert.ok(cheat(o[1])); assert.ok(cheat(o[2])); assert.notEqual(G.w, w); assert.equal(G.wait, 0); assert.equal(G.n, 3); assert.equal(r.pub().g.out, 1); assert.ok(!r.pub().g.call, 'a new word, a new count'); assert.equal(G.pass, 2, 'it isn’t one of their passes');
+  assert.ok(!act(r, up, { by: o[0], n: 2 }), 'no point for it'); assert.ok(!r.mine(up).back); assert.ok(!act(r, up, { undo: 1, n: 3 }), 'and it can’t be taken back'); act(r, up, { by: o[3], n: 3 }); assert.ok(!r.pub().g.out); assert.ok(act(r, up, { undo: 1, n: 4 })); act(r, up, { by: o[3], n: 5 });
+  r.advance(); const g = r.pub().g; assert.equal(g.step, 'sum'); assert.deepEqual(g.list.map(x => x.t ?? 0), [0, 1, 0]); assert.equal(g.plus[up], 4);
+});
+test('charades: talking, in sides and when time is up', () => {
+  const r = room(8, 5), G = begin(r, 'charades', { teams: 1 }); act(r, G.up, { go: 1 }); const all = r.players.map(p => p.id).filter(id => id !== G.up), own = all.filter(id => seatOf(G.seats, id) === seatOf(G.seats, G.up)), far = all.filter(id => !own.includes(id)), w = G.w;
+  for (const id of far) act(r, id, { cheat: 1, n: 1 }); assert.equal(G.w, w, 'the other side can’t do it by itself'); act(r, own[0], { cheat: 1, n: 1 }); assert.notEqual(G.w, w, 'somebody of their own heard it too');
+  const q = room(3), H = begin(q, 'charades', {}), x = q.players.map(p => p.id).filter(id => id !== H.up); act(q, H.up, { go: 1 }); act(q, H.up, { got: 1, n: 1 }); q.advance(); assert.equal(q.step, 'late'); for (const id of x) act(q, id, { cheat: 1, n: 1 }); assert.equal(q.step, 'sum'); assert.equal(H.w, null); assert.ok(!Object.keys(H.plus).length);
+});
+
+test('the shelf says how long a game takes for the people here and the settings chosen', async () => {
+  const { GAMES } = await import('../../src/rules/games.js'), c = GAMES.charades.long;
+  assert.deepEqual([c(5), c(12), c(12, { half: 1 }), c(8, { half: 1 }), c(12, { secs: 90 }), c(1)], [7, 16, 8, 11, 22, 3]); assert.equal(GAMES.forehead.long(12), 16);
+  assert.deepEqual([GAMES.bounce.long(5, { mode: 'race', race: 16 }), GAMES.bounce.long(5), GAMES.golf.long(5, { holes: 6 }), GAMES.golf.long(5, { holes: 3 }), GAMES.bowling.long(5, { frames: 10 }), GAMES.bowling.long(5)], [4, 3, 6, 3, 6, 3]);
+});
+
+test('charades: a side can’t throw out its own hard words, three sides don’t need nearly everyone, and nothing shows who said it', () => {
+  const sides = (n, seed) => { const r = room(n, seed), G = begin(r, 'charades', { teams: 1 }); act(r, G.up, { go: 1 }); const all = r.players.map(p => p.id).filter(id => id !== G.up), own = all.filter(id => seatOf(G.seats, id) === seatOf(G.seats, G.up)); return { r, G, own, far: all.filter(id => !own.includes(id)), all }; };
+  for (const n of [4, 8, 12, 15]) for (let seed = 1; seed < 6; seed++) {
+    const { r, G, own, far, all } = sides(n, seed), w = G.w, half = Math.max(2, (all.length >> 1) + 1); for (const id of own) act(r, id, { cheat: 1, n: 1 }); assert.equal(G.w, w, `${n}: not by themselves`); assert.ok(r.pub().g.need > r.pub().g.call);
+    for (const id of far) if (G.w === w) act(r, id, { cheat: 1, n: 1 }); assert.notEqual(G.w, w); const b = sides(n, seed), x = b.G.w; let k = 0; for (const id of [b.own[0], ...b.far]) if (b.G.w === x) { act(b.r, id, { cheat: 1, n: 1 }); k++; } assert.equal(k, half, `${n}: more than half is enough`);
+    assert.ok(!Object.keys(b.G.in).some(id => id !== b.G.up), 'it isn’t playing, so it can’t be seen there');
+  }
+});
+test('charades: a turn that was begun by an older copy of the app goes on', () => {
+  const r = room(5), G = begin(r, 'charades', {}); act(r, G.up, { go: 1 }); delete G.call; delete G.out; assert.ok(r.pub().g.n); const o = r.players.map(p => p.id).filter(id => id !== G.up); assert.ok(act(r, o[0], { cheat: 1, n: G.n })); assert.equal(r.pub().g.call, 1);
+});

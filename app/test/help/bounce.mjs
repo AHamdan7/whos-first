@@ -1,7 +1,7 @@
 // Two ways to play Bounce without a person: one that looks ahead and never tires, to prove the course can be climbed, and made-up people.
 import { near } from './play.mjs';
 const { Hop, close, BALL } = await import('../../src/games/bounce/hop.ts'), { course } = await import('../../src/rules/courses/bounce.js');
-export const fresh = seed => { const all = []; return new Hop(n => { if (all.length < n) all.splice(0, all.length, ...course.build(seed, n)); return all; }); };
+export const fresh = (seed, race = 0) => { const all = []; return new Hop(n => { if (all.length < n) all.splice(0, all.length, ...course.build(seed, n)); return all; }, race); };
 /** Tries many taps at once, and keeps those that are still alive: is there a way up? Every one of them is the same number of seconds in, so a state is only where the ball is and how fast it goes. */
 export function climbs(seed, to, most = 260, keep = 26) {
   let l = [fresh(seed)]; l[0].tap(); const spare = []; for (let t = 0; t < most; t += 1 / 15) {
@@ -15,8 +15,8 @@ export const WHO = { first: { off: .1, slip: .05, lapse: .06, care: .045 }, usua
 const walls = o => o.kind === 'ring' ? [-98, 98] : o.kind === 'small' ? [-70, 70] : o.kind === 'double' ? [-112, 112] : o.kind === 'square' ? [-84, 84] : [0];
 const thick = o => o.kind === 'double' ? 44 : o.kind === 'bars' ? 51 : o.kind === 'mill' ? 150 : o.kind === 'square' ? 44 : 15;
 /** One go by a made-up person. They hover below the next wall, and go when it looks open for long enough. `care`: how long is long enough. */
-export function goBy(seed, q, rnd, each) {
-  const h = fresh(seed); let due = .3, plan = [], lazy = 0; for (let t = 0; t < 130 && !h.dead; t += 1 / 60) {
+export function goBy(seed, q, rnd, each, h = fresh(seed), most = 130) {
+  let due = .3, plan = [], lazy = 0; for (let t = 0; t < most && !h.dead && !h.won; t += 1 / 60) {
     h.step(1 / 120); h.step(1 / 120); each?.(h); if (plan.length) { if (t >= plan[0]) { h.tap(); plan.shift(); } continue; } if (t < due) continue; if (rnd() < q.lapse / 60) lazy = t + .3; if (t < lazy) continue;
     let wall = null, o = null, under = -99; for (let i = Math.max(0, h.next - 1); i <= h.next + 1 && !o; i++) for (const w of walls(h.parts[i])) { const at = h.parts[i].y + w, d = thick(h.parts[i]) / 2; if (at > h.y + 6) { wall = at; o = h.parts[i]; break; } under = at + d; }
     const d = thick(o) / 2, top = wall - d - BALL, low = under + BALL, level = Math.max(low + 8, Math.min(top - 62 - 16, h.y > low ? 1e9 : 0)), over = wall + d + BALL + 3;
@@ -26,3 +26,6 @@ export function goBy(seed, q, rnd, each) {
 }
 /** Two minutes of goes: the best one. */
 export function evening(seed, q, rnd) { let best = 0, n = 0; for (let t = 0; t < 120;) { let s = 0, got = 0; goBy(seed, q, rnd, x => { s = x.T; if (t + s <= 120) got = x.score; }); best = Math.max(best, got); t += s + 1.1; n++; } return { best, n }; }
+
+/** A race: how long it took, how many falls, and how many they passed. */
+export function raceBy(seed, q, rnd, race, most) { const h = fresh(seed, race); let falls = 0; while (!h.won && h.T < most) { goBy(seed, q, rnd, null, h, most - h.T); if (h.dead) { falls++; h.back(); for (let i = 0; i < 60; i++) h.step(1 / 120); } } return { t: h.T, falls, n: h.score }; }

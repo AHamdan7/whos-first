@@ -11,68 +11,91 @@ import { LOOK } from './look';
 const TALL = 458, ACROSS = 348, EVERY = 33, KEEP = 182;
 /** How long it takes to be back at the start, and after how long a tap already counts. Seconds. */
 const BACK = .7, SOON = .34, D = 180 / Math.PI;
+/** In a race it's the last safe place you go back to, which is near, so it's quicker. */
+const NEAR = .5, QUICK = .24, /** Half of the tray that catches the ball. */ TRAY = 21;
 /** A glow in the dark: wider and wider, weaker and weaker. */
 const HALO = [[3, .03], [2.6, .04], [2.2, .05], [1.8, .07], [1.45, .1]];
 type L = typeof LOOK.dark;
 
 export class Rings extends World {
   phase: 'wait' | 'go' | 'over' = 'wait'; hop: Hop; best = 0; /** How many goes. */ goes = 0;
-  private all: Part[] = []; private view = 85; private since = 0; private bits: number[][] = []; private tail: number[] = []; private tape: number[] = []; private due = 0; private told = ''; private flash = 0; private got = { y: 0, t: 9, gem: false }; private beat = false; private old = 0; private what = [0, 0, 0, 0]; private s = 0; private broke = false; private squash = 0; private met = false;
-  constructor(p: Play) { super(p); this.hop = this.fresh(); this.best = Math.max(0, ...p.list); this.goes = p.list.length; }
-  get busy() { return this.phase === 'go'; }
-  private fresh() { const h = new Hop(n => { if (this.all.length < n) this.all = this.p.course.build(this.p.seed, n); return this.all; }); h.rate = this.p.easy ? .75 : 1; return h; }
+  private all: Part[] = []; private view = 85; private since = 0; private bits: number[][] = []; private tail: number[] = []; private tape: number[] = []; private due = 0; private told = ''; private flash = 0; private got = { y: 0, t: 9, gem: false }; private beat = false; private old = 0; private what = [0, 0, 0, 0]; private s = 0; private broke = false; private squash = 0; private met = false; /** In a race: how many there are, how many falls, where this go began, and since when a tray has been shut. */ private race: number; private falls = 0; private from = 0; private shut = 9; private paper: number[][] = [];
+  constructor(p: Play) { super(p); this.race = p.cfg?.race ?? 0; this.hop = this.fresh(); this.goes = p.list.length; if (this.race) { const on = p.list.filter(v => v > 0).length; this.falls = this.goes - on; this.best = on; this.hop.from(on); this.from = this.hop.floor; this.view = this.low; } else this.best = Math.max(0, ...p.list); }
+  private high = '';
+  /** Seconds there are. */ private get secs(): number { const c = this.p.course; return typeof c.secs === 'function' ? c.secs(this.p.cfg) : c.secs; }
+  get busy() { return this.phase === 'go' && !this.race; }
+  /** The lowest the picture ever goes: with the ball where it rests. */ private get low() { return this.hop.floor + 85; }
+  private fresh() { const h = new Hop(n => { if (this.all.length < n) this.all = this.p.course.build(this.p.seed, n); return this.all; }, this.race); h.rate = this.p.easy ? .75 : 1; return h; }
 
   // --- one thumb, or two taking turns ---
   tap() {
-    if (this.p.locked || this.reel) return; if (this.phase === 'over') { if (this.since < SOON) return; this.again(); } if (this.phase === 'wait') { this.phase = 'go'; this.hop.rate = this.p.easy ? .75 : 1; this.tape = []; this.due = 0; this.beat = false; this.old = this.best; this.p.hud({ run: 0 }); }
+    if (this.p.locked || this.reel) return; if (this.hop.won) return; if (this.phase === 'over') { if (this.since < (this.race ? QUICK : SOON)) return; this.again(); } if (this.phase === 'wait') { this.phase = 'go'; this.hop.rate = this.p.easy ? .75 : 1; this.tape = []; this.due = 0; this.beat = false; this.old = this.best; this.from = this.hop.floor; if (!this.race) this.p.hud({ run: 0 }); }
     this.hop.tap(); this.squash = 1; this.p.feel('hop');
   }
-  private again() { this.hop = this.fresh(); this.phase = 'wait'; this.bits = []; this.tail = []; this.view = 85; this.told = ''; }
+  private again() { this.phase = 'wait'; this.bits = []; this.tail = []; this.told = ''; if (this.race) this.hop.back(); else { this.hop = this.fresh(); this.view = 85; } }
 
   step(dt: number) {
-    const h = this.hop, p = this.p; this.flash = Math.max(0, this.flash - dt * 2.5); this.got.t += dt; this.squash = Math.max(0, this.squash - dt * 6); for (const b of this.bits) { b[0] += b[2] * dt; b[1] += b[3] * dt; b[3] -= 900 * dt; b[4] += dt; } if (this.reel) { this.replay(dt); return; }
-    if (!this.met) { this.met = true; p.hud({ where: this.where, tap: () => this.tap(), best: this.best, run: 0 });
+    const h = this.hop, p = this.p; this.shut += dt; for (const b of this.paper) { b[0] += b[2] * dt; b[1] += b[3] * dt; b[2] *= 1 - 1.6 * dt; b[3] += (-90 - b[3]) * 2.2 * dt; b[4] += dt; } this.flash = Math.max(0, this.flash - dt * 2.5); this.got.t += dt; this.squash = Math.max(0, this.squash - dt * 6); for (const b of this.bits) { b[0] += b[2] * dt; b[1] += b[3] * dt; b[3] -= 900 * dt; b[4] += dt; } if (this.reel) { this.replay(dt); return; }
+    const high = `${Math.round(this.room.y)},${Math.round(this.room.h)}`; if (this.race && high !== this.high) { this.high = high; p.hud({ high: [this.room.y, this.room.h] }); }
+    if (!this.met) { this.met = true; p.hud({ where: this.where, tap: () => this.tap(), best: this.best, run: this.race ? h.score : 0, falls: this.falls });
       // A go that was under way when the page went, as at a pause: it counts as far as it got.
       if (p.mark) { const [n, top] = p.mark; p.keep(); this.goes++; p.shot(n, undefined, this.rank(n, top)); this.best = Math.max(this.best, n); p.hud({ best: this.best }); }
     }
-    if (this.phase === 'over') { this.since += dt; if (this.since > .32) this.view = ease(this.view, 85, dt, 9); if (this.since > BACK) this.again(); } else this.view = ease(this.view, Math.max(85, h.top + 4), dt, 11);
-    const was = h.score, gems = h.gems; h.step(dt); if (this.phase === 'go') { this.note(dt); if (h.score > was) this.star(); else if (h.gems > gems) this.gem(); if (h.dead) this.finish(h.dead); else if (p.locked && p.now() > p.start) this.finish(''); } this.say();
+    if (this.phase === 'over') { this.since += dt; if (this.since > (this.race ? .12 : .32)) this.view = ease(this.view, this.low, dt, this.race ? 12 : 9); if (this.since > (this.race ? NEAR : BACK)) this.again(); } else this.look(dt);
+    const was = h.score, gems = h.gems; h.step(dt); if (this.phase === 'go') { this.note(dt); if (h.score > was) this.race ? this.passed() : this.star(); else if (h.gems > gems) this.gem(); if (h.dead) this.finish(h.dead); else if (p.locked && p.now() > p.start) this.finish(''); } this.say();
   }
+  /** Up with the ball, and not down again until it's back at the start. In a race it can fall a long way and land, so there the picture goes with it. */
+  private look(dt: number) { const h = this.hop; this.view = ease(this.view, Math.max(this.low, Math.min(h.top + 4, h.y + 204)), dt, 11); }
   private rank(n: number, top: number) { const a = n ? this.all[n - 1].star : 0, b = this.all[n].star; return Math.min(999999, n * 100 + Math.max(0, Math.min(99, Math.round((top - a) / (b - a) * 99)))); }
   private star() { const h = this.hop, p = this.p; this.got = { y: this.all[h.score - 1].star, t: 0, gem: false }; this.flash = 1; p.feel('star'); p.keep([h.score, Math.round(h.top)]); const more = h.score > this.best; if (more) { if (this.old && !this.beat) { this.beat = true; p.feel('good'); } this.best = h.score; p.at([h.score]); } p.hud({ run: h.score, add: 1, n: this.goes * 1000 + h.score, best: this.best, beat: this.beat }); }
+  /** Something passed in a race: a tray shuts under the ball, and that's where it starts again. */
+  private passed() {
+    const h = this.hop, p = this.p, when = Math.max(1, Math.min(9999, Math.round((p.now() - p.start) / 100))); this.got = { y: h.floor, t: 0, gem: false }; this.flash = 1; this.shut = 0; this.goes++; this.best = h.score; this.told = ''; p.feel(h.won ? 'win' : 'star'); if (h.won) { this.party(); this.tape.push(Math.round(h.y)); }
+    p.hud({ run: h.score, add: 1, n: this.goes, best: h.score }); p.at([h.score]); p.shot(when, this.path(''), h.won ? 900000 - when : h.score * 1000);
+  }
+  /** Paper in the four colours, at the top. */
+  private party() { if (this.p.calm) return; const r = chance(this.p.seed + 3); this.paper = Array.from({ length: 70 }, () => { const a = r() * 6.28, s = 120 + r() * 420; return [0, this.hop.floor + 10, Math.cos(a) * s, Math.abs(Math.sin(a)) * s + 80, -r() * .15, 3 + r() * 4, Math.floor(r() * 5), r() * 6.28]; }); }
   private gem() { const o = this.all[this.hop.gems]; this.got = { y: o.gem!, t: 0, gem: true }; this.p.feel('pick'); }
   /** `why` is empty when time's up: then the ball stays whole. */
   private finish(why: string) {
-    const h = this.hop, p = this.p; this.tape.push(Math.ceil(h.y)); const tape = this.tape.slice(-KEEP), v = tape.map((y, i) => i ? y - tape[i - 1] : y), back = (tape.length - 1) * EVERY / 1000 * h.rate, top0 = this.tape.length > KEEP ? Math.max(...this.tape.slice(0, -KEEP)) : 0; this.goes++; this.phase = 'over'; this.since = why ? 0 : -9; p.keep();
-    if (why) { this.burst(h.y, h.colour); p.feel(why === 'hit' ? 'break' : 'bad'); } const path: Path | undefined = v.length > 8 ? { dt: EVERY, p: { b: { f: 0, n: 1, v }, what: { f: 0, n: 4, v: [Math.round((h.T - back) * 1000), Math.round(top0), why ? 1 : 0, Math.round(h.rate * 100)] } } } : undefined;
-    p.shot(h.score, path, this.rank(h.score, h.top)); this.told = ''; p.hud({ n: this.goes * 1000 });
+    const h = this.hop, p = this.p; if (this.race) { if (!why) { this.again(); return; } this.goes++; this.falls++; this.phase = 'over'; this.since = 0; this.burst(h.y, h.colour); p.feel('break'); this.told = ''; p.hud({ falls: this.falls }); p.shot(0, undefined, 0); return; }
+    this.tape.push(Math.ceil(h.y)); const path = this.path(why); this.goes++; this.phase = 'over'; this.since = why ? 0 : -9; p.keep();
+    if (why) { this.burst(h.y, h.colour); p.feel(why === 'hit' ? 'break' : 'bad'); } p.shot(h.score, path, this.rank(h.score, h.top)); this.told = ''; p.hud({ n: this.goes * 1000 });
+  }
+  /** The last six seconds of this go, as numbers. */
+  private path(why: string): Path | undefined {
+    const h = this.hop, tape = this.tape.slice(-KEEP), v = tape.map((y, i) => i ? y - tape[i - 1] : y), back = (tape.length - 1) * EVERY / 1000 * h.rate, top0 = Math.max(this.from, this.tape.length > KEEP ? Math.max(...this.tape.slice(0, -KEEP)) : 0);
+    return v.length > 8 ? { dt: EVERY, p: { b: { f: 0, n: 1, v }, what: { f: 0, n: 4, v: [Math.round((h.T - back) * 1000), Math.round(top0), why ? 1 : 0, Math.round(h.rate * 100)] } } } : undefined;
   }
   private burst(y: number, colour: number) { if (this.p.calm) return; const r = chance(this.goes * 13 + 5); this.bits = Array.from({ length: 16 }, () => { const a = r() * 6.28, s = 90 + r() * 260; return [0, y, Math.cos(a) * s, Math.sin(a) * s + 120, 0, 2 + r() * 3.4, r() < .2 ? (colour + 1) % 4 : colour]; }); }
   private note(dt: number) { this.due -= dt * 1000; if (this.due > 0) return; this.due += EVERY; this.tape.push(Math.round(this.hop.y)); if (this.tape.length > 2000) this.tape.splice(0, 1000, Math.max(...this.tape.slice(0, 1000))); }
-  private say() { const s = (this.p.now() - this.p.start) / 1000; if (s < 0) return; const left = Math.max(0, Math.ceil(this.p.course.secs - s)), now = this.phase === 'go' ? this.beat ? 'now.beat' : this.hop.score < 2 && !this.goes ? 'now.match' : 'now.go' : this.goes ? 'now.again' : 'now.play', key = now + left; if (key !== this.told) { this.told = key; this.p.hud({ now, left }); } }
+  private say() { const s = (this.p.now() - this.p.start) / 1000; if (s < 0) return; const left = Math.max(0, Math.ceil(this.secs - s)), now = this.race ? this.wording() : this.phase === 'go' ? this.beat ? 'now.beat' : this.hop.score < 2 && !this.goes ? 'now.match' : 'now.go' : this.goes ? 'now.again' : 'now.play', key = now + left; if (key !== this.told) { this.told = key; this.p.hud({ now, left }); } }
+
+  private wording() { const h = this.hop, rest = h.y === h.floor; return h.won ? 'now.top' : this.phase !== 'go' ? this.falls && this.goes ? 'now.back' : 'now.play' : h.score && rest ? 'now.safe' : h.score < 2 ? 'now.match' : 'now.go'; }
 
   // --- the best go again: its last six seconds ---
-  watch(path: Path) { super.watch(path); this.what = [...this.reel!.at('what', 0)!]; this.s = -.3; this.broke = false; const h = this.hop = this.fresh(); h.rate = this.what[3] / 100; h.T = this.what[0] / 1000; h.top = this.what[1]; h.reach(); this.bits = []; this.phase = 'go'; h.y = this.reel!.at('b', 0)![0]; h.top = Math.max(h.top, h.y); this.view = Math.max(85, h.top); }
+  watch(path: Path) { super.watch(path); this.what = [...this.reel!.at('what', 0)!]; this.s = -.3; this.broke = false; const h = this.hop = this.fresh(); h.rate = this.what[3] / 100; h.T = this.what[0] / 1000; h.top = this.what[1]; h.reach(); this.bits = []; this.phase = 'go'; h.y = this.reel!.at('b', 0)![0]; h.top = Math.max(h.top, h.y); this.view = Math.max(this.low, h.top); }
   private replay(dt: number) {
-    const r = this.reel!, h = this.hop; this.s += dt; const ms = Math.max(0, Math.min(r.ms, this.s * 1000)), y = r.at('b', ms)![0]; h.T = this.what[0] / 1000 + ms / 1000 * h.rate; if (!this.broke) { h.v = (y - h.y) / dt; h.y = y; if (y > h.top) { h.top = y; const was = h.score, g = h.gems; h.reach(); if (h.score > was) { this.got = { y: this.all[h.score - 1].star, t: 0, gem: false }; this.flash = 1; } else if (h.gems > g) this.got = { y: this.all[h.gems].gem!, t: 0, gem: true }; } } if (this.what[2] && !this.broke && this.s * 1000 >= r.ms) { this.broke = true; h.dead = 'hit'; this.burst(y, h.colour); this.p.feel('break'); } this.view = ease(this.view, Math.max(85, h.top + 4), dt, 11);
+    const r = this.reel!, h = this.hop; this.s += dt; const ms = Math.max(0, Math.min(r.ms, this.s * 1000)), y = r.at('b', ms)![0]; h.T = this.what[0] / 1000 + ms / 1000 * h.rate; if (!this.broke) { h.v = (y - h.y) / dt; h.y = y; if (y > h.top) { h.top = y; const was = h.score, g = h.gems; h.reach(); if (h.score > was) { this.got = { y: this.race ? h.floor : this.all[h.score - 1].star, t: 0, gem: false }; this.flash = 1; this.shut = 0; if (h.won) { this.party(); this.p.feel('win'); } } else if (h.gems > g) this.got = { y: this.all[h.gems].gem!, t: 0, gem: true }; } } if (this.what[2] && !this.broke && this.s * 1000 >= r.ms) { this.broke = true; h.dead = 'hit'; this.burst(y, h.colour); this.p.feel('break'); } this.look(dt);
   }
 
   // --- the picture ---
   private fit() { const r = this.room, s = Math.min(r.w / ACROSS, (r.h + 16) / TALL); return { s, cx: r.x + r.w / 2, cy: r.y + r.h + 10 - (TALL - 262) * s }; }
   private at(y: number) { const { s, cy } = this.fit(); return cy - (y - this.view) * s; }
   /** Where the line of somebody's best is on the screen, for their face. */
-  where = (score: number) => { const o = score > 0 ? this.all[score - 1] ?? this.p.course.build(this.p.seed, score)[score - 1] : null, r = this.room; if (!o || this.reel) return null; const y = this.at(o.star + 26); return y < r.y + 20 || y > r.y + r.h - 30 ? null : y; };
+  where = (score: number) => { const o = score > 0 ? this.all[score - 1] ?? this.p.course.build(this.p.seed, score)[score - 1] : null, r = this.room; if (!o || this.reel || this.race) return null; const y = this.at(o.star + 26); return y < r.y + 20 || y > r.y + r.h - 30 ? null : y; };
   draw(pen: Pen) {
     const { w, h, p, hop, room: r } = this, l = LOOK[p.dark ? 'dark' : 'light'], { s, cx } = this.fit(), d = p.dark ? 'd' : 'l'; this.sky(pen, l, d);
     const lo = this.view - (h - this.at(this.view)) / s, hi = this.view + this.at(this.view) / s; if (lo < 30) pen.put(cx, this.at(-BALL), s, s, 0, () => pen.still('stand' + d, () => this.stand(pen, l)));
     // the lines of the others' best, and my own
-    const line = (n: number, c: string, a: number, k: number) => { const o = this.all[n - 1]; if (!o) return; const y = this.at(o.star + 26); if (y < 0 || y > h) return; for (let x = r.x + 14; x < r.x + r.w - 14; x += 13) pen.line(x, y, x + 6, y, k, c, a); }; if (!this.reel) { for (const n of new Set(p.others.map(o => o.at[0]))) if (n) line(n, l.line, .5, 1.3); if (this.best && this.phase !== 'go' || this.best > hop.score) line(this.best, l.gold[1], .9, 2); }
-    for (const o of this.all) { if (o.y - o.half > hi + 20) break; if (o.star + 60 < lo) continue; pen.put(cx, this.at(o.y), s, s, 0, () => this.part(pen, l, d, o)); const done = o.i < hop.score; if (!done) { const q = 1 + (p.calm ? 0 : Math.sin(this.t * 3 + o.i) * .07); pen.put(cx, this.at(o.star), s * q, s * q, p.calm ? 0 : this.t * 22, () => pen.still('star' + d, () => this.gold(pen, l))); } if (o.gem !== null && o.i > hop.gems) pen.put(cx, this.at(o.gem), s, s, p.calm ? 0 : this.t * 70, () => pen.still('gem' + d, () => this.jewel(pen, l))); }
+    const line = (n: number, c: string, a: number, k: number) => { const o = this.all[n - 1]; if (!o) return; const y = this.at(o.star + 26); if (y < 0 || y > h) return; for (let x = r.x + 14; x < r.x + r.w - 14; x += 13) pen.line(x, y, x + 6, y, k, c, a); }; if (!this.reel && !this.race) { for (const n of new Set(p.others.map(o => o.at[0]))) if (n) line(n, l.line, .5, 1.3); if (this.best && this.phase !== 'go' || this.best > hop.score) line(this.best, l.gold[1], .9, 2); }
+    for (const o of this.all) { if (o.y - o.half > hi + 20 || this.race && o.i >= this.race) break; if (o.star + 60 < lo) continue; pen.put(cx, this.at(o.y), s, s, 0, () => this.part(pen, l, d, o)); const done = o.i < hop.score; if (this.race) { const Y = this.at(o.safe - BALL), last = o.i === this.race - 1; pen.put(cx, Y, s, s, 0, () => { if (last) this.garland(pen, l, d); this.tray(pen, l, d, done ? o.i === hop.score - 1 ? Math.min(1, this.shut / .22) : 1 : 0, last); }); } else if (!done) { const q = 1 + (p.calm ? 0 : Math.sin(this.t * 3 + o.i) * .07); pen.put(cx, this.at(o.star), s * q, s * q, p.calm ? 0 : this.t * 22, () => pen.still('star' + d, () => this.gold(pen, l))); } if (o.gem !== null && o.i > hop.gems) pen.put(cx, this.at(o.gem), s, s, p.calm ? 0 : this.t * 70, () => pen.still('gem' + d, () => this.jewel(pen, l))); }
     if (this.got.t < .5) { const q = this.got.t / .5, y = this.at(this.got.y); pen.ring(cx, y, (12 + q * 34) * s, 3 * (1 - q) * s, this.got.gem ? l.four[hop.colour] : l.gold[1], 1 - q); if (!this.got.gem && !p.calm) for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28 + .3, e = (14 + q * 34) * s; pen.disc(cx + Math.cos(a) * e, y + Math.sin(a) * e, 2.4 * (1 - q) * s, l.gold[0], 1 - q); } }
     if (!hop.dead) {
       const y = this.at(hop.y); this.tail.unshift(y); this.tail.length = Math.min(this.tail.length, 9); if (this.phase === 'go' && !p.calm) for (let i = this.tail.length - 1; i > 0; i--) pen.disc(cx, this.tail[i] + 0, BALL * s * (1 - i / 10), l.four[hop.colour], .2 * (1 - i / 9)); const f = Math.max(-1, Math.min(1, hop.v / 500)), q = p.calm ? 0 : Math.abs(f) * .1 - this.squash * .07; if (p.dark) pen.soft(cx, y, BALL * 2.6 * s, BALL * 2.6 * s, l.four[hop.colour], .5); pen.put(cx, y, s * (1 - q), s * (1 + q), 0, () => pen.still('ball' + hop.colour + d, () => this.ball(pen, l, hop.colour)));
       if (this.phase === 'wait' && !p.locked && !p.done && !this.reel) { const t = (this.t * .8) % 1; for (let i = 0; i < 3; i++) { const Y = y - (22 + i * 12 + t * 8) * s; pen.trail([cx - 9 * s, Y + 6 * s, cx, Y, cx + 9 * s, Y + 6 * s], 2.6 * s, l.line, Math.max(0, Math.sin((t - i * .18) * Math.PI)) * .95); } }
     }
+    for (const b of this.paper) if (b[4] > 0 && b[4] < 3.2) pen.put(cx + b[0] * s, this.at(b[1]), s, s, b[7] * 57 + b[4] * 200, () => pen.rect(-b[5] / 2, -b[5] / 3, b[5], b[5] * .66 * Math.abs(Math.cos(b[7] + b[4] * 6)) + .5, b[6] > 3 ? l.gold[1] : l.four[b[6]], Math.min(1, (3.2 - b[4]) * 1.5)));
     for (const b of this.bits) if (b[4] < 1) pen.disc(cx + b[0] * s, this.at(b[1]), b[5] * s * (1 - b[4] * .6), l.four[b[6]], 1 - b[4] * b[4]);
     pen.fade(0, 0, w, r.y + 14, [p.look.bg + 'F2', p.look.bg + 'C0', p.look.bg + '00'], { at: [0, .6, 1] }); const b = Math.max(24, h - r.y - r.h); pen.fade(0, h - b, w, b, [p.look.bg + '00', p.look.bg + (p.dark ? 'B0' : '80')]);
   }
@@ -100,6 +123,19 @@ export class Rings extends World {
   /** Eight points: two squares, one turned. */
   private gold(pen: Pen, l: L) { const two = (r: number, c: string, a = 1) => { for (const t of [0, 45]) pen.put(0, 0, 1, 1, t, () => pen.poly([0, -r, r, 0, 0, r, -r, 0], c, a)); }; pen.soft(0, 0, 26, 26, l.gold[1], l.glow ? .5 : .3); two(15, l.gold[2]); two(13, l.gold[1]); two(9, l.gold[0]); pen.soft(-3, -4, 6, 5, l.shine, .7); }
   private jewel(pen: Pen, l: L) { const P = Array.from({ length: 8 }, (_, i) => { const a = (i + .5) / 8 * 6.2832; return [Math.cos(a) * 11.5, Math.sin(a) * 11.5]; }); pen.soft(0, 0, 22, 22, l.shine, l.glow ? .35 : .5); pen.poly(P.map(([x, y]) => [x * 1.14, y * 1.14]).flat(), l.brass[1]); for (let k = 0; k < 4; k++) pen.poly([0, 0, ...P[(k * 2 + 7) % 8], ...P[k * 2], ...P[k * 2 + 1]], l.four[k]); pen.poly(P.map(([x, y]) => [x * .45, y * .45]).flat(), l.shine, .55); }
+  /** A safe place in a race: two halves of a brass tray, hanging open until the ball has gone by, and then shut under it, with a lamp lit at each end. `q`: how far shut. 0, 0 is where the ball touches it. */
+  private tray(pen: Pen, l: L, d: string, q: number, gold: boolean) {
+    const e = q * q * (3 - 2 * q), lit = q > .5; for (const x of [-1, 1]) {
+      pen.put(x * (TRAY + 13), 0, x, 1, 0, () => pen.still(`lamp${lit ? 1 : 0}${d}`, () => this.lamp(pen, l, lit))); pen.put(x * TRAY, 2, x, 1, (e - 1) * 68 * x, () => pen.still(`half${gold ? 1 : 0}${d}`, () => { const g = gold ? l.gold : l.brass; pen.line(0, 1.5, -TRAY, 1.5, 5, l.shade, .25); pen.line(0, 0, -TRAY + 1, 0, 4.4, g[2]); pen.line(0, -.5, -TRAY + 1, -.5, 3, g[1]); pen.line(-2, -1.2, -TRAY + 3, -1.2, 1, g[0]); pen.disc(0, 0, 3.2, g[1]); pen.disc(0, 0, 1.4, g[2]); }));
+    }
+  }
+  /** A small lantern at the end of the tray, on a hook. */
+  private lamp(pen: Pen, l: L, lit: boolean) { if (lit) { pen.soft(0, 7, 30, 30, l.lit, l.glow ? .55 : .4); } pen.line(-10, 0, 0, 0, 2.4, l.brass[2]); pen.line(0, 0, 0, 3, 1.4, l.brass[1]); pen.poly([-4, 5, 4, 5, 2, 2, -2, 2], l.brass[1]); pen.poly([-4.4, 5, 4.4, 5, 3.4, 14, -3.4, 14], lit ? l.lamp[0] : l.lamp[1]); if (lit) pen.soft(0, 9.5, 3.4, 4.4, l.shine, .9); for (const x of [-4.4, 4.4]) pen.line(x, 5, x * .78, 14, 1, l.brass[2]); pen.rect(-4, 14, 8, 1.8, l.brass[1]); }
+  /** Over the last one: the top, with flags in the four colours and a star in the middle. */
+  private garland(pen: Pen, l: L, d: string) {
+    pen.still('garland' + d, () => { const y = (x: number) => -92 + 30 * (1 - Math.abs(Math.abs(x) - 75) / 75) ** 1 * .55 + (x / 150) ** 2 * -6, o: number[] = []; for (let x = -150; x <= 150; x += 6) o.push(x, y(x)); pen.trail(o, 1.6, l.brass[1], .95); for (let i = 0; i < 10; i++) { const x = -135 + i * 30, Y = y(x) + 1; pen.poly([x - 9, Y, x + 9, Y, x, Y + 19], l.shade, .18); pen.poly([x - 9, Y - 1, x + 9, Y - 1, x, Y + 17], l.four[i % 4]); } });
+    const k = 1.5 + (this.p.calm ? 0 : Math.sin(this.t * 2.4) * .06); pen.put(0, -66, k, k, this.p.calm ? 0 : this.t * 16, () => pen.still('star' + d, () => this.gold(pen, l)));
+  }
   /** A brass lamp-stand on the roof. The ball rests in it. */
   private stand(pen: Pen, l: L) { const g = l.brass; pen.polyFade([-15, 2, 15, 2, 9, 9, -9, 9], g, { side: true }); pen.rect(-3, 9, 6, 60, g[1]); pen.rect(-3, 9, 2, 60, g[0]); pen.oval(0, 24, 7, 4, g[1]); pen.oval(0, 23, 5, 2, g[0]); pen.hoop(0, 2, 15, 3.4, 2.2, g[0]); pen.oval(0, 70, 22, 6, g[2]); pen.oval(0, 67, 18, 5, g[1]); }
   /** From the roofs up: dusk, then night, then only stars. */

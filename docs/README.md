@@ -10,6 +10,8 @@ Each task file stands on its own. Whoever does it reads two short shared pages (
 
 The Expo access key from task 02 is saved in the cloud environment called **Layali**. **Start every new chat for this project with Layali chosen in the environment menu**: then the app's packages are ready, and it can be sent to your Expo Go.
 
+**Trying it yourself:** [every game, with what to try and what should happen](TEST.md). You only need your own phone.
+
 ## The tasks
 
 | # | Task | Needs | State |

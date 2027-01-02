@@ -43,6 +43,14 @@ One thumb, one ball, one more go. Tap to keep a ball going up through turning ri
 - Bonuses: roofs, clouds, the moon and a planet as you climb, three new sounds, sparks when the ball breaks.
 - Drawing takes 0.4 ms a picture, and under 2 ms slowed four times.
 
+## Two ways to play (2 January 2027, asked for by the owner)
+- **Endless** is what there was, and is still what you get if nobody changes it. **Race** is a set number of obstacles, 8, 12 or 16, and the first to the top wins.
+- **Each obstacle passed is kept.** Past it there's a small tray with a lamp: the ball rests there, and a fall goes back to that tray with the colour it had. There's no other punishment. The clock runs on, which is enough.
+- **Time:** 2, 3 and 4 minutes, so that about nine beginners in ten reach the top in time: made-up people took 37 (usual) to 89 seconds (slow) for 8, and 76 to 212 for 16. Someone good needs about half a minute for 8.
+- **Points:** whoever reaches the top always has more than anybody who didn't, and quicker is more, to the tenth of a second. Who didn't is counted by how far they came.
+- **The others** are on a rail up the side, each at the height they've reached (`Rail.tsx`). A moment at the top, with paper in the air, before the scores.
+- **In the code:** `hop.race` is how many, `hop.floor` the tray. In a race an entry in the list is the tenths of a second when an obstacle was passed, or 0 for a fall. `course.way(cfg)` says which way is played, and `ways` in `index.tsx` has the pictures of how to play it.
+
 ## Notes from earlier tasks
 - From 02 (1 January 2027): fill in `src/rules/games/bounce.js`. Take `soon: true` out when it works: until then the room can't start it and the shelf doesn't show it.
 - From 19 (1 January 2027): `course.done` can end a game early (the ball falls). `p.at([height])` shows the others how high someone is.

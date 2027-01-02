@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { begun, fromFile, lacks, picIds, playable, toFile, unready } from '../rules/quizfile.js';
+import { asLines, begun, fromFile, fromLines, lacks, otherOf, texts, picIds, playable, toFile, twice, unready } from '../rules/quizfile.js';
 import { uid } from '../rules/util.js';
 import { pics } from './pics';
 import { store as own } from './store';
@@ -7,13 +7,13 @@ import { store as own } from './store';
 // The quizzes on this phone: the one being written here (`myquiz`, `myvotes`), and the one somebody sent for the night (`fquiz`, `fvotes`).
 // `fun` is for the votes, which are kept apart: a family may have both on the same night.
 /** A question as it's being written. `i` only tells them apart; `o[0]` is the right answer; `a` is the number, or 0 for true and 1 for false. */
-export type Q = { i: string; q: string; o: string[]; k?: 'tf' | 'num' | 'vote'; a?: string | number; who?: 1; p?: string; pk?: string; blur?: 1; x2?: 1; note?: string };
-export type Draft = { name: string; t: number; list: Q[]; /** When the family played it. */ played?: number };
+export type Q = { i: string; q: string; o: string[]; k?: 'tf' | 'num' | 'vote'; a?: string | number; who?: 1; p?: string; pk?: string; blur?: 1; x2?: 1; note?: string; };
+export type Draft = { name: string; t: number; list: Q[]; /** It's being written in both languages: `tr` is each text in the other one, `out` every line that was ever given to be translated, and `gave` the last ones. */ two?: 1; tr?: Record<string, string>; out?: string[]; gave?: string[]; /** When the family played it. */ played?: number };
 /** A finished one: cleaned, and ready to be played. */
 export type Quiz = { name: string; secs: number; t: number; list: { q: string; p?: string; [k: string]: unknown }[]; by?: string | null };
 type Store = { get<T>(k: string): T | null; set(k: string, v: unknown): void };
 const mine = (fun: boolean) => fun ? 'myvotes' : 'myquiz', sent = (fun: boolean) => fun ? 'fvotes' : 'fquiz', MOST = 40;
-export { begun, lacks, MOST, unready };
+export { asLines, begun, fromLines, lacks, MOST, otherOf, texts, twice, unready };
 
 export const blank = (fun: boolean): Q => ({ i: uid(), q: '', o: ['', '', '', ''], ...(fun ? { k: 'vote', who: 1 } : {}) });
 export const fresh = (fun: boolean, name = ''): Draft => ({ name, t: 0, list: [blank(fun)] });

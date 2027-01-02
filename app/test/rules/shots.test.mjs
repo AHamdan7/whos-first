@@ -50,3 +50,19 @@ test('a recorded shot comes back as it was, and ten tumbling pins fit', () => {
   for (let i = 0; i < 6 * 120; i++) { const t = i / 120; r.tick(1 / 120, () => { real.push(at(t)); return at(t); }); } const p = r.end(), size = JSON.stringify(p).length; assert.ok(p && size < 24000, `${size} letters`); assert.ok(isPath(JSON.parse(JSON.stringify(p))));
   const reel = new Reel(p); assert.ok(reel.ms > 4000); real.forEach((q, i) => { for (const k in q) { const g = reel.at(k, i * DT); q[k].forEach((v, j) => assert.ok(Math.abs(g[j] - v) <= 1, `${k} at ${i}: ${g[j]} and ${v}`)); } });
 });
+test('a race of Bounce in a room: the quickest wins with fifty points, whoever didn’t get there has some, and pretend players race too', () => {
+  const race = { mode: 'race', race: 8 }, { room } = setup(4, 'bounce', race), t = room.tok; for (const [p, a] of [['p0', { end: 100000 - 700, n: 12, best: 900000 - 700 }], ['p1', { end: 100000 - 702, n: 9, best: 900000 - 702 }], ['p2', { end: 5, n: 20, best: 5000, cut: 1 }]]) assert.ok(room.act(p, t, a), p); assert.ok(!room.act('p3', t, { sc: 100001, n: 3 })); room.act('p3', t, { end: 0, n: 3, best: 0 }); assert.equal(room.G.best.id, 'p0'); room.advance(); room.finishGame(); const g = room.night.at(-1); assert.deepEqual(g.win, ['p0']); assert.equal(g.gain.p0, 50); assert.ok(g.gain.p1 >= 49 && g.gain.p2 > 10 && g.gain.p2 < g.gain.p1); assert.ok(!g.gain.p3);
+  for (let s = 1; s < 5; s++) { const { room, pass } = setup(4, 'bounce', race, s); let top = false; for (let n = 0; n < 900 && room.step === 'play'; n++) { pass(250); for (const b of ['p1', 'p2', 'p3']) { const a = room.step === 'play' && room.logic.bot(room.G, b, room.env); if (a) { assert.ok(room.act(b, room.tok, a), JSON.stringify(a)); top ||= a.end > 90000; } } } assert.ok(top, 'somebody got to the top'); assert.ok(Object.keys(room.night.at(-1)?.gain ?? room.G?.sum ?? {}).length); }
+});
+
+test('after a pause, or a phone that slept, every phone is told the right time at once, and not at the next tick', () => {
+  for (const id of ['archery', 'hoops', 'bounce', 'golf']) for (const how of ['pause', 'sleep', 'carry', 'load']) {
+    const { c, room, pass } = setup(3, id), left = r => { const g = r.pub().g; return g.start + g.secs * 1000 - c.t; }; pass(20000); const was = left(room); let now = room;
+    if (how === 'pause') { room.pause(); c.t += 90000; room.pause(); } else if (how === 'sleep') { c.t += 90000; room.slept(90000); } else if (how === 'carry') { const p = room.parts(); c.t += 90000; now = Room.carry(p, 'p1', { now: () => c.t, rnd: rng(2) }, { ms: 90000 }); } else { const d = room.dump(); c.t += 90000; now = Room.load(d, { now: () => c.t, rnd: rng(2) }); }
+    assert.ok(Math.abs(left(now) - was) < 400, `${id}, ${how}: ${left(now)} for ${was}`);
+  }
+});
+test('a race of Bounce with a phone that has an older copy of the app: its stars don’t win it', () => {
+  const { room } = setup(3, 'bounce', { mode: 'race', race: 8 }), t = room.tok; assert.ok(room.act('p0', t, { end: 100000 - 700, n: 9, best: 900000 - 700 })); assert.ok(room.act('p1', t, { sc: 14, n: 1 })); assert.equal(room.G.p.p1.sc, 7); assert.ok(room.act('p1', t, { end: 14, n: 2, best: 14 })); room.act('p2', t, { end: 3, n: 2, best: 3000, cut: 1 });
+  for (let i = 0; i < 9 && room.phase === 'game'; i++) room.advance(); const s = Object.fromEntries(room.night.at(-1).list?.map?.(x => [x.id, x.s]) ?? room.players.map(p => [p.id, p.pts])); assert.ok(s.p0 > s.p1 && s.p1 > s.p2, JSON.stringify(s));
+});

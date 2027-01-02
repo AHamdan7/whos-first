@@ -33,6 +33,9 @@ A relative opens a link, writes a quiz or a set of votes on their phone or compu
 - **Tested** on simulated phones: `test/rules/writer.test.mjs`, `test/ui/back.test.mjs`, `npm run sim -- writer-web` (15 questions and 6 pictures, closed half way, played by 6), `npm run shots -- writer` and `bring`. Not on a real phone: the photo picker, WhatsApp and the share sheet.
 - **Different from the plan:** the extras are four small buttons under the answers, not hidden under "More".
 
+**In both languages (2 January 2027).** A switch under the question. Each text can be written in the other language by hand, or all of it at once: copy the numbered lines, have them translated, paste what comes back. Each line finds its place by its number, in any order, with Arabic numerals too. The app sends nothing anywhere. Whatever isn't translated shows as it was written.
+- In the draft: `two`, `tr` (each text and its other language), `out` (every line that was ever copied: its place there is its number for good, so an answer to an older copy still fits) and `gave` (the last ones copied). `tr` goes by the text itself, so a changed answer lets go of its old translation. To be played they become one text, "English · عربي", as before: the file, the link and the screens didn't change. Which half is which goes by how much of it is Arabic (`apart` and `halves` in `util.js`), so an English question may have an Arabic word in it.
+
 ## Notes from earlier tasks
 - From 02 (1 January 2027): `pack`, `unpack` and `picIds` are in `src/rules/quizfile.js`, squeezed by fflate. Tested: links open both ways between version 1 and 2. `toFile` and `fromFile` were not brought.
 - From 07 (1 January 2027): Quiz pictures: `pickPhoto('photos')`, then shrink. Don't import `expo-image-picker` anywhere but `src/net/photo.ts`; the website doesn't need it.

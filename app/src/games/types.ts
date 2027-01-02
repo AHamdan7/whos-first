@@ -17,7 +17,7 @@ export type Book = Record<'name' | 'line' | 'how1' | 'how2' | 'how3', Phrase> & 
 export type Game = {
   id: string; group: Group; words: { en: Book; ar: Book };
   /** The picture on the shelf, drawn in the person's own lounge: 300 by 200. */ art: ComponentType;
-  /** Up to three small moving pictures, each with a line of eight words or fewer (`how1` to `how3`). */ how: ComponentType[];
+  /** Up to three small moving pictures, each with a line of eight words or fewer (`how1` to `how3`). */ how: ComponentType[]; /** The same for another way to play it, by the name the rules give that way. Its words end in that name: `how3.race`, `line.race`. */ ways?: Record<string, ComponentType[]>;
   /** The settings it starts with, and up to four rows to change them. Kept on the master's phone. */ cfg?: Cfg; Options?: ComponentType<{ cfg: Cfg; set(c: Cfg): void }>;
   /** Something to do beforehand, shown in the lobby and the results: adding a baby photo. */ Lobby?: ComponentType;
   /** Something to look at afterwards, under the results: the drawings. */ After?: ComponentType;

@@ -1,15 +1,17 @@
 import { useEffect } from 'react';
 import { Platform, View } from 'react-native';
 import Svg from 'react-native-svg';
-import { course } from '../../rules/courses/bounce.js';
+import { clock, course } from '../../rules/courses/bounce.js';
 import { sport, type Under } from '../../stage/Sport';
-import { useTheme } from '../../ui';
+import { Say, space, useTheme } from '../../ui';
 import { useT } from '../../words';
 import { Circle, Cloth, G, M, Path } from '../art';
 import { Bit, Pic, Tap, Txt } from '../how';
 import { Tally } from '../tally';
 import type { Game } from '../types';
+import { Choice } from '../Options';
 import { Faces } from './Faces';
+import { Rail } from './Rail';
 import * as words from './words';
 
 const quarter = (r: number, k: number, gap = 9) => { const at = (d: number) => { const a = d / 180 * Math.PI; return `${(Math.cos(a) * r).toFixed(2)} ${(Math.sin(a) * r).toFixed(2)}`; }; return `M${at(k * 90 + gap)} A${r} ${r} 0 0 1 ${at(k * 90 + 90 - gap)}`; };
@@ -26,9 +28,22 @@ const Best = () => <Pic>{[[28, 16, 4], [60, 44, 12], [92, 28, 7]].map(([x, h, n]
 
 /** The board, and the faces of the others at the height of their best. On a computer the space bar is a tap. */
 const Score: Under = ({ hud, g, S, me }) => {
-  const { t } = useT(words), left = (hud.left ?? course.secs) as number, run = (hud.run ?? 0) as number, best = (hud.best ?? 0) as number, tap = hud.tap as (() => void) | undefined;
+  const { t } = useT(words), left = (hud.left ?? g.secs) as number, run = (hud.run ?? 0) as number, best = (hud.best ?? 0) as number, tap = hud.tap as (() => void) | undefined;
   useEffect(() => { if (Platform.OS !== 'web' || !tap) return; const on = (e: KeyboardEvent) => { if (e.code !== 'Space' && e.code !== 'ArrowUp' || e.repeat || e.target !== document.body && e.target !== null && !(e.target as HTMLElement).matches('[data-testid="scene"], body')) return; e.preventDefault(); tap(); }; addEventListener('keydown', on); return () => removeEventListener('keydown', on); }, [tap]);
   const of = S.players.flatMap(p => p.id !== me && g.p[p.id]?.at?.[0] && !g.sit.includes(p.id) ? [{ id: p.id, face: p, best: g.p[p.id].at[0] as number }] : []);
+  const race = g.cfg.race as number | undefined; if (race) {
+    const falls = (hud.falls ?? 0) as number, all = S.players.filter(p => !g.sit.includes(p.id) && (p.id === me || g.p[p.id])).map(p => ({ id: p.id, face: p, me: p.id === me, n: p.id === me ? run : g.p[p.id].done && !g.p[p.id].cut ? race : Math.min(race, g.p[p.id].at?.[0] ?? g.p[p.id].sc) }));
+    return <View style={{ zIndex: 2 }}><Tally secs={t('secs')} row={t('falls')} label={t('score.race', { n: run, of: race, falls, left })} left={left} total={run} of={race} side={falls} add={hud.add} n={hud.n} /><Rail of={all} race={race} high={hud.high} label={t('rail')} /></View>;
+  }
   return <View style={{ zIndex: 2 }}><Tally secs={t('secs')} row={t('top')} label={t('score', { n: run, left, best })} left={left} total={run} best={best} add={hud.add} n={hud.n} /><Faces of={of} where={hud.where} /></View>;
 };
-export const bounce: Game = { id: 'bounce', group: 'sports', clock: true, words, art: Art, how: [Hops, Ring, Best], load: sport(course, m => m.Rings, { words, Over: Score, sounds: ['hop', 'star', 'break', 'pick', 'good'], best: (v, t) => t('best', { n: Math.floor(v / 100) }) }), keep: g => String(g.round), due: () => false };
+/** Endless, or a race and how long it is. */
+const Options: NonNullable<Game['Options']> = ({ cfg, set }) => { const { t } = useT(words), race = cfg.mode === 'race'; return (
+  <View style={{ gap: space.near }}>
+    <Choice label={t('mode')} of={(['endless', 'race'] as const).map(k => ({ k, label: t(k) }))} at={race ? 'race' : 'endless'} onPick={mode => set({ ...cfg, mode })} /><Say tone="mut" style={{ marginTop: -space.small }}>{t(race ? 'race.b' : 'endless.b')}</Say>
+    {race && <Choice label={t('long')} of={[8, 12, 16].map(n => ({ k: n, label: String(n) }))} at={cfg.race} onPick={race => set({ ...cfg, race })} />}
+  </View>
+); };
+/** In a race: a tray shuts under the ball, and that's where it comes back to. */
+const Safe = () => <Pic>{[62, 30].map((y, i) => <Bit key={i} x={60} y={y} w={40} h={5} r={2.5} c="line" go={[{ at: 0, opacity: .5 }, { at: i ? .78 : .2, opacity: .5 }, { at: i ? .8 : .22, opacity: 1 }, { at: 1, opacity: 1 }]} />)}<B y={76} go={[{ at: 0 }, { at: .1, y: -14 }, { at: .18, y: -32 }, { at: .24, y: -24 }, { at: .36, y: -24 }, { at: .44, y: -40, opacity: 1 }, { at: .46, y: -42, opacity: 0, scale: 1.8 }, { at: .47, y: -24, opacity: 0, scale: .4 }, { at: .54, y: -24, opacity: 1, scale: 1 }, { at: .64, y: -24 }, { at: .74, y: -62 }, { at: .8, y: -56 }, { at: 1, y: -56 }]} /></Pic>;
+export const bounce: Game = { id: 'bounce', group: 'sports', clock: true, words, art: Art, how: [Hops, Ring, Best], ways: { race: [Hops, Ring, Safe] }, cfg: { mode: 'endless', race: 12 }, Options, load: sport(course, m => m.Rings, { words, Over: Score, sounds: ['hop', 'star', 'break', 'pick', 'good', 'win'], best: (v, t, g) => !g.cfg.race ? t('best', { n: Math.floor(v / 100) }) : v > 800000 ? t('best.time', { time: clock(900000 - v) }) : t('best.race', { n: Math.floor(v / 1000), of: g.cfg.race }), linger: { ms: 2600, now: 'now.top' }, tell: (g, mine) => g.cfg.race ? `now.${g.best.v > 800000 ? 'best' : 'far'}${mine ? '.me' : ''}.race` : undefined }), keep: g => String(g.round), due: () => false };

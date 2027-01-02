@@ -31,8 +31,13 @@ export const SHELF: Game[] = [cards, family, sketch, charades, forehead, letters
 const by = new Map(SHELF.map(g => [g.id, g]));
 export const gameOf = (id?: string) => by.get(id ?? '');
 type Facts = { min: number; max: number; mins: number; cap: number };
-/** How many can play and how long it takes. The votes run on the family quiz's rules. */
-export const factsOf = (id: string): Facts => { const r = (GAMES as Record<string, any>)[id === 'votes' ? 'family' : id]; return { min: r.min ?? 1, max: r.max ?? 15, mins: id === 'votes' ? 6 : r.mins ?? 5, cap: id === 'votes' ? 0 : r.cap }; };
+/** A name for the way a game is set to be played, if it has several. */
+export const wayOf = (id: string, cfg: any): string | undefined => (GAMES as Record<string, any>)[id]?.way?.(cfg ?? {});
+/** How many can play and how long it takes: give how many are here and the settings, and it's about those. The votes run on the family quiz's rules. */
+export const factsOf = (id: string, n = 0, cfg?: any): Facts => {
+  const r = (GAMES as Record<string, any>)[id === 'votes' ? 'family' : id], usual = by.get(id)?.cfg?.rounds, mins = id === 'votes' ? 6 : n && r.long ? r.long(n, cfg) : Math.max(1, Math.round((r.mins ?? 5) * (usual && cfg?.rounds ? cfg.rounds / usual : 1)));
+  return { min: r.min ?? 1, max: r.max ?? 15, mins, cap: id === 'votes' ? 0 : r.cap };
+};
 export const nameOf = (S: RoomState) => S.g?.fun ? 'votes' : S.g?.id ?? '';
 export const hearts = (S: RoomState, id: string) => S.players.filter(p => S.wish[p.id] === id);
 

@@ -62,6 +62,7 @@ Games run over, so each of these fills about two thirds of its time. Tell Claude
 | **They need longer** | Menu → Give everyone 30 more seconds. For the whole night: Menu → How long people get → Relaxed |
 | **This game isn't working** | Menu → End this game. Points so far are kept |
 | **Someone's stuck** | They close the page and tap the link again. Their seat and points are still there |
+| **A name is wrong** | Tap their face → Change their name. It changes on their phone too |
 | **They can't find the link** | Read them the six digits. They open the page and tap Join a game |
 | **Someone came late** | They tap the same link. They can join most games halfway |
 | **Your phone died** | Do nothing. After a few seconds somebody else's phone carries on. Tap the link again and you can take the room back |

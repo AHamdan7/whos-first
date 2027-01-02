@@ -15,6 +15,11 @@ export function useDraft(fun: boolean) {
     name: (name: string) => keep({ name }), carryOn: () => keep({}),
     /** Changes one question, wherever the page has gone since. */
     edit: (i: string, more: Partial<Q>) => keep({ list: now.current.list.map(q => q.i === i ? { ...q, ...more } : q) }),
+    /** In both languages, or not. What was written in the second one is kept either way. */
+    both: (on: boolean) => keep({ two: on ? 1 : undefined }),
+    /** These lines were given to be translated: each has a number that stays its own. Nothing of the quiz changes by it. Gives back every line so far. */
+    give(gave: string[]) { const was = now.current.out ?? [], out = was.length > 400 ? gave : [...was, ...gave.filter(x => !was.includes(x))], x = { ...now.current, out, gave }; put(x); setSafe(keepDraft(fun, x)); return out; },
+    same: (tr: Record<string, string>) => keep({ tr: { ...now.current.tr, ...tr } }),
     add() { const l = now.current.list, last = l.length - 1; if (l.length >= MOST) return; keep({ list: [...l, blank(fun)] }); go(last + 1); },
     remove(i: number) { const l = now.current.list, rest = l.filter((_, k) => k !== i); setGone({ q: l[i], i }); keep({ list: rest.length ? rest : [blank(fun)] }); go(Math.max(0, Math.min(i, rest.length - 1))); },
     undo() { if (!gone) return; const l = now.current.list, only = l.length === 1 && !begun(l[0]) ? [] : l; keep({ list: [...only.slice(0, gone.i), gone.q, ...only.slice(gone.i)] }); go(gone.i); setGone(null); },

@@ -44,6 +44,8 @@ Forehead (task 17) keeps its own list, since what's good to act and what's good 
 
 Checked on simulated phones: `npm run shots -- charades`, `huge`, `largetext`; `npm run sim -- acting` (15 phones, a fifth of the messages lost: the word sent only to the actor, every tap counted once). A fresh reviewer read all the words; about 60 were changed or taken out. Never tried: standing back from a real phone.
 
+**Added on 2 January 2027.** "Not this time" asks "are you sure?" first, in Forehead too (`NotNow` in `acting.tsx`). "That's cheating!" for when the actor talks: one person only makes the actor's phone say "No words!". When more than half of the others heard it, that word is out and a new one comes, and it isn't one of the actor's passes. In teams there has to be somebody from the actor's side and somebody from another one among them, or a side could throw out its own hard words. Nobody is told who tapped it, and the list afterwards says "A word slipped out", about the word and not the person.
+
 ## Notes from earlier tasks
 - From 02 (1 January 2027): fill in `src/rules/games/charades.js`. Take `soon: true` out when it works: until then the room can't start it and the shelf doesn't show it.
 - From 06 (1 January 2027): More than `max`, or someone who'd rather watch: the room does both. Sides are shown by `Sides.tsx`.

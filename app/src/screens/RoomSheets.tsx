@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { gameOf, nameOf } from '../games';
+import { gameOf, nameOf, wayOf } from '../games';
 import { useSession } from '../net';
-import { me } from '../net/me';
+import { me, setMe } from '../net/me';
 import { teamList } from '../rules/teams.js';
-import { Btn, Card, Chip, Chips, Face, Hear, Icon, LoungePicker, Row, Say, Seg, Sheet, space, Stepper, toast, Toggle } from '../ui';
+import { Btn, Card, Chip, Chips, Face, Field, Hear, Icon, LoungePicker, Row, Say, Seg, Sheet, space, Stepper, toast, Toggle } from '../ui';
 import { setLang, useT } from '../words';
 import { Invite } from './LobbyInvite';
 import { LobbyTeams } from './LobbyTeams';
@@ -23,11 +23,12 @@ export function RoomSheets({ at, open, out }: Props) {
   const { t } = useT(words), { t: p } = useT(play), s = useSession(), [last, setLast] = useState<Open>(at), now = at ?? last, shut = () => open(null), S = s.S!, game = gameOf(nameOf(S)), who = typeof now === 'object' && now ? S.players.find(p => p.id === now.who) : null;
   useEffect(() => { if (at) setLast(at); }, [at]);          // what was there stays while it slides away
   const was = useRef(S.host); useEffect(() => { if (was.current !== S.host && S.host !== s.me && s.master) toast(t('crowned', { name: s.master.name }), 'crown'); was.current = S.host; }, [S.host]);
+  const mine = S.players.find(p => p.id === s.me), as = mine?.named && s.mode === 'guest' ? mine.name : ''; useEffect(() => { if (!as) return; if (as !== me().name) toast(t('renamed', { name: as }), 'edit'); setMe({ name: as }); s.update(me()); }, [as]);       // the host put my name right
   const title = now === 'menu' ? t('menu.t') : now === 'invite' ? t('inv.t') : now === 'teams' ? t('teams') : now === 'people' ? t('people') : now === 'me' ? t('me.t') : now === 'lounge' ? t('lounge') : now === 'leave' ? t('lv.t') : now === 'how' ? p('how') : now === 'stop' ? p('stop.t') : now === 'finish' ? p('finish.t') : now === 'fresh' ? p('fresh') : now === 'save' ? t('save.t') : who?.name ?? t('people');
   return (
     <Sheet open={!!at} onClose={shut} title={title}>
       {now === 'menu' ? <Menu open={open} /> : now === 'invite' ? <Invite code={s.code} link={s.link} /> : now === 'teams' ? <LobbyTeams /> : now === 'people' ? <People open={open} /> : now === 'lounge' ? <LoungePicker />
-        : now === 'me' ? <MeForm act={t('save')} here={S.players} onDone={() => { s.update(me()); shut(); }} /> : now === 'leave' ? <Leave shut={shut} out={out} /> : now === 'save' ? <SignIn onDone={look => look ? open('me') : shut()} /> : now === 'how' ? game && <How g={game} /> : now === 'stop' ? <Sure text={p('stop.b')} yes={p('stop')} no={p('stop.no')} shut={shut} go={() => s.room?.finishGame()} /> : now === 'finish' ? <Sure calm text={p('finish.b')} yes={p('finish.go')} no={p('not')} shut={shut} go={() => s.room?.finish()} /> : now === 'fresh' ? <Sure text={p('fresh.b')} yes={p('fresh')} no={p('not')} shut={shut} go={() => s.room?.again()} /> : who ? <One id={who.id} open={open} /> : null}
+        : now === 'me' ? <MeForm act={t('save')} here={S.players} onDone={() => { s.update(me()); shut(); }} /> : now === 'leave' ? <Leave shut={shut} out={out} /> : now === 'save' ? <SignIn onDone={look => look ? open('me') : shut()} /> : now === 'how' ? game && <How g={game} way={S.g?.way ?? wayOf(game.id, S.g?.cfg)} /> : now === 'stop' ? <Sure text={p('stop.b')} yes={p('stop')} no={p('stop.no')} shut={shut} go={() => s.room?.finishGame()} /> : now === 'finish' ? <Sure calm text={p('finish.b')} yes={p('finish.go')} no={p('not')} shut={shut} go={() => s.room?.finish()} /> : now === 'fresh' ? <Sure text={p('fresh.b')} yes={p('fresh')} no={p('not')} shut={shut} go={() => s.room?.again()} /> : who ? <One id={who.id} open={open} /> : null}
     </Sheet>
   );
 }
@@ -89,11 +90,19 @@ function One({ id, open }: { id: string; open(at: Open): void }) {
     <>
       <View style={{ alignItems: 'center' }}><Face p={p} size={88} ring away={!p.on} /></View>
       {teams.length > 0 && <View style={{ gap: 4 }}><Say bold>{t('p.team')}</Say><Chips>{teams.map(x => <Chip key={x.id} on={p.team === x.id} onPress={() => s.room ? s.room.setTeam(id, x.id) : s.act({ team: x.id }, 'team')}>{x.name}</Chip>)}</Chips></View>}
-      {boss ? <>{p.on && !bot && <Card rows><Row start={<Icon name="crown" />} title={t('p.crown', { name: p.name })} sub={t('p.crown.s')} onPress={() => { s.crown(id); open(null); }} /></Card>}
+      {boss ? <>{!bot && <Rename key={id} id={id} />}{p.on && !bot && <Card rows><Row start={<Icon name="crown" />} title={t('p.crown', { name: p.name })} sub={t('p.crown.s')} onPress={() => { s.crown(id); open(null); }} /></Card>}
         <Btn kind="danger" onPress={() => { s.kick(id); open(null); }}>{t('p.out', { name: p.name })}</Btn></>
         : <Btn kind="quiet" icon="edit" onPress={() => open('me')}>{t('me.t')}</Btn>}
     </>
   );
+}
+
+/** For someone who typed it wrong, or whose name nobody would know. */
+function Rename({ id }: { id: string }) {
+  const { t } = useT(words), s = useSession(), p = s.S!.players.find(x => x.id === id)!, [name, setName] = useState<string | null>(null), [bad, setBad] = useState<'name.bad' | 'p.clash' | null>(null);
+  const save = () => { if (!name?.trim()) return setBad('name.bad'); if (!s.room?.rename(id, name)) return setBad('p.clash'); setName(null); toast(t('p.named', { name: name.trim() }), 'tick'); };
+  if (name === null) return <Btn kind="quiet" icon="edit" onPress={() => { setName(p.name); setBad(null); }}>{t('p.name')}</Btn>;
+  return <View style={{ gap: space.gap }}><Field label={t('p.name')} hint={t('p.nameb')} bad={bad ? t(bad) : undefined} value={name} onChangeText={v => { setName([...v].slice(0, 16).join('')); setBad(null); }} autoFocus autoCapitalize="words" returnKeyType="done" onSubmitEditing={save} /><Btn onPress={save}>{t('save')}</Btn></View>;
 }
 
 function Leave({ shut, out }: { shut(): void; out(): void }) {

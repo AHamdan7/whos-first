@@ -1,6 +1,6 @@
 /** Who I am on this phone. `id` stays the same for good; the rest can be changed. */
 export type Me = { id: string; name: string; av: number; ph?: string };
-export type Player = { id: string; name: string; av: number; ph?: string; on: boolean; pts: number; team?: string };
+export type Player = { id: string; name: string; av: number; ph?: string; on: boolean; pts: number; team?: string; /** The host changed their name, and their phone hasn't said so yet. */ named?: 1 };
 /** What the master lets everyone see of the game, with what belongs to me alone in `mine`. Each game adds its own. */
 export type GameState = {
   id: string; round: number; of: number; step: string; tok: string; tv: number;
@@ -8,7 +8,7 @@ export type GameState = {
   dur: number; end: number; left: number; timed: boolean; paused: boolean;
   got: string[]; sit: string[]; seats?: { n: any; c?: string; who: string[]; cap?: string; giver?: string }[]; mine?: any; [k: string]: any;
 };
-export type About = { by: string | null; name: string; n: number; t: number; pics: string[]; have: number; /** Played to the end. */ done?: 1 };
+export type About = { by: string | null; name: string; n: number; t: number; pics: string[]; have: number; /** Played to the end. */ done?: 1; /** In both languages. */ two?: 1 };
 export type RoomState = {
   epoch: number; seq: number; host: string; owner: string; next: string[]; phase: 'lobby' | 'game' | 'board' | 'final';
   players: Player[]; lock: boolean; pace: 'calm' | 'normal' | 'quick'; wish: Record<string, string>; nightId: string; started: number;

@@ -1,7 +1,7 @@
 import { int } from '../util.js';
 import { add, any } from '../rules.js';
 import { seatOf, lateSeat } from '../seats.js';
-import { nextUp, nextWord, shown, turns } from '../turns.js';
+import { long, nextUp, nextWord, shown, turns } from '../turns.js';
 import { FOREHEAD, KINDS } from '../content/forehead.js';
 
 // Forehead. Everyone sees the word except one person, who guesses from what the others say.
@@ -11,7 +11,7 @@ const GONE = 3000;
 const helper = (G, env) => { const s = seatOf(G.seats, G.up), all = env.on.filter(id => id !== G.up), far = all.filter(id => s < 0 || seatOf(G.seats, id) !== s), can = far.length ? far : all, l = can.filter(id => !G.not.includes(id)), from = l.length ? l : can, few = Math.min(...from.map(id => G.helped[id] ?? 0)); return any(from.filter(id => (G.helped[id] ?? 0) === few), env.rnd) ?? null; };
 const turn = (G, env) => { G.w = nextWord('forehead', FOREHEAD, G, env, G); G.n++; return G.w === null ? { go: 'sum' } : true; };
 export const forehead = {
-  min: 3, max: 15, mins: 12, cap: 100, hush: 1, first: 'ready', paced: ['sum'], tap: ['sum'],
+  min: 3, max: 15, mins: 12, long, cap: 100, hush: 1, first: 'ready', paced: ['sum'], tap: ['sum'],
   titles: { brow: ['Reads foreheads', 'قارئ الجباه'], help: ['Most trusted helper', 'المساعد الأمين'] },
   seats: cfg => cfg.teams ? {} : null,
   late: (G, p) => lateSeat(G.seats, p.id),

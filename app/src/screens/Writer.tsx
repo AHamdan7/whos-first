@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSession } from '../net';
-import { playable } from '../rules/quizfile.js';
+import { inBoth, playable } from '../rules/quizfile.js';
 import { unready, type Quiz } from '../net/quizbox';
 import { Btn, Card, Field, Icon, Link, Press, Say, Screen, Sheet, space, toast, useTheme } from '../ui';
 import { closesFirst } from '../ui/back';
 import { useT } from '../words';
 import * as words from './writer.words';
+import { Both } from './WriterBoth';
 import { QuestionCard } from './WriterCard';
 import { useDraft } from './WriterDraft';
 import { All, Gone, Strip } from './WriterList';
@@ -35,7 +36,8 @@ function Writer({ fun, onBack, onTry, give }: { fun: boolean; onBack(): void; on
   useEffect(() => { if (at) setLast(at); }, [at]);
   useEffect(() => { if (w.d.name.trim()) setNaming(false); }, [w.at]);      // not while something is being tapped: the page would move under the finger
   const wrong = bad.length ? t(`p.${bad[0].why}`, { n: bad[0].i + 1 }) : '', say = bad.length > 1 ? t('p.more', { first: wrong, n: bad.length - 1 }) : wrong;
-  const see = <See key={q.i} q={q} n={w.at + 1} all={w.d.list.length} />, tries = onTry && <View style={{ gap: 2 }}><Link center icon="play" onPress={n ? () => { shut(); onTry(); } : undefined} tone={n ? 'acc' : 'mut'}>{t(fun ? 'see.tryv' : 'see.try')}</Link><Say kind="meta" tone="mut" center>{t('see.tryb')}</Say></View>;
+  const see = <See key={q.i} q={w.d.two ? inBoth(q, w.d.tr ?? {}) : q} n={w.at + 1} all={w.d.list.length} />, tries = onTry && <View style={{ gap: 2 }}><Link center icon="play" onPress={n ? () => { shut(); onTry(); } : undefined} tone={n ? 'acc' : 'mut'}>{t(fun ? 'see.tryv' : 'see.try')}</Link><Say kind="meta" tone="mut" center>{t('see.tryb')}</Say></View>;
+  const both = n > 0 || w.d.two ? <Both w={w} /> : null;
   const top = (
     <View style={{ gap: space.gap }}>
       {n < 1 && <Say tone="mut">{t(fun ? 'v.in' : 'q.in')}</Say>}
@@ -61,8 +63,8 @@ function Writer({ fun, onBack, onTry, give }: { fun: boolean; onBack(): void; on
     </View>);
   return (
     <Screen glow most={desk ? 1180 : two ? 900 : undefined} title={t(fun ? 'v.t' : 'q.t')} onBack={onBack} foot={foot}>
-      {two ? <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.group }}>{desk && <View style={{ width: 280 }}><All w={w} /></View>}<View style={{ flex: 1, gap: space.mid }}>{top}<QuestionCard w={w} fun={fun} desk /></View>{frame}</View>
-        : <>{top}<QuestionCard w={w} fun={fun} desk={false} /><Btn kind="quiet" icon="eye" onPress={() => open('see')}>{t('see')}</Btn></>}
+      {two ? <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.group }}>{desk && <View style={{ width: 280 }}><All w={w} /></View>}<View style={{ flex: 1, gap: space.mid }}>{top}<QuestionCard w={w} fun={fun} desk />{both}</View>{frame}</View>
+        : <>{top}<QuestionCard w={w} fun={fun} desk={false} />{both}<Btn kind="quiet" icon="eye" onPress={() => open('see')}>{t('see')}</Btn></>}
       <Sheet open={!!at} onClose={shut} title={t(now === 'all' ? 'all' : now === 'see' ? 'see.t' : 'send.t')}>{now === 'all' ? <All w={w} onPick={shut} /> : now === 'see' ? <>{see}{tries}</> : z ? <Send w={w} z={z} fun={fun} left={bad.length} /> : null}</Sheet>
     </Screen>
   );

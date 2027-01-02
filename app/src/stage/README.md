@@ -23,6 +23,7 @@ Seven sports share everything here. A sport is **a course** (numbers, no drawing
 
 - `tap()` is called for every finger that comes down, a second one too. `down` is only for the first.
 - The words `easy`, `easy.on`, `easy.off`, `now.best` and `now.best.me` in a game's own phrase book take the place of the usual ones (Bounce has "Slower turning", and a best *go*).
+- `this.p` may also be a go just for fun, while the others finish: another seed, an empty list, and `others` empty. Ask `p` for everything and it works by itself.
 - Something of the page that must move with the scene, like a face: see `Faces` in Bounce. The scene gives out a function with `p.hud({ where })`, and in a browser it's moved by hand, without Reanimated.
 
 ## Looks

@@ -7,7 +7,7 @@ import { Btn, Chip, Chips, Ease, Face, feel, Link, Now, nameWide, Press, Say, Sc
 import { useT } from '../words';
 import * as words from './play.words';
 import { RoomLine } from './RoomLine';
-import { How } from './Shelf';
+import { How, said } from './Shelf';
 
 /** Before every game, for everyone: how it goes in three pictures, and are you playing? It starts by itself once all have answered. */
 export function Ready({ game, menu, extra }: { game: Game; menu(): void; extra?: React.ReactNode }) {
@@ -18,7 +18,7 @@ export function Ready({ game, menu, extra }: { game: Game; menu(): void; extra?:
   return (
     <Screen glow foot={asked ? <><Btn big onPress={() => say(1)}>{t('in')}</Btn><Btn kind="quiet" icon="eye" onPress={() => say(0)}>{t('out')}</Btn></> : s.isMaster ? <><Btn off={need > 0} onPress={() => s.room.begin()}>{t('start')}</Btn><View style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', columnGap: space.group }}>{change}<Link tone="mut" onPress={() => s.room.cancel()}>{t('not')}</Link></View></> : change ?? undefined}>
       <View style={{ gap: space.gap }}><TopBar game={n('name')} clock={g.timed ? { end: g.end, dur: g.dur, paused: g.paused, left: g.left } : null} now={s.now} onMenu={menu} extra={extra} /><RoomLine />{now}</View>
-      {how ? <How g={game} /> : <View style={{ gap: space.small }}><Say kind="h3">{n('line')}</Say><Chips><Chip icon="play" onPress={() => setHow(true)}>{t('how')}</Chip></Chips></View>}
+      {how ? <How g={game} way={g.way} /> : <View style={{ gap: space.small }}><Say kind="h3">{n(said(game, 'line', g.way))}</Say><Chips><Chip icon="play" onPress={() => setHow(true)}>{t('how')}</Chip></Chips></View>}
       <View style={{ gap: space.mid }}>
         <Group title={t('w.in')} of={here.filter(p => yes.includes(p.id))} max={g.max} k="put" /><Group title={t('w.out')} of={here.filter(p => no.includes(p.id))} k="puto" /><Group title={t('w.ask')} of={left} k="puta" />
         {g.note && <Say bold>{n(g.note)}</Say>}

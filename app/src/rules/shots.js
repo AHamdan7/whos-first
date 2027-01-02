@@ -5,6 +5,7 @@ import { add } from './rules.js';
 // then the best shot of the game is shown to all. A sport is a course: src/rules/courses/<id>.js.
 //   { id, secs: a number or secs(cfg), shots: how many or null, max: the highest score, or max(cfg), lower: fewest wins, cap, mins,
 //     clean(cfg): its settings, seed(rnd, cfg): the same course for everyone, add(list, cfg): the score from the list of shots so far, done(list, cfg): finished?, if that isn't simply `shots`,
+//     points(sc, cfg): what a score is worth in points, if that isn't simply the score, fit(sc, cfg): a score made possible, if an older copy of the app may send one that isn't, way(cfg): a name for the way it's played, if there are several,
 //     unfinished(sc, n, cfg, at): the score of someone who didn't finish, and where they were, show(sc): how a score is written, shot(rnd, n, cfg, list): one shot by a pretend player, titles }
 /** A moment to get ready, and a moment at the end for what's still in the air. ms */
 export const LEAD = 3000, SPARE = 2500, REPLAY = 6500;
@@ -23,10 +24,12 @@ export function sport(course) {
     const all = Object.entries(G.sum).filter(([id]) => G.p[id]?.n), best = course.lower ? Math.min(...all.map(x => x[1])) : Math.max(0, ...all.map(x => x[1]));
     if (course.lower && best >= top(G.cfg)) return;       // nobody finished anything
     // Where the fewest wins, points come from how far off the best someone is: none at the worst there can be.
-    for (const [id, sc] of all) { const pts = course.lower ? Math.round(100 * (1 - (sc - best) / Math.max(1, top(G.cfg) - best))) : sc; if (pts > 0) add(G, id, pts); if (sc === best && sc > 0) env.stat(id, course.id, 1); }
+    for (const [id, sc] of all) { const pts = course.points ? course.points(sc, G.cfg) : course.lower ? Math.round(100 * (1 - (sc - best) / Math.max(1, top(G.cfg) - best))) : sc; if (pts > 0) add(G, id, pts); if (sc === best && sc > 0) env.stat(id, course.id, 1); }
   };
+  /** Everything that moves by itself follows `start`. A pause moves it on, so a gate is where it was. More time doesn't. */
+  const shift = (G, env) => { if (G.step !== 'play' || !env.left) return false; const end = env.now + env.left, gone = end - G.end - (env.added - G.more); if (gone > 60) G.start += gone; if (Math.abs(end - G.end) > 60) { G.end = end; G.more = env.added; } return gone > 60; };
   return {
-    min: 1, max: 15, mins: course.mins ?? 3, cap: course.cap ?? 50, first: 'play', paced: [], grace: 1500, titles: course.titles,
+    shift, min: 1, max: 15, mins: course.mins ?? 3, long: (n, cfg) => Math.max(course.mins ?? 3, Math.ceil((typeof course.secs === 'function' ? course.secs(course.clean?.(cfg ?? {}) ?? {}) : course.secs) / 60)), cap: course.cap ?? 50, first: 'play', paced: [], grace: 1500, titles: course.titles, way: cfg => course.way?.(cfg),
     /** Scores go out together, once a second, not each time somebody sends one. */
     quiet: a => a.sc !== undefined || a.end !== undefined || !!a.at,
     late: (G, p, env) => G.step === 'play' && env.left > SPARE + Math.min(60000, time(G.cfg) * .8),
@@ -40,8 +43,7 @@ export function sport(course) {
     // A best shot is worth showing, if there is one.
     next: G => G.step === 'play' && G.best?.v > 0 ? 'best' : 'round',
     tick(G, env) {
-      // Everything that moves by itself follows `start`. A pause moves it on, so a gate is where it was. More time doesn't.
-      if (G.step === 'play' && env.left) { const end = env.now + env.left, gone = end - G.end - (env.added - G.more); if (gone > 60) G.start += gone; if (Math.abs(end - G.end) > 60) { G.end = end; G.more = env.added; if (gone > 60) return true; } }
+      if (shift(G, env)) return true;
       if (G.news && env.now - G.told >= 1000) { G.told = env.now; G.news = 0; return true; } return false;
     },
     act(G, id, a, env) {
@@ -49,7 +51,7 @@ export function sport(course) {
         if (G.best?.id !== id || G.path || G.step !== 'play' && G.step !== 'best') return false; const ok = Number.isInteger(a.path.dt) && a.path.p && typeof a.path.p === 'object' && JSON.stringify(a.path).length <= MOST;
         if (!ok) { G.best.got = -1; return true; } G.path = a.path; G.best.got = 1; return G.step === 'best' ? { go: 'best' } : true;
       }
-      if (G.step !== 'play') return false; const p = mine(G, id), end = a.end !== undefined, sc = end ? a.end : a.sc; if (p.done) return false;
+      if (G.step !== 'play') return false; const p = mine(G, id), end = a.end !== undefined, raw = end ? a.end : a.sc, sc = course.fit ? course.fit(raw, G.cfg) : raw; if (p.done) return false;
       if (Array.isArray(a.at) && a.at.length <= PLACES && a.at.every(v => Number.isInteger(v) && Math.abs(v) < 1e6)) { p.at = a.at; G.news = 1; if (sc === undefined) return true; }
       if (!whole(sc, top(G.cfg)) || !whole(a.n, 9999)) return false;
       // Any number higher than the last will do, never "exactly one more": one lost message would freeze a score for good.

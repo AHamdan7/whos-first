@@ -1,8 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSession } from '../net';
 import type { Player } from '../net/types';
-import { Btn, Chip, Chips, Face, feel, Icon, type IconName, Now, Press, radius, Say, shortName, space, toast, useTheme } from '../ui';
+import { Btn, Chip, Chips, Face, feel, Icon, type IconName, Link, Now, Press, radius, Say, shortName, space, toast, useTheme } from '../ui';
 import { Keys } from '../ui/moves';
 import { Won } from '../ui/quiz';
 import { useT } from '../words';
@@ -24,9 +24,16 @@ export function Halves({ yes, no, sub, onYes, onNo, off, noOff, sign = 'ahead' }
   return <View style={{ flexDirection: 'row', gap: space.small }}>{side(false, no, onNo, off || noOff, sub)}{side(true, yes, onYes, off)}</View>;
 }
 
+/** "Not this time", and then "are you sure?" in the same place. */
+export function NotNow({ onNo, children }: { onNo(): void; /** What's there until they ask: the button that begins. */ children: ReactNode }) {
+  const { t } = useT(words), [sure, setSure] = useState(false);
+  if (!sure) return <>{children}<Link center tone="mut" onPress={() => setSure(true)}>{t('not')}</Link></>;
+  return <View style={{ gap: space.small }}><Say kind="h3" center accessibilityLiveRegion="polite">{t('not.t')}</Say><Say tone="mut" center>{t('not.b')}</Say><Btn onPress={() => setSure(false)}>{t('not.stay')}</Btn><Btn kind="quiet" onPress={onNo}>{t('not.go')}</Btn></View>;
+}
+
 /** After a turn: its words, who got each, and what it was worth. */
 export function Sum({ g, S, me, role, boss, act }: GameProps) {
-  const { t, L } = useT(words), { color: c } = useTheme(), { who, name } = useWho(S, me), list = g.list as { w: Pair; by?: string | null; x?: 1 }[], n = list.filter(x => !x.x).length, p = who(g.up), i = L === 'ar' ? 1 : 0, rows = g.miss ? [...list, { w: g.miss as Pair, x: 2 }] : list, plus = g.plus?.[me] ?? 0;
+  const { t, L } = useT(words), { color: c } = useTheme(), { who, name } = useWho(S, me), list = g.list as { w: Pair; by?: string | null; x?: 1; /** Out: most of them heard the actor say something. */ t?: 1 }[], n = list.filter(x => !x.x).length, p = who(g.up), i = L === 'ar' ? 1 : 0, rows = g.miss ? [...list, { w: g.miss as Pair, x: 2 }] : list, plus = g.plus?.[me] ?? 0;
   useEffect(() => { feel(plus ? 'good' : 'flip'); }, []);
   return (
     <>
@@ -36,7 +43,7 @@ export function Sum({ g, S, me, role, boss, act }: GameProps) {
         <View accessibilityLabel={t('list')} style={{ borderRadius: radius.panel, backgroundColor: c.surf, borderWidth: 1, borderColor: c.line, overflow: 'hidden' }}>{rows.map((x, k) => { const f = 'by' in x && x.by ? who(x.by) : undefined; return (
           <Keys key={k} frames={[{ y: 10, opacity: 0 }, {}]} ms={260} delay={Math.min(k, 9) * 60}><View style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.gap, paddingHorizontal: space.near, paddingVertical: 6, borderTopWidth: k ? 1 : 0, borderColor: c.line }}>
             <Icon name={x.x === 2 ? 'minus' : x.x ? 'ahead' : 'tick'} tone={x.x ? 'mut' : 'acc'} size={18} /><View style={{ flex: 1 }}><Say bold tone={x.x ? 'mut' : 'ink'}>{x.w[i]}</Say>{x.w[0] !== x.w[1] && <Say kind="meta" tone="mut">{x.w[1 - i]}</Say>}</View>
-            {f ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '42%' }}><Say kind="meta" bold lines={1} style={{ flexShrink: 1 }}>{shortName(f.name, S.players)}</Say><Face p={f as Player} size={32} /></View> : x.x ? <Say kind="meta" tone="mut">{t(x.x === 2 ? 'miss' : 'pass')}</Say> : null}
+            {f ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '42%' }}><Say kind="meta" bold lines={1} style={{ flexShrink: 1 }}>{shortName(f.name, S.players)}</Say><Face p={f as Player} size={32} /></View> : x.x ? <Say kind="meta" tone="mut">{t(x.x === 2 ? 'miss' : 't' in x && x.t ? 'talk' : 'pass')}</Say> : null}
           </View></Keys>); })}</View>
       </ScrollView>
       {role === 'player' && (plus || g.pts?.[me]) ? <Won plus={plus} total={g.pts?.[me] ?? 0} me={who(me)} /> : null}

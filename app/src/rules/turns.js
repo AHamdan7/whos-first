@@ -24,5 +24,7 @@ export function nextWord(key, list, G, env, { easy, kinds, lang } = {}) {
   const at = l => left.filter(i => list[i][3] === l), i = any([want, 1, 0, 2].map(at).find(l => l.length) ?? [], env.rnd); if (i === undefined) return null;
   G.had.push(i); env.used[key].push(i); return i;
 }
+/** About how many minutes it takes `n` people: each turn is its clock, and getting ready and looking back at it. */
+export const long = (n, cfg) => Math.max(3, Math.round((cfg?.half && n > 8 ? Math.ceil(n / 2) : n) * ((cfg?.secs ?? 60) + 22) / 60));
 /** The word as people see it. Some are only in one language. */
 export const shown = w => [w[0] || w[1], w[1] || w[0]];

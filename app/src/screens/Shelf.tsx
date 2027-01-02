@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
-import { factsOf, hearts, SHELF } from '../games';
+import { factsOf, hearts, SHELF, wayOf } from '../games';
 import { PicSize } from '../games/how';
 import type { Cfg, Game, Group } from '../games/types';
 import { useSession } from '../net';
@@ -32,7 +32,7 @@ export function Shelf({ close }: { close(): void }) {
 
 /** A game on the shelf: its picture, its name, how many and how long, and the faces of whoever wants it. */
 export function Tile({ g, wide, here, onPress, small }: { g: Game; wide: number; here: number; onPress(): void; small?: boolean }) {
-  const s = useSession(), S = s.S!, { color: c } = useTheme(), { t } = useT(g.words), { t: p } = useT(words), f = factsOf(g.id), few = here < f.min, who = hearts(S, g.id), mine = S.wish[s.me] === g.id, { min: a, max: b } = f;
+  const s = useSession(), S = s.S!, { color: c } = useTheme(), { t } = useT(g.words), { t: p } = useT(words), f = factsOf(g.id, here, s.isMaster ? kept(g) : undefined), few = here < f.min, who = hearts(S, g.id), mine = S.wish[s.me] === g.id, { min: a, max: b } = f;
   const sub = few ? p('need', { n: a }) : here > b ? p('upto', { n: b }) : `${b === 15 ? p('for1', { a }) : p('for', { a, b })} · ${p('mins', { n: f.mins })}`;
   return (
     <View style={{ width: wide }}>
@@ -48,7 +48,7 @@ export function Tile({ g, wide, here, onPress, small }: { g: Game; wide: number;
 
 /** One game up close: what it is, four settings at most, and Play. */
 export function One({ g, open, here, shut, asked }: { g: Game; open: boolean; here: number; shut(): void; asked?(): void }) {
-  const s = useSession(), S = s.S!, { t } = useT(g.words), { t: p } = useT(words), f = factsOf(g.id), [cfg, setCfg] = useState(() => kept(g)), mine = S.wish[s.me] === g.id, not = g.not?.(S), few = here < f.min, who = hearts(S, g.id), [how, setHow] = useState(false);
+  const s = useSession(), S = s.S!, { t } = useT(g.words), { t: p } = useT(words), [cfg, setCfg] = useState(() => kept(g)), f = factsOf(g.id, here, cfg), mine = S.wish[s.me] === g.id, not = g.not?.(S), few = here < f.min, who = hearts(S, g.id), [how, setHow] = useState(false);
   useEffect(() => { if (open) { setCfg(kept(g)); setHow(false); } }, [g.id, open]);
   const go = () => { store.set('set-' + g.id, cfg); shut(); setTimeout(() => { s.room?.ask(g.id, cfg); asked?.(); }, 60); };
   return (
@@ -59,13 +59,15 @@ export function One({ g, open, here, shut, asked }: { g: Game; open: boolean; he
       {here > f.max && <Say tone="mut">{p('upto', { n: f.max })}</Say>}
       {s.isMaster && g.Extra && <g.Extra close={shut} />}
       {s.isMaster && g.Options && <g.Options cfg={cfg} set={setCfg} />}
-      {how ? <How g={g} /> : <Chips><Chip icon="play" onPress={() => setHow(true)}>{p('how')}</Chip></Chips>}
+      {how ? <How g={g} way={wayOf(g.id, cfg)} /> : <Chips><Chip icon="play" onPress={() => setHow(true)}>{p('how')}</Chip></Chips>}
     </Sheet>
   );
 }
 
+/** A phrase of the game, as it's said for this way of playing it. */
+export const said = (g: Game, k: string, way?: string) => (way && `${k}.${way}` in g.words.en ? `${k}.${way}` : k) as 'line';
 /** The game in three small moving pictures. */
-export function How({ g }: { g: Game }) {
+export function How({ g, way }: { g: Game; way?: string }) {
   const { t } = useT(g.words), { width } = useWindowDimensions(), d = width < 350 ? 96 : 108;
-  return <View style={{ gap: space.gap }}>{g.how.map((P, i) => <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: space.mid }}><PicSize value={d}><P /></PicSize><Say kind="h3" style={{ flex: 1 }}>{t(`how${i + 1}` as 'how1')}</Say></View>)}</View>;
+  return <View style={{ gap: space.gap }}>{(way && g.ways?.[way] || g.how).map((P, i) => <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: space.mid }}><PicSize value={d}><P /></PicSize><Say kind="h3" style={{ flex: 1 }}>{t(said(g, `how${i + 1}`, way))}</Say></View>)}</View>;
 }

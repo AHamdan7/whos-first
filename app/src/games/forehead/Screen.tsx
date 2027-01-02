@@ -8,7 +8,7 @@ import { Middle } from '../../ui/Middle';
 import { Burst, Keys } from '../../ui/moves';
 import { useLow } from '../../ui/quiz/Question';
 import { useT } from '../../words';
-import { Halves, Kind, Sum } from '../acting';
+import { Halves, Kind, NotNow, Sum } from '../acting';
 import { one } from '../say';
 import type { GameProps } from '../types';
 import { useWho } from '../who';
@@ -40,8 +40,7 @@ function Guess({ g, S, me, mine, act, now }: GameProps) {
     <>
       <Now state="do">{t('now.up')}</Now>
       <Middle gap={low ? space.gap : space.mid}><View style={{ alignItems: 'center', gap: low ? 2 : space.small }}>{!low && <Face p={p} size={84} ring="ring" />}<Say kind={low ? 'h1' : 'hero'} center>{t('up')}</Say>{!low && <Say tone="mut" center>{t('pick')}</Say>}</View><View accessibilityRole="radiogroup" accessibilityLabel={t('pick')} style={{ gap: space.gap, alignSelf: 'stretch' }}>{card('call', 'chat', t('call'), t('call.b', { name: name(g.help) }))}{card('head', 'phone', t('head'), t('head.b'))}</View></Middle>
-      <Btn big off={busy} onPress={go}>{t('go')}</Btn>
-      <Link center tone="mut" onPress={() => act({ no: 1 }, 'ready')}>{t('no')}</Link>
+      <NotNow onNo={() => act({ no: 1 }, 'ready')}><Btn big off={busy} onPress={go}>{t('go')}</Btn></NotNow>
     </>
   );
 }
