@@ -73,7 +73,7 @@ test('charades: talking, in sides and when time is up', () => {
 test('the shelf says how long a game takes for the people here and the settings chosen', async () => {
   const { GAMES } = await import('../../src/rules/games.js'), c = GAMES.charades.long;
   assert.deepEqual([c(5), c(12), c(12, { half: 1 }), c(8, { half: 1 }), c(12, { secs: 90 }), c(1)], [7, 16, 8, 11, 22, 3]); assert.equal(GAMES.forehead.long(12), 16);
-  assert.deepEqual([GAMES.bounce.long(5, { mode: 'race', race: 16 }), GAMES.bounce.long(5), GAMES.golf.long(5, { holes: 6 }), GAMES.golf.long(5, { holes: 3 }), GAMES.bowling.long(5, { frames: 10 }), GAMES.bowling.long(5)], [4, 3, 6, 3, 6, 3]);
+  assert.deepEqual([GAMES.bounce.long(5, { mode: 'race', race: 16 }), GAMES.bounce.long(5, { mode: 'endless', race: 16 }), GAMES.golf.long(5, { holes: 6 }), GAMES.golf.long(5, { holes: 3 }), GAMES.bowling.long(5, { frames: 10 }), GAMES.bowling.long(5)], [4, 3, 6, 3, 6, 3]);
 });
 
 test('charades: a side can’t throw out its own hard words, three sides don’t need nearly everyone, and nothing shows who said it', () => {

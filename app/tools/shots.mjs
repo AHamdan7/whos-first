@@ -18,7 +18,7 @@ for (const f of readdirSync(out)) if (!only || sets.some(n => f.startsWith(n + '
 for (const name of sets) {
   const { default: go, phones = PHONES.length } = await import(path.join(APP, 'test/shots', name + '.mjs'));
   await Promise.all(PHONES.slice(0, phones).map(async ([width, height, dark]) => {
-    const kind = `${width}-${dark ? 'dark' : 'light'}`, ok = (what, yes) => { yes ? good++ : (bad++, say(`FAIL ${name} ${kind}: ${what}`)); }, all = [];
+    const kind = `${width}-${dark ? 'dark' : 'light'}`, ok = (what, yes) => { if (process.env.LIST) say(`${yes ? 'ok  ' : 'bad '} ${name} ${kind}: ${what}`); yes ? good++ : (bad++, say(`FAIL ${name} ${kind}: ${what}`)); }, all = [];
     try {
       await go({ width, dark, ok, async open(at = '', first, given) {
         const one = await phone(browser, { width, height, dark, sharp: 2 }); all.push(one); if (first) await one.p.addInitScript(first, given); await one.p.goto(site.url + at);
