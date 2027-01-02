@@ -20,7 +20,8 @@ await part('night', async () => {
     if (g.got.includes(p.me.id) && g.id !== 'cards') return; const a = GAMES[g.id].bot?.(r.G, p.me.id, r.env, x.n); if (g.id === 'letters' && a?.d) for (const c in a.d) a.d[c] ||= Math.random() < .5 ? pick([g.L.en, ...g.L.ar].filter(Boolean)) + pick(['ana', 'oro', 'ili', 'umu']) : '';       // pretend players have words for five letters only
     if (a) p.s.act(a); else if (r.logic.tap?.includes(g.step) && p === m) p.s.act({ next: 1 }); };
   const life = setInterval(() => people.forEach(act), 250);
-  const level = async what => { const m = boss(), on = people.filter(p => !p.dead && !p.off); await until(() => on.every(p => p.S?.seq === m.S.seq && p.S.epoch === m.S.epoch && p.S.host === m.me.id), what, 20000); };
+  // Whoever is host by now: one who was away may be stepping down.
+  const level = async what => { const on = people.filter(p => !p.dead && !p.off); await until(() => { const m = boss(); return !!m?.S && on.every(p => p.S?.seq === m.S.seq && p.S.epoch === m.S.epoch && p.S.host === m.me.id); }, what, 20000); };
   for (const [k, id] of PLAN.entries()) { const i = k + SHIFT;
     const t0 = Date.now(), at = () => ((Date.now() - t0) / 1000).toFixed(0), said = []; if (LINES[i]) { LINES[i][1](T); said.push(LINES[i][0]); }
     if (i === 2) { await meet('Dana', 'code'); said.push('someone new in the lobby'); } if (i === 9) { const p = people.find(p => p.me.name === 'Sami'); p.s.leave(); people.splice(people.indexOf(p), 1); said.push('someone went to bed'); }

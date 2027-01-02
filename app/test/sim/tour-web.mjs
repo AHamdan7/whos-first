@@ -4,6 +4,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { faults } from '../help/game.mjs';
 import { FAMILY, VOTES } from '../help/quizzes.mjs';
+import { tonight } from '../help/room.mjs';
 import { APP } from '../../tools/lib.mjs';
 import { ok, pages, part, until, wait } from './pages.mjs';
 const ALL = ['count', 'quiz', 'letters', 'family', 'votes', 'words', 'blink', 'cards', 'sketch', 'odd', 'proverb', 'draw', 'baby', 'buzz', 'forehead', 'charades', 'forecast', 'bowling', 'archery', 'golf', 'hoops', 'ramp', 'cups', 'bounce'], PLAN = process.env.ONLY?.split(',') ?? ALL;
@@ -17,7 +18,7 @@ await part('tour-web', async () => {
   rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
   const P = await pages(), come = async (name, n, L, o) => {       // through the real buttons
     const me = { id: 'w00' + n, name, av: 199 + n * 7 }, first = pref('lang', L) + pref('me', me) + 'globalThis.seldom = .6;', x = await P.page(name, { ...o, first, rest: n > 1 ? (n === 3 ? '#' + P.master.code : P.master.link.slice(P.master.link.indexOf('#'))) : '' }); x.id = me.id;
-    if (n === 1) { await x.p.getByText('Host a night', { exact: true }).click(); await x.p.waitForFunction(() => gn.session.S); x.code = await x.p.evaluate(() => gn.session.code); x.link = await x.p.evaluate(() => gn.session.link); P.master = x; await until(() => x.p.evaluate(() => gn.session.status !== 'off'), 'the master’s line'); }
+    if (n === 1) { await tonight(x.p); await x.p.waitForFunction(() => gn.session.S); x.code = await x.p.evaluate(() => gn.session.code); x.link = await x.p.evaluate(() => gn.session.link); P.master = x; await until(() => x.p.evaluate(() => gn.session.status !== 'off'), 'the master’s line'); }
     else { if (n !== 3) await x.p.getByRole('button', { name: L === 'ar' ? 'انضم' : 'Join', exact: true }).click(); await x.p.waitForFunction(() => gn.session.joined); } return x; };
   const a = await come('Karim', 1, 'en', { dark: true }), b = await come('Yara', 2, 'en', { width: 320, height: 568, dark: false }), c = await come('سلمى', 3, 'ar', { dark: false }), d = await come('Abdulrahman', 4, 'ar', { width: 320, height: 568, dark: true, still: true }), them = [a, b, c, d], list = [], other = {}; let looked = 0;
   await P.room(() => { const r = gn.session.room; gn.session.pretend(4); r.test = false; });
