@@ -1,10 +1,12 @@
 // For picture sets that need a room: real pages on a private relay. `open` and `snap` come from tools/shots.mjs.
+import { FRIENDS } from '../../tools/lib.mjs';
 import { relay } from '../sim/relay.mjs';
+const IN = FRIENDS ? 'gnf-' : 'gn2-';
 /** Runs before the page: a language, the largest text, and who this phone belongs to. */
 export const set = ({ L = 'en', large = 0, me = null, more = {} } = {}) => [s => {
-  localStorage.setItem('gn2-lang', JSON.stringify(s.L)); if (s.me && !localStorage.getItem('gn2-me')) localStorage.setItem('gn2-me', JSON.stringify(s.me)); for (const k in s.more) if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify(s.more[k]));
+  localStorage.setItem(s.IN + 'lang', JSON.stringify(s.L)); if (s.me && !localStorage.getItem(s.IN + 'me')) localStorage.setItem(s.IN + 'me', JSON.stringify(s.me)); for (const k in s.more) if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify(s.more[k]));
   if (s.large) document.addEventListener('readystatechange', () => { document.documentElement.style.fontSize = '24px'; }, { once: true });
-}, { L, large, me, more }];
+}, { L, large, me, more, IN }];
 export const NAMES = ['Karim', 'Yara', 'سلمى', 'Abdulrahman Aziz', 'Farah', 'Omar', 'Noor', 'زياد', 'Lina', 'Sami', 'Huda', 'Rami', 'Dana', 'Tala', 'Jad'];
 /** Counts the taps a person makes from now on: `await taps(p)` starts, `await tapped(p)` says how many. */
 export const taps = p => p.evaluate(() => { globalThis.taps = 0; globalThis.tapping ??= addEventListener('click', e => { if (e.isTrusted) globalThis.taps++; }, true) ?? 1; }), tapped = p => p.evaluate(() => globalThis.taps);

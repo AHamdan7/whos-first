@@ -18,7 +18,7 @@ const config: ExpoConfig = {
   ios: { supportsTablet: true, icon: { light: './assets/icon-light.png', dark: './assets/icon.png' } },
   android: { adaptiveIcon: { foregroundImage: './assets/icon.png', backgroundColor: '#17171A' } },
   web: { bundler: 'metro', output: 'single' },
-  experiments: { baseUrl: '/whos-first/play' },
+  experiments: { baseUrl: process.env.EDITION === 'friends' ? '/whos-first/layali' : '/whos-first/play' },       // see src/edition.ts
   extra: { commit: git('%h'), date: git('%cI'), ...(PROJECT ? { eas: { projectId: PROJECT } } : {}) },
   ...(PROJECT ? { updates: { url: `https://u.expo.dev/${PROJECT}` } } : {}),
 };

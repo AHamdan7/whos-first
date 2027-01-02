@@ -12,6 +12,7 @@
     "shots": "node tools/shots.mjs",
     "switch": "node tools/switch.mjs",
     "publish:web": "node tools/publish-web.mjs",
+    "publish:friends": "EDITION=friends node tools/publish-web.mjs",
     "publish:go": "node tools/publish-go.mjs"
   },
   "dependencies": {

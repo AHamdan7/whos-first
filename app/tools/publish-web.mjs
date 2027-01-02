@@ -1,13 +1,13 @@
-// npm run publish:web: builds the website into play/, looks for anything private, pushes, and waits until it's live.
+// npm run publish:web: builds the website into play/ (npm run publish:friends: the friends' Layali, into layali/), looks for anything private, pushes, and waits until it's live.
 // COMMIT_TRAILER, if set, is added to the end of the commit message.
 import './online.mjs';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { APP, buildWeb, copyName, git, LIVE, needSaved, REPO, run, say, stop } from './lib.mjs';
+import { APP, buildWeb, copyName, FOLDER, FRIENDS, git, LIVE, needSaved, REPO, run, say, stop } from './lib.mjs';
 import { lookIn, lookInFolder } from './private.mjs';
 
-const OUT = path.join(APP, 'dist-web'), PLAY = path.join(REPO, 'play'), LIST = path.join(PLAY, 'build.json'), live = process.env.LIVE_URL ?? LIVE;
+const OUT = path.join(APP, 'dist-web'), PLAY = path.join(REPO, FOLDER), LIST = path.join(PLAY, 'build.json'), live = process.env.LIVE_URL ?? LIVE;
 const files = dir => existsSync(dir) ? readdirSync(dir, { recursive: true, withFileTypes: true }).filter(e => e.isFile()).map(e => path.relative(dir, path.join(e.parentPath, e.name)).split(path.sep).join('/')).sort() : [];
 const read = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
 const sha = b => createHash('sha256').update(b).digest('hex'), wait = ms => new Promise(r => setTimeout(r, ms));
@@ -19,10 +19,10 @@ for (let go = 1; ; go++) {
   rmSync(OUT, { recursive: true, force: true }); const kb = await buildWeb(OUT, { clean: true }); say(`First download: ${kb} KB`);
   const bad = lookInFolder(OUT); if (bad.length) stop('the build has private things in it. Nothing was sent.\n  ' + bad.join('\n  '));
   if (!replace(files(OUT))) { say('Nothing has changed since the last time'); break; }
-  git('add', '-A', '--', 'play');
+  git('add', '-A', '--', FOLDER);
   const sent = lookIn(git('diff', '--cached', '--name-only', '--diff-filter=d', '-z').split('\0').filter(Boolean).map(f => path.join(REPO, f)));
   if (sent.length) { git('reset', '-q', '--hard', 'HEAD'); stop('private things in what would be sent. Nothing was sent.\n  ' + sent.join('\n  ')); }
-  git('commit', '-q', '-m', `Website: copy ${commit}` + (process.env.COMMIT_TRAILER ? `\n\n${process.env.COMMIT_TRAILER}` : ''));
+  git('commit', '-q', '-m', `${FRIENDS ? 'Friends’ website' : 'Website'}: copy ${commit}` + (process.env.COMMIT_TRAILER ? `\n\n${process.env.COMMIT_TRAILER}` : ''));
   try { git('push', '-q', 'origin', 'HEAD:main'); break; } catch (e) {
     git('reset', '-q', '--keep', 'HEAD~1');                                // take back only our own commit, which was just the build
     if (!/rejected|fetch first|non-fast-forward/.test(String(e.stderr))) stop('the push didn’t go through. Nothing was sent.\n' + e.stderr);

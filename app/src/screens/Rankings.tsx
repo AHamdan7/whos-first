@@ -4,16 +4,16 @@ import { gameName } from '../games/names';
 import { useCloud } from '../net/cloud';
 import { lookOf } from '../net/family';
 import { useMe } from '../net/me';
-import { BottomBar, Card, Empty, Face, grouped, Link, places, Row, Say, Screen, Seg, Sheet, space, useTheme } from '../ui';
+import { BottomBar, Card, Empty, Face, grouped, Link, places, Row, Say, Screen, Seg, Sheet, space } from '../ui';
 import { useT } from '../words';
 import { Numbers } from './Numbers';
+import { Podium, type Top } from './Podium';
 import { tabs } from './Profile';
 import * as words from './profile.words';
 import { SignIn } from './SignIn';
 import { bestAt, lines, MIN, placed, records, same, sift, type Line, type What, type When } from './standings';
 import { useScreen } from './useScreen';
 
-type Top = ReturnType<typeof placed>[number] & { pts: number; place?: number };
 /** The family's best: the top three large, then you, then everyone by name. Nobody is ever shown as last. */
 export default function Rankings() {
   const { t, L } = useT(words), nav = useScreen(), my = useMe(), c = useCloud(), [what, setWhat] = useState<What>('people'), [when, setWhen] = useState<When>('all'), [old, setOld] = useState(false), [who, setWho] = useState<Line | null>(null), [shown, setShown] = useState<Line | null>(null), [sign, setSign] = useState(false);
@@ -41,21 +41,3 @@ export default function Rankings() {
   );
 }
 function Here({ on }: { on(): void }) { const { t } = useT(words); return <View style={{ alignItems: 'center' }}><Say tone="mut" center>{t('here')}</Say><Link center onPress={on}>{t('in.go')}</Link></View>; }
-
-/** First in the middle and largest, second before it, third after. With fewer people, the last one simply has no number. */
-function Podium({ top, unit, face }: { top: Top[]; unit: string; face(l: Line): { name: string; av?: number; ph?: string } }) {
-  const { color: c } = useTheme(), { t } = useT(words), order = top.length > 1 ? [top[1], top[0], top[2]].filter(x => !!x) : top;
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: space.small, paddingTop: space.small }}>
-      {order.map(x => { const first = x === top[0], d = first ? 100 : 72; return (
-        <View key={x.id} accessible accessibilityRole="image" accessibilityLabel={[x.place && t('place', { n: x.place }), x.n, `${grouped(Math.round(x.pts))} ${unit}`].filter(Boolean).join(', ')} style={{ flex: first ? 1.25 : 1, maxWidth: 150, alignItems: 'center', gap: 6, paddingBottom: first ? 18 : 0 }}>
-          <View style={{ marginBottom: 12 }}>
-            <Face p={face(x)} size={d} ring={first ? 'ring' : true} />
-            {x.place ? <View style={{ position: 'absolute', bottom: -14, left: d / 2 - 15, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: first ? c.cta : c.surf2, borderWidth: 2, borderColor: c.bg }}><Say bold num tone={first ? 'ctai' : 'ink'} most={1}>{x.place}</Say></View> : null}
-          </View>
-          <Say kind="h3" center lines={2} most={1.25}>{x.n}</Say>
-          <View style={{ alignItems: 'center' }}><Say kind={first ? 'h1' : 'h2'} num most={1.2}>{grouped(Math.round(x.pts))}</Say><Say kind="meta" tone="mut" center most={1.2}>{unit}</Say></View>
-        </View>); })}
-    </View>
-  );
-}

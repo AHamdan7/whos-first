@@ -63,3 +63,7 @@ Don't reopen one without a new reason. Add to the end as tasks decide things.
 | D33 | Signing in is never needed to play. Scores wait on the phone, and every signed-in phone in the room saves the same game; the database keeps one | Nobody is held up at the door, and a night isn't lost because the master wasn't signed in |
 | D34 | Rankings show the top three, you, each game's best, and everyone A to Z by name. Never a number for the last | The owner's rule: nobody is shown at the bottom |
 | D35 | Each phone has its own text size (normal, larger, largest) on top of the phone's own setting | Grandparents often don't know where the phone's setting is |
+| D36 | The friends' Layali is a second website from the same app, not a switch inside the family's | Nobody can find the hidden games in it, because they aren't in it. And the family's copy can't be changed by accident |
+| D37 | A group lives on its people's phones. Its link works for good, and its history passes from phone to phone | No accounts, nothing to pay, and no stranger's family in the owner's database. If one phone forgets, the link and the others bring it back |
+| D38 | Anyone in a group may start the evening. If two start at once, they end up in one room | Otherwise nobody can play when whoever made the group is late |
+| D39 | The street: each house has windows that light up as its people come in. Chosen by the owner from five drawings, with the step-by-step start from another | Everyone sees at a glance who's here and who's still missing |

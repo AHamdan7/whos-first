@@ -8,7 +8,7 @@ import * as words from './room.words';
 
 type Place = { c: string; k: number };
 /** Teams: one for each city or house, each split as needed. Everyone taps their own in the lobby; the master can do it for them here. */
-export function LobbyTeams() {
+export function LobbyTeams(_: { /** Saved: it can close. */ done?(): void }) {
   const { t, L } = useT(words), s = useSession(), S = s.S!, room = s.room, [text, setText] = useState(''), [who, setWho] = useState<string | null>(null);
   if (!room) return null;
   const places: Place[] = room.places, all = teamList(places) as { id: string; name: string }[], on = room.teamsOn && places.length > 0, set = (l: Place[]) => room.setTeams(true, l), add = () => { if (!placeKey(text)) return; set([...places, { c: text, k: 1 }]); setText(''); };

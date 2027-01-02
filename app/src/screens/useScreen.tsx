@@ -1,14 +1,18 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Platform } from 'react-native';
+import { FRIENDS } from '../edition';
 import { before, stillIn } from '../net/before';
 import { readCode, readFamily, readInvite, readQuiz, readWrite } from '../net/invite';
+import { linked } from '../net/linked';
 import { closeOne, forgetOpen, holdBack, held, wentTo } from '../ui/back';
 import { Edge } from '../ui/Edge';
 
 /** The places outside a room. `inside` is everything from the door onwards: there, the room's own state decides what you see. */
 export type Place = 'home' | 'inside' | 'profile' | 'rankings' | 'writer' | 'quizin' | 'gallery';
 /** What to do on the way in: open a room, type a code, follow an invite, go back to the room we were in, or try the games alone. Or write a quiz, try it out, or open one that was sent (`fun`: the votes). */
-export type Ask = { how: 'start' | 'back' | 'alone' } | { how: 'code'; /** From a link. */ code?: string } | { how: 'link'; where: string } | { how: 'family'; key: string } | { how: 'write' | 'try'; fun: boolean } | { how: 'quiz'; fun: boolean; data: string };
+export type Ask = { how: 'start' | 'back' | 'alone' } | { how: 'code'; /** From a link. */ code?: string } | { how: 'link'; where: string } | { how: 'family'; key: string } | { how: 'write' | 'try'; fun: boolean } | { how: 'quiz'; fun: boolean; data: string }
+  // The friends' Layali: start a group, or only an evening, and go to a group's room or its page.
+  | { how: 'make'; tonight?: boolean } | { how: 'group'; key: string };
 type Nav = { at: Place; ask?: Ask; canBack: boolean; go(to: Place, ask?: Ask): void; back(): void; /** All the way, whatever is open. */ home(): void };
 
 const Ctx = createContext<Nav | null>(null);
@@ -22,6 +26,7 @@ type Spot = { at: Place; ask?: Ask };
 
 /** A link that opens a page of its own: the family's, one to write a quiz, or a quiz somebody sent. */
 function special(address: string): Spot | null {
+  if (FRIENDS) return null;
   const key = readFamily(address), write = readWrite(address), quiz = readQuiz(address);
   return key ? { at: 'profile', ask: { how: 'family', key } } : write ? { at: 'writer', ask: { how: 'write', ...write } } : quiz ? { at: 'quizin', ask: { how: 'quiz', ...quiz } } : null;
 }
@@ -31,6 +36,7 @@ export function firstPlace(address = web ? location.href : ''): Spot[] {
   if (web && new URLSearchParams(location.search).has('gallery')) return [home, { at: 'gallery' }];
   if (page) return [home, page];
   if (stillIn() && (!invite || invite.key === before()!.key) && (!code || code === before()!.code)) return [home, { at: 'inside', ask: { how: 'back' } }];
+  if (linked(address)) return [home];
   return invite ? [home, { at: 'inside', ask: { how: 'link', where: address } }] : code ? [home, { at: 'inside', ask: { how: 'code', code } }] : [home];
 }
 
@@ -75,7 +81,7 @@ export function Screens({ children }: { children: ReactNode }) {
       };
       const followed = () => {
         const at = location.href, page = special(at), code = readCode(at), to: Spot | null = page ?? (readInvite(at) ? { at: 'inside', ask: { how: 'link', where: at } } : code ? { at: 'inside', ask: { how: 'code', code } } : null);
-        if (!to) return; if (held() || page?.at === 'writer' && now.current.at(-1)!.at === 'writer') return history.back(); land(to.at, to.ask);       // in a room, or writing: a link changes nothing
+        if (!to) return; if (held() || page?.at === 'writer' && now.current.at(-1)!.at === 'writer') return history.back(); if (linked(at)) { history.back(); return nav.home(); } land(to.at, to.ask);       // in a room, or writing: a link changes nothing
       };
       addEventListener('popstate', moved); addEventListener('hashchange', followed);
       return () => { removeEventListener('popstate', moved); removeEventListener('hashchange', followed); };

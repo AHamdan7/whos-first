@@ -1,3 +1,5 @@
+import type { GroupCard } from './groups';
+
 /** Who I am on this phone. `id` stays the same for good; the rest can be changed. */
 export type Me = { id: string; name: string; av: number; ph?: string };
 export type Player = { id: string; name: string; av: number; ph?: string; on: boolean; pts: number; team?: string; /** The host changed their name, and their phone hasn't said so yet. */ named?: 1 };
@@ -13,7 +15,7 @@ export type RoomState = {
   epoch: number; seq: number; host: string; owner: string; next: string[]; phase: 'lobby' | 'game' | 'board' | 'final';
   players: Player[]; lock: boolean; pace: 'calm' | 'normal' | 'quick'; wish: Record<string, string>; nightId: string; started: number;
   night: any[]; last: any; stats: any; titles: Record<string, [string, string]> | null; teams: { c: string; k: number }[] | null;
-  fam: any; quiz: About | null; votes: About | null; baby?: { pics: string[] }; test: boolean; g?: GameState; [k: string]: any;
+  fam: any; /** The group whose evening this is, in the friends' Layali. */ grp?: GroupCard; quiz: About | null; votes: About | null; baby?: { pics: string[] }; test: boolean; g?: GameState; [k: string]: any;
 };
 export type Status = 'on' | 'weak' | 'off';
 /** Why we aren't in the room: no answer to that code, no signal, too many people, sent out, the night was ended, too many wrong codes, or the same night is open in another tab. */

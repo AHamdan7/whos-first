@@ -170,6 +170,9 @@ Import from `src/net` only in screens that are fetched with `lazy()`, never on t
 - **Sign-in and scores** (`src/net/cloud.ts`, task 07): `useCloud()` draws again when something changes. `cloud.user` (`{ uid, name, av }` or null), `fam` (the family key, or null: never show it, except in the family link), `adopt(key)`, `signUp`, `signIn`, `signOut`, `people()`, `known`, `games` (every saved game this phone knows, in version 1's form), `read()`, `waiting`. Errors say why in one word: `whyOf(e)` → `offline taken pin wait other`.
 - **After each game** `src/net/family.ts` keeps the scores, the titles, and everyone's latest picture, and passes the key round the room. A game only has to end: nothing to call. `lookOf(name, av)` gives someone's picture when they're not in a room.
 - **A family link** is `…/play/#family-<key>`, as in version 1. `readFamily(text)` finds it.
+- **Groups** (`src/net/groups.ts`, friends' Layali): a group is a name, a picture, up to six houses, six digits and a room key that never change, kept on the phones of the people in it. `groups()`, `current()`, `choose(key)`, `meet(card, more)` (told about one: the newest card wins), `change(key, part)` (changed here), `forget(key)`, `useGroups()`. Anything from outside goes through `cleanCard`. `session.openFor(me, group)` opens its room; `S.grp` is its card, and is null in the family's rooms. Houses are ordinary teams.
+- **A group's link** is an invite with the group's card after it: `#<six digits>.<key>.<card>`. `linkOf`, `readCard`. The card only draws the street before anyone answers.
+- **A group's history** (`src/net/history.ts`): the games it played, in the same form as `cloud.games`. Phones swap what the other one is missing when they meet (`src/net/family.friends.ts`, over `session.more` and `onMore`). Storage names there start with `gnf-`.
 - **Photos of people** (`src/net/photo.ts`, `photo.web.ts`): `pickPhoto('camera' | 'photos')`, then `cutPhoto(photo, { x, y, side })` → base64, 256 by 256, 20 KB at most, with nothing hidden in it. Call `pickPhoto` straight from a tap, or a browser refuses.
 - **Quizzes** (`src/net/quizbox.ts`, task 13): `draft(fun)` and `keepDraft` (being written here), `ready(fun)` (the finished part of it), `keepSent(z, fun)` and `theirs(fun)` (somebody's, for the night), `openFile(text)`, `openWriter(fun)` (opens the writer over a room; null closes it). `fun` always means the votes. A finished one goes to the host by itself, waits while somebody else's hasn't been played, and doesn't come back once it has (`S.quiz.done`).
 - **Its links:** `#write`, `#votes`, `#quiz-…`, `#votes-…`, as in version 1. `readWrite(text)` and `readQuiz(text)` in `invite.ts` find them, and `special()` in `useScreen.tsx` is the one place that decides which page a link opens.
@@ -185,6 +188,8 @@ Import from `src/net` only in screens that are fetched with `lazy()`, never on t
 | `npm run shots -- <name>` | Every step as pictures: 320 and 390, light and dark, both languages, player and watcher. Sets are in `test/shots`; for a game, see section 2. `--no-build` uses the last build |
 | `npm run publish:go` | To Expo Go. Prints the link, and the address of a page with a button for it: give the owner that one |
 | `npm run publish:web` | Builds into `play/`, refuses if private data is found, pushes, waits until it's live |
+| `npm run publish:friends` | The same for the friends' website, into `layali/` |
+| `EDITION=friends npm run build`, `shots`, `sim` | The friends' Layali, in `app/dist-friends`. Its picture sets and parts have names that start with `friends-`, and run only this way |
 
 ## 8. Who owns what
 So that chats working at the same time don't edit the same file.

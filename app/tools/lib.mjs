@@ -6,7 +6,9 @@ import path from 'node:path';
 import { createGzip, gzipSync } from 'node:zlib';
 
 export const APP = path.resolve(import.meta.dirname, '..'), REPO = path.resolve(APP, '..');
-export const BASE = '/whos-first/play', LIVE = 'https://ahamdan7.github.io' + BASE + '/';
+/** Which Layali these commands are about: the family's, or with `EDITION=friends` in front the friends' (src/edition.ts). Each has its own address, its own folder here, and its own build. */
+export const FRIENDS = process.env.EDITION === 'friends', FOLDER = FRIENDS ? 'layali' : 'play', DIST = path.join(APP, FRIENDS ? 'dist-friends' : 'dist');
+export const BASE = '/whos-first/' + FOLDER, LIVE = 'https://ahamdan7.github.io' + BASE + '/';
 export const git = (...a) => execFileSync('git', a, { cwd: REPO, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 export const say = (...a) => console.log(...a);
 export const stop = why => { console.error('\nStopped: ' + why); process.exit(1); };
@@ -40,6 +42,8 @@ export async function buildWeb(dir, { clean = false } = {}) {
   await run('npx', ['expo', 'export', '--platform', 'web', '--output-dir', dir, ...(clean ? ['--clear'] : [])], { env: { CI: '1', EXPO_NO_TELEMETRY: '1', EXPO_OFFLINE: '1' } });
   // The helper on phones fetches the rest of the code and the sounds after the first visit: here it learns their names.
   const helper = path.join(dir, 'sw.js'), parts = readdirSync(dir, { recursive: true }).map(f => f.split(path.sep).join('/')).filter(f => /[.-][0-9a-f]{32}\.(js|wav)$/.test(f) && !/\/Gallery-/.test(f)).sort(); writeFileSync(helper, readFileSync(helper, 'utf8').replace('const PARTS = [];', `const PARTS = ${JSON.stringify(parts)};`));
+  // Both are at the same web address, where what a phone keeps is shared: each has its own names there.
+  if (FRIENDS) for (const [f, a, b] of [['sw.js', "'layali-1'", "'layali-friends-1'"], ['index.html', "'gn2-light'", "'gnf-light'"]]) { const at = path.join(dir, f), was = readFileSync(at, 'utf8'); if (!was.includes(a)) throw new Error(`${f} no longer has ${a}`); writeFileSync(at, was.replaceAll(a, b)); }
   // What has to arrive before anything shows. Old phones feel every bit of it, so it may not grow without somebody noticing.
   const first = [...readFileSync(path.join(dir, 'index.html'), 'utf8').matchAll(/<script src="([^"]+)"/g)].map(m => path.join(dir, m[1].slice(BASE.length)));
   const kb = Math.round(first.reduce((n, f) => n + gzipSync(readFileSync(f)).length, 0) / 1024);

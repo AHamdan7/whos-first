@@ -1,13 +1,15 @@
+import { SITE } from '../edition';
 import { QUIZ } from '../rules/content/quiz.js';
 import { GAMES } from '../rules/games.js';
 import { newer, Room as Rules } from '../rules/room.js';
 import { seatOf } from '../rules/seats.js';
-import { teamList } from '../rules/teams.js';
+import { placeKey, teamList } from '../rules/teams.js';
 import { norm, shuffle, uid } from '../rules/util.js';
 import { sampleVotes } from '../rules/votes.js';
 import { before, type Before } from './before';
 import { hex } from './bytes';
 import { Clock, mono, slept } from './clock';
+import { cardOf, linkOf, type Group } from './groups';
 import { readInvite } from './invite';
 import { onLife, stayAwake } from './life';
 import { answer, answerAt, doorOf, knock, knocker, knockOf, newKey, openJson, readAnswer, roomOf, sealJson } from './lock';
@@ -28,15 +30,18 @@ type Mode = 'host' | 'guest' | 'demo' | null;
 type Store = { get<T>(k: string): T | null; set(k: string, v: unknown): void };
 type Ids = { code: string; key: string };
 type Options = { store?: Store; relays?: string[]; life?: typeof onLife };
-export const SITE = 'https://ahamdan7.github.io/whos-first/play/'; const LINK = SITE + '#';
+export { SITE }; const LINK = SITE + '#';
 export const TAKE_OVER = 8000, KNOCKS = 8000;
 const Room = Rules as any;       // plain JavaScript: its own tests look after it
 const BOT = 'bot-', NAMES = ['Teta', 'Sami', 'Lulu', 'Nour', 'Rami', 'Dana', 'Jad', 'Maya', 'Ziad', 'Hala', 'Tarek', 'Rima', 'Fadi', 'Salma', 'Omar'];
 
+/** Six digits and a key nobody has used. */
+export const newRoom = (): Ids => { const b = random(4); return { code: String(100000 + ((b[0] << 24 | b[1] << 16 | b[2] << 8 | b[3]) >>> 0) % 900000), key: newKey() }; };
+
 export class Session {
   S: RoomState | null = null; room: any = null; mode: Mode = null; self: Me = { id: '', name: '', av: 200 };
   code = ''; key = ''; joined = false; finding = false; catching = false; trouble: Trouble = null; /** Trying out my own quiz. */ tryout = false;
-  onReact: ((r: { id: string; k: number }) => void) | null = null; onFam: ((f: any) => void) | null = null;
+  onReact: ((r: { id: string; k: number }) => void) | null = null; onFam: ((f: any) => void) | null = null; /** A group's own news: from everyone to the master, and back to one of them (groupsync.ts). */ onMore: ((m: any, from: string) => void) | null = null;
   clock = new Clock(); bots: { id: string; name: string }[] = [];
   private store: Store; private relays: string[]; private net: Relays | null = null; private at: { base: string; key: Uint8Array } | null = null;
   private ears = new Set<() => void>(); private beat: any; private tab = uid(); private sole = false; private v = 0;
@@ -63,7 +68,7 @@ export class Session {
   get master() { return this.S?.players.find(p => p.id === this.S!.host) ?? null; }
   get role(): 'player' | 'watcher' { return !this.S?.g || this.S.g.sit.includes(this.me) || !this.S.players.some(p => p.id === this.me) ? 'watcher' : 'player'; }
   get mine() { return this.S?.g?.mine ?? null; }
-  get link() { return LINK + this.code + '.' + this.key; }
+  get link() { return this.S?.grp ? linkOf(this.S.grp) : LINK + this.code + '.' + this.key; }
   /** The room's clock: the same on every phone, to within about 30 ms. */
   now = () => mono() + this.clock.off;
   /** Seconds since the master's phone was last heard. */
@@ -97,10 +102,17 @@ export class Session {
     Object.assign(this, { S: null, room: null, mode: null, code: '', key: '', at: null, joined: false, finding: false, looking: false, catching: false, trouble: null, tryout: false, clock: new Clock(), bots: [], box: new Map(), sent: {}, lastHeard: 0, alive: 0, lostAt: 0, doubt: 0, gap: 0, away: false,
       notes: new Map(), note: null, said: {}, ink: { key: '', ops: [] }, inkNo: 0, behind: 0, wants: new Map(), steady: new Map(), dirty: false, unsaved: false, flushed: 0, again: 0, minds: new Map(), me2: null, knocks: new Map(), half: new Half(), spare: new Spare(), was: '' });
   }
+  /** Opens a group's room: always the same one, so nobody needs a new link. Its houses are the teams, and everyone is in theirs already.
+   *  Each evening has to be newer than the last to a phone that slept through the week, so it starts counting from the clock. */
+  openFor(me: Me, g: Group) {
+    this.begin('host', me, g); this.clock.keep();
+    const room = new Room({ ...this.opts(), hostId: me.id }), home = (h?: string) => h && g.houses.some(x => placeKey(x) === placeKey(h)) ? placeKey(h) + '|1' : null;
+    Object.assign(room, { grp: cardOf(g), epoch: Math.round(Date.now() / 1000) - 1.75e9, teamsOn: g.houses.length > 0, places: g.houses.map(c => ({ c, k: 1 })), tmem: Object.fromEntries([...g.people.map(p => [norm(p.name), home(p.h)]), [norm(me.name), home(g.mine)]].filter(([, x]) => x)) });
+    room.join(me); this.run(room);
+  }
   /** Opens a room, with this phone as its master. */
   create(me: Me) {
-    const b = random(4), code = String(100000 + ((b[0] << 24 | b[1] << 16 | b[2] << 8 | b[3]) >>> 0) % 900000);
-    this.begin('host', me, { code, key: newKey() }); this.clock.keep();
+    this.begin('host', me, newRoom()); this.clock.keep();
     const room = new Room({ ...this.opts(), hostId: me.id }), old = this.store.get<any>('teams'); if (old) Object.assign(room, { places: old.places ?? [], tmem: old.mem ?? {} });
     room.join(me); this.fetchQuiz(room); this.run(room);
   }
@@ -109,14 +121,14 @@ export class Session {
     const ids = typeof where === 'string' ? readInvite(where) ?? { code: where, key: '' } : where;
     const t = this.store.get<{ n: number; until: number }>('tries');
     if (!ids.key && t && t.until > Date.now()) { this.stop(); this.trouble = 'wait'; return this.changed(); }
-    this.begin('guest', me, ids); this.finding = !ids.key; this.looking = looking; if (ids.key && !looking) this.remember();
+    this.begin('guest', me, ids); stayAwake(!looking); this.finding = !ids.key; this.looking = looking; if (ids.key && !looking) this.remember();
     if (this.finding) { this.me2 = knocker(); this.net!.listen(answerAt(doorOf(ids.code), this.me2.pub), b => this.answered(b)); }
     this.changed();
   }
   /** Looks in at a room without sitting down: who's there, and whose night it is. `sit()` joins it. */
   look(me: Me, where: string | Ids) { this.join(me, where, true); }
-  looking = false;
-  sit(me: Me) { if (!this.looking) return; this.self = { ...me }; this.looking = false; this.sent.hi = 0; if (this.at) { this.remember(); this.hello(); } this.changed(); }
+  looking = false; /** How long it has been looking, ms. */ get waited() { return mono() - this.began; }
+  sit(me: Me) { if (!this.looking) return; this.self = { ...me }; this.looking = false; stayAwake(true); this.sent.hi = 0; if (this.at) { this.remember(); this.hello(); } this.changed(); }
   private remember() { this.store.set('last', { code: this.code, key: this.key, t: Date.now(), by: this.master?.name }); }
   /** How long a phone with six wrong codes in a row still has to wait, in seconds. */
   get waitFor() { return Math.max(0, Math.ceil(((this.store.get<any>('tries')?.until ?? 0) - Date.now()) / 1000)); }
@@ -173,7 +185,11 @@ export class Session {
   /** Changes my name or picture, in the room too. */
   /** The family key, from someone who has it to a room that doesn't. Only the master reads it. */
   giveFam(f: string) { if (this.joined && !this.room) this.send('h', { k: 'fam', id: this.me, f }); }
+  /** Something for `onMore` on the other side: the master names who, anyone else means the master. */
+  more(m: object, to = '') { if (this.joined) this.send(this.room ? 'p/' + to : 'h', { k: 'more', id: this.me, m }); }
   update(me: Partial<Me>) { Object.assign(this.self, me); if (this.room) this.room.join(this.self); else if (this.mode) this.hello(); this.changed(); }
+  /** It isn't a room for here. */
+  refuse() { this.stop(); this.trouble = 'none'; this.changed(); }
   /** Forget what went wrong, and go back to the start. */
   clear() { this.trouble = null; this.changed(); }
 
@@ -275,6 +291,7 @@ export class Session {
     else if (m.k === 'ink' && Array.isArray(m.ops)) { if (this.ink.key !== m.r) this.ink = { key: m.r, ops: [] }; m.ops.forEach((o: any, k: number) => { if (o && m.i + k < 1000) this.ink.ops[m.i + k] = o; }); this.inked(); }
     else if (m.k === 'pic') { if (this.pictures().includes(m.p) && !pics.get(m.p)) pics.put(m.p, m.c, this.S!.players.some(p => p.ph === m.p)); }
     if (to !== 'p') return;
+    if (m.k === 'more') { if (this.joined) this.onMore?.(m.m, m.id); return; }
     if (m.k === 'echo') { if (t - Math.max(this.alive, this.lastHeard) > 5000) this.since = t; this.alive = t; }
     else if (m.k === 'ack') this.box.delete(m.n);
     else if (m.k === 'mine') { this.notes.set(m.n, m.v); if (this.notes.size > 12) this.notes.delete(this.notes.keys().next().value!); if (this.S?.g) { this.read(); this.changed(); } }
@@ -308,6 +325,7 @@ export class Session {
     else if (m.k === 'quiz' || m.k === 'votes') { const fun = m.k === 'votes'; if (room.players.some((p: any) => p.id === id) && room.setQuiz(m.quiz, id, fun)) this.store.set(fun ? 'fvotes' : 'fquiz', { ...m.quiz, by: id }); reply({ k: 'ack', n: m.n }); }
     else if (m.k === 'pic') { const o = this.owners().find(x => x.p === m.p); if (o && !pics.get(m.p) && room.players.some((p: any) => p.id === id)) { pics.put(m.p, m.c, true); if (!room.players.some((p: any) => p.ph === m.p)) quizPic(m.p); this.changed(); } }
     else if (m.k === 'want' && Array.isArray(m.ids)) { for (const p of m.ids.slice(0, 4)) if (okPic(p) && !this.wants.has(p) && pics.get(p)) this.wants.set(p, 0); }
+    else if (m.k === 'more') { if (room.players.some((p: any) => p.id === id)) this.onMore?.(m.m, id); }
     else if (m.k === 'fam') { if (!room.fam) this.onFam?.(m.f); }
     else if (m.k === 'bye') room.leave(id);
     else if (m.k === 'brb') room.away(id);
@@ -424,7 +442,7 @@ export class Session {
     if (this.finding) { if (t - this.began > KNOCKS) return this.noRoom(); if (this.net!.up && this.every('knock', 1000)) this.net!.send(doorOf(this.code), knock(this.me2!.pub)); return; }
     if (this.room) return this.hostPulse(t);
     for (const b of this.box.values()) if (t - b.at > b.gap) { b.at = t; b.gap = Math.min(1000, b.gap + 300); this.send('h', b.msg); }      // soon the first time, then once a second
-    if (this.joined && this.S) { if (this.every('hi', 4000)) this.hi(); if (this.every('last', 60000)) this.remember(); } else if (this.every('hi', this.looking && this.S ? 6000 : 1000)) this.hello();
+    if (this.joined && this.S) { if (this.every('hi', 4000)) this.hi(); if (this.every('last', 60000)) this.remember(); } else if (this.every('hi', this.looking && (this.S || t - this.began > 20000) ? 6000 : 1000)) this.hello();
     if (this.every('ping', this.clock.list.length < 8 ? 250 : 20000)) this.ping();
     if (this.catching && t - this.began > 2000) { this.catching = false; this.changed(); }
     if (!this.S) return;

@@ -1,12 +1,11 @@
 // Pretend phones in a browser, in a room together over a private relay. `gn` on each page is its session, so tests don't break when buttons move.
-import path from 'node:path';
 import { openBrowser, phone } from '../../tools/browser.mjs';
-import { APP, serve } from '../../tools/lib.mjs';
+import { DIST, serve } from '../../tools/lib.mjs';
 import { relay } from './relay.mjs';
 export { ok, part, until, wait } from './phones.mjs';
 import { until } from './phones.mjs';
 export async function pages() {
-  const r = await relay(), site = await serve(path.join(APP, 'dist')), b = await openBrowser(), all = []; let n = 0;
+  const r = await relay(), site = await serve(DIST), b = await openBrowser(), all = []; let n = 0;
   const P = {
     relay: r, all, browser: b, site, at: (rest = '') => `${site.url}?relay=${r.url}${rest}`,
     async page(name, { rest = '', first, ...o } = {}) {

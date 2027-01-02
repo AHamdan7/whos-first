@@ -1,7 +1,8 @@
+import { IN } from '../edition';
 import { oldPicture } from './moved';      // brings over what version 1 left here, before anything below is read
 
 /** The same as store.ts, straight on the browser's own storage. In a private window it may refuse: then things last until the page closes. */
-const IN = 'gn2-', spare = new Map<string, string>(), stuck = new Set<string>();      // `stuck`: there was no room for the newest, so what the browser has is old
+const spare = new Map<string, string>(), stuck = new Set<string>();      // `stuck`: there was no room for the newest, so what the browser has is old
 const read = (k: string) => { if (stuck.has(k)) return spare.get(k) ?? null; try { return localStorage.getItem(k) ?? spare.get(k) ?? null; } catch { return spare.get(k) ?? null; } };
 export const store = {
   ready: Promise.resolve(),

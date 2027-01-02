@@ -12,6 +12,8 @@ The Expo access key from task 02 is saved in the cloud environment called **Laya
 
 **Trying it yourself:** [every game, with what to try and what should happen](TEST.md). You only need your own phone.
 
+**The link for friends:** https://ahamdan7.github.io/whos-first/layali/ has groups and Letter Rush only. How it's made from the same app: [CONTEXT](CONTEXT.md), "Two Layalis from one app".
+
 ## The tasks
 
 | # | Task | Needs | State |

@@ -1,18 +1,19 @@
 // npm run shots [-- <name>] [--no-build]: opens the website on pretend phones, tries it, and leaves pictures in test/shots/out.
 // Each file in test/shots is one set: it gets open() → { p, snap } and ok(what, true or false), and runs on every kind of phone below.
 // open(address, what to run before the page, and with what): for settings kept on the phone.
+// Sets whose name starts with `friends-` are the friends' Layali: EDITION=friends npm run shots.
 // A set that says `export const phones = 1` runs on the first only: for what can't differ between them.
 import { globSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
-import { APP, buildWeb, say, serve } from './lib.mjs';
+import { APP, buildWeb, DIST as dir, FRIENDS, say, serve } from './lib.mjs';
 import { openBrowser, phone } from './browser.mjs';
 
-const args = process.argv.slice(2), only = args.find(a => !a.startsWith('--')), dir = path.join(APP, 'dist'), out = path.join(APP, 'test/shots/out');
+const args = process.argv.slice(2), only = args.find(a => !a.startsWith('--')), out = path.join(APP, 'test/shots/out');
 const PHONES = [[390, 844, true], [390, 844, false], [320, 568, true], [320, 568, false]];
 if (!args.includes('--no-build')) await buildWeb(dir);
 mkdirSync(out, { recursive: true });
 const site = await serve(dir), browser = await openBrowser(); let bad = 0, good = 0;
-const sets = globSync('test/shots/*.mjs', { cwd: APP }).map(f => path.basename(f, '.mjs')).filter(n => !only || n === only);
+const sets = globSync('test/shots/*.mjs', { cwd: APP }).map(f => path.basename(f, '.mjs')).filter(n => n.startsWith('friends-') === FRIENDS && (!only || n === only));
 if (!sets.length) { say('No set called ' + only); bad++; }
 for (const f of readdirSync(out)) if (!only || sets.some(n => f.startsWith(n + '-'))) rmSync(path.join(out, f), { recursive: true });       // only its own, so two sets can run side by side
 for (const name of sets) {

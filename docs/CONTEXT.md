@@ -31,7 +31,15 @@ app/
   src/words/        en.ts and ar.ts
   test/             rules tests, and simulated phones (test/sim)
 play/               the built website. Written by `npm run publish:web`
+layali/             the friends' website. Written by `npm run publish:friends`
 ```
+
+## Two Layalis from one app
+The owner asked on 2 January 2027 for a link to share with a friend: **Letter Rush only, and groups**. The family's website and Expo Go keep all 24 games. Both come from the same files:
+- With `EDITION=friends` in front of a command, a file called `X.friends.tsx` (or `.ts`) takes the place of `X.tsx`. Nothing else differs. `metro.config.cjs` does it.
+- So a change to a shared file changes both. A change to `Home.tsx`, `Lobby.tsx`, `Inside.tsx`, `Profile.tsx`, `Rankings.tsx` or `LobbyInvite.tsx` may need its `.friends` twin changed too, and check both: `npm run sim` and `EDITION=friends npm run sim`.
+- **To give friends another game:** add it to `src/games/shelf.friends.ts` and `src/rules/games.friends.js`. With more than one, "choose a game" comes back by itself.
+- The friends' Layali has no sign-in and no database. Never import `src/net/cloud.ts` from a `.friends` file.
 
 ## House rules
 **Look**
