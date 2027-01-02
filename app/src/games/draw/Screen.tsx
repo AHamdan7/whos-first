@@ -17,12 +17,12 @@ import * as words from './words';
 
 type Strokes = number[][];
 const MOST = 420, EACH = 161;       // what the rules let through: numbers in all, and in one line
-const hand: { key: string; s: Strokes } = { key: '', s: [] };       // this person's lines, which they can't see, kept in case the page is drawn again
+const hand: { key: string; s: Strokes; /** What was there before the paper was cleared. */ was: Strokes } = { key: '', s: [], was: [] };       // this person's lines, which they can't see, kept in case the page is drawn again
 
 export function Blind(p: GameProps) { return p.g.step === 'draw' || p.g.step === 'hold' ? p.role === 'player' ? <Draw {...p} /> : <Look {...p} /> : p.g.step === 'vote' ? <Vote {...p} /> : <Best {...p} />; }
 
 function Draw({ g, S, me, act }: GameProps) {
-  const { t } = useT(words), { t: d } = useT(pw), { waiting, line } = useWho(S, me), key = `${S.nightId}.${g.tok.split('.')[1]}.${g.round}`, [, turn] = useState(0), [c, setC] = useState(0), now = useRef<number[]>([]), done = g.got.includes(me), over = g.step === 'hold'; if (hand.key !== key) { hand.key = key; hand.s = []; }
+  const { t } = useT(words), { t: d } = useT(pw), { waiting, line } = useWho(S, me), key = `${S.nightId}.${g.tok.split('.')[1]}.${g.round}`, [, turn] = useState(0), [c, setC] = useState(0), now = useRef<number[]>([]), done = g.got.includes(me), over = g.step === 'hold'; if (hand.key !== key) { hand.key = key; hand.s = []; hand.was = []; }
   const s = hand.s, used = s.reduce((n, l) => n + l.length, 0), full = used > MOST - 8, send = (more = {}) => act({ s: hand.s, ...more }, 'ink'), q = g.q as [string, string];
   useEffect(() => { if (over && !done) { feel('bad'); if (hand.s.length) send(); } }, [over]);
   // The paper is 500 wide for the pen and 100 in the message. Points too close together are left out, so a long drawing still fits.
@@ -35,7 +35,8 @@ function Draw({ g, S, me, act }: GameProps) {
       <Peek kind="h1" most={1.1} en={q[0]} ar={q[1]} />
       <Paper lines={NONE} ghost pen={over || g.paused || full ? null : { n: 0, c, w: 1 }} onInk={ink} label={many ? t('lines', { n: many }) : t('here')} note={many ? undefined : t('here')}><View style={{ position: 'absolute', right: 10, top: 8, pointerEvents: 'none' }}>{many > 0 && <Keys key={many} frames={[{ scale: 1.4 }, {}]} ms={260}><Count n={many} /></Keys>}</View></Paper>
       <Pens plain c={c} setC={setC} off={over} />
-      {many ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.small }}><Round again off={over} icon="undo" label={d('undo')} onPress={() => back(s.slice(0, -1))} /><Round again off={over} icon="bin" label={d('clear')} onPress={() => back([])} /><View style={{ flex: 1 }}><Btn off={over} onPress={() => { send({ fin: 1 }); feel('good'); }}>{t('done')}</Btn></View></View> : <Link center tone="mut" onPress={() => act({ s: [], pass: 1, fin: 1 }, 'ink')}>{t('pass')}</Link>}
+      {many ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.small }}><Round again off={over} icon="undo" label={d('undo')} onPress={() => back(s.slice(0, -1))} /><Round again off={over} icon="bin" label={d('clear')} onPress={() => { hand.was = s; back([]); }} /><View style={{ flex: 1 }}><Btn off={over} onPress={() => { send({ fin: 1 }); feel('good'); }}>{t('done')}</Btn></View></View> : hand.was.length && !over ? <Link center tone="mut" icon="undo" onPress={() => back(hand.was)}>{d('undo')}</Link>
+        : <Link center tone="mut" onPress={() => act({ s: [], pass: 1, fin: 1 }, 'ink')}>{t('pass')}</Link>}
     </>
   );
 }

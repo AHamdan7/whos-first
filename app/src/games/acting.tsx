@@ -28,7 +28,11 @@ export function Halves({ yes, no, sub, onYes, onNo, off, noOff, sign = 'ahead' }
 export function NotNow({ onNo, children }: { onNo(): void; /** What's there until they ask: the button that begins. */ children: ReactNode }) {
   const { t } = useT(words), [sure, setSure] = useState(false);
   if (!sure) return <>{children}<Link center tone="mut" onPress={() => setSure(true)}>{t('not')}</Link></>;
-  return <View style={{ gap: space.small }}><Say kind="h3" center accessibilityLiveRegion="polite">{t('not.t')}</Say><Say tone="mut" center>{t('not.b')}</Say><Btn onPress={() => setSure(false)}>{t('not.stay')}</Btn><Btn kind="quiet" onPress={onNo}>{t('not.go')}</Btn></View>;
+  return <Sure stay={() => setSure(false)} go={onNo} />;
+}
+/** "Skip your turn?", with a way back first. */
+export function Sure({ stay, go }: { stay(): void; go(): void }) {
+  const { t } = useT(words); return <View style={{ gap: space.small }}><Say kind="h3" center accessibilityLiveRegion="polite">{t('not.t')}</Say><Say tone="mut" center>{t('not.b')}</Say><Btn onPress={stay}>{t('not.stay')}</Btn><Btn kind="quiet" onPress={go}>{t('not.go')}</Btn></View>;
 }
 
 /** After a turn: its words, who got each, and what it was worth. */

@@ -14,6 +14,7 @@ import { Pens } from '../../ui/draw/Pens';
 import { penHas, usePen } from '../../ui/draw/pen';
 import * as pw from '../../ui/draw/words';
 import { useT } from '../../words';
+import { Sure } from '../acting';
 import type { GameProps } from '../types';
 import { useWho } from '../who';
 import { Blanks } from './Blanks';
@@ -31,8 +32,9 @@ function Seen(p: GameProps) { const ops = useInk(); return p.g.step === 'reveal'
 
 /** Three cards: one easy, one in the middle, one hard. */
 function Choose({ g, S, me, mine, act }: GameProps) {
-  const { t, L } = useT(words), { color: c } = useTheme(), { who, name } = useWho(S, me), opts = mine?.opts as Pair[] | undefined, [at, setAt] = useState<number | null>(null), i = L === 'ar' ? 1 : 0, art = who(g.art);
+  const { t, L } = useT(words), { color: c } = useTheme(), { who, name } = useWho(S, me), opts = mine?.opts as Pair[] | undefined, [at, setAt] = useState<number | null>(null), [sure, setSure] = useState(false), i = L === 'ar' ? 1 : 0, art = who(g.art);
   if (g.art !== me) return <><Now state="wait" who={art && [art]}>{t('now.picking', { name: name(g.art) })}</Now><View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.gap }}>{art && <><Face p={art} size={112} ring="ring" /><Say kind="h2" center>{art.name}</Say></>}</View></>;
+  if (sure) return <><Now state="do">{t('now.pick')}</Now><View style={{ flex: 1, justifyContent: 'center' }}><Sure stay={() => setSure(false)} go={() => act({ no: 1 }, 'w')} /></View></>;
   return (
     <>
       <Now state="do">{t('now.pick')}</Now>
@@ -40,7 +42,7 @@ function Choose({ g, S, me, mine, act }: GameProps) {
         <View style={{ flex: 1, gap: 2 }}><Say kind="h1" tone={at === k ? 'ctai' : 'ink'} most={1.2}>{w[i]}</Say><Say tone={at === k ? 'ctai' : 'mut'} most={1.2}>{w[1 - i]}</Say></View>
         <View style={{ alignItems: 'center', gap: 4 }}><View style={{ flexDirection: 'row', gap: 4 }}>{[0, 1, 2].map(n => <View key={n} style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: n <= k ? at === k ? c.ctai : c.acc : at === k ? 'transparent' : c.surf2, borderWidth: 1, borderColor: at === k ? c.ctai : c.acc }} />)}</View><Say kind="meta" bold tone={at === k ? 'ctai' : 'mut'}>{t(`l${k}` as 'l0')}</Say>{k > 0 && <Say kind="meta" num tone={at === k ? 'ctai' : 'mut'}>{`\u2066+${k}\u2069`}</Say>}</View>
       </Press></Keys>)}</View>
-      <Link center tone="mut" onPress={() => act({ no: 1 }, 'w')}>{t('pass')}</Link>
+      <Link center tone="mut" onPress={() => setSure(true)}>{t('pass')}</Link>
     </>
   );
 }

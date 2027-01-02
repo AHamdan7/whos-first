@@ -45,3 +45,5 @@ The owner asked for all five on 2 January 2027, and for two ways to play Bounce.
 | Skipping a turn in Charades doesn't ask | It asks first, in Forehead too |
 | The host can't change somebody's name | Tap their face, then "Change their name". Their phone keeps it |
 | No "That's cheating!" button | It's there. One person is a warning; most of them together take the word out |
+
+**And looking for more like them, the same day:** passing your turn in Sketch and Guess asks first too; clearing the paper in Blind Draw can be undone; and the games' pages say how long a game takes for the people who are here (Charades with twelve is a quarter of an hour, or half that with "Half tonight"). Somebody who hadn't written any of it then read it all, and found eleven mistakes, which are fixed and each have a test. The ones that mattered: joining in from a go for fun left you in it; a side in Charades could throw out its own hard words; after a long pause a sport could end at once for the host; and an answer to an older copy of a translation could land on the wrong questions.
